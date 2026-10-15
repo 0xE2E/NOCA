@@ -24,6 +24,43 @@ https://docs-migration-pending.invalid/nemocua-cli/
 
 The GitHub Actions docs job builds the site but does not deploy it. Replace the `.invalid` site and installer URLs after migration. These placeholders are not download endpoints; CLI archives and checksums are packaged by `.github/workflows/release.yml`.
 
+## Architecture playground
+
+From the repository root:
+
+```bash
+cd hosted_docs
+npm ci
+npm run build
+npm run serve -- --host 127.0.0.1 --port 4174
+```
+
+Open **[the interactive explorer](http://127.0.0.1:4174/nemocua-cli/explorer/)**, or choose **Explorer** in the documentation navbar. Maps support pan, zoom, component drill-down and public CLI source links. Trace animates five curated flows; Playground simulates Full/Lite paths, failures and proposed extensions. It does not run infrastructure or models.
+
+GitHub README rendering cannot run the explorer's JavaScript. For this local trial, both the root README's static SVG preview and its "Try" link open `http://127.0.0.1:4174/nemocua-cli/explorer/` directly. Start the server above before opening either link. Before publishing, change both links to the hosted site's `/nemocua-cli/explorer/` URL. The current site base path is `/nemocua-cli/`; its publishing URL remains the placeholder described above. This integration does not deploy or enable GitHub Pages.
+
+The explorer preserves the 2026-09-09 architecture snapshot and its pinned public source links. The current CLI documentation may describe newer behavior. The snapshot does not automatically track changes to `main`; review and refresh the curated graphs and pinned source references when updating it.
+
+### Updating the explorer
+
+The explorer is maintained in this repository under `hosted_docs/static/explorer/`.
+
+- `index.html`: application shell.
+- `app.js` and `style.css`: diagram interactions and appearance.
+- `graph.js`: component relationships, diagram layouts, and simulation behavior.
+- `knowledge.json`: curated components, trace flows, and public CLI source links pinned to a commit.
+
+Edit those files directly. After changing the system diagram, regenerate both SVG previews and build the site from the repository root:
+
+```bash
+node hosted_docs/scripts/render-explorer-preview.mjs
+npm --prefix hosted_docs run build
+```
+
+Keep the dataset limited to architecture metadata and public CLI source links. It must not contain embedded source code, internal repository URLs, internal branches and commits, or local paths. Agent and services components show their connections instead of internal files.
+
+`npm run test:explorer` (from `hosted_docs/`) checks the shipped asset allowlist, public data schema, graph references, and matching SVG previews. It runs automatically before every production build. The preview generator updates both `docs/architecture-explorer.svg` and `hosted_docs/static/img/architecture-explorer.svg`.
+
 ## URI resolver override
 
 Addresses BDSA-2026-33753 (`uri-js`) and BDSA-2026-32596 (`fast-uri`).

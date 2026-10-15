@@ -312,6 +312,23 @@ nemocua sandbox unlink <sandbox-name>
 ```
 ## Architecture
 
+[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](http://127.0.0.1:4174/nemocua-cli/explorer/)
+
+**[Try the interactive architecture explorer →](http://127.0.0.1:4174/nemocua-cli/explorer/)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
+
+To start the local preview, run from the repository root with Node.js 20 or newer:
+
+```bash
+cd hosted_docs
+npm ci
+npm run build
+npm run serve -- --host 127.0.0.1 --port 4174
+```
+
+Keep this terminal running while using the explorer; press `Ctrl+C` to stop it. The links require this local server. Replace them with the hosted explorer URL when documentation hosting is configured.
+
+The explorer illustrates a pinned 2026-09-09 source snapshot. The CLI architecture described below reflects the current documentation.
+
 NeMoCUA is a Go/Cobra CLI for operators and external automation. Callers pass command arguments and receive command output and an exit status; task read commands return formatted JSON payloads. The CLI has no separate stdin-driven task bridge or streaming stdout event protocol.
 
 The CLI manages agent sandboxes through OpenShell and deploys desktop services to Multipass or BYOVM targets over SSH. A linked sandbox calls those services directly over HTTPS; SSH is also used for the operator's noVNC desktop tunnel. Inference flows through OpenShell's `inference.local` gateway to the NeMoCUA router and selected provider.
