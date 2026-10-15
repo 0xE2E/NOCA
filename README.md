@@ -1009,9 +1009,22 @@ confirmed stale directory and retrying.
 
 ## License
 
-Copyright NVIDIA Corporation. All rights reserved.
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
-NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICENSE](LICENSE). Third-party components retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Public-release preparation is tracked in [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md).
+NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICENSE](LICENSE). Third-party components retain their own license terms.
+
+| Source or collection | Component | License terms | License and notice files |
+| --- | --- | --- | --- |
+| [`hosted_docs/vendor/braces/`](hosted_docs/vendor/braces/) | Locally modified `braces` 3.0.4-nemocua.1 | MIT | [`hosted_docs/vendor/braces/LICENSE`](hosted_docs/vendor/braces/LICENSE) and retained copy [`third_party/licenses/vendor/braces/LICENSE`](third_party/licenses/vendor/braces/LICENSE) |
+| [`internal/vmdashboard/assets/vendor/novnc/`](internal/vmdashboard/assets/vendor/novnc/) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](third_party/licenses/vendor/noVNC/) |
+| [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
+| Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](third_party/licenses/vendor/babel/LICENSE) |
+| Generated noVNC bundle | regenerator-runtime | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE) and retained copy [`third_party/licenses/vendor/regenerator-runtime/LICENSE`](third_party/licenses/vendor/regenerator-runtime/LICENSE) |
+| [`third_party/licenses/go-stdlib/go1.26.9/`](third_party/licenses/go-stdlib/go1.26.9/) | Go 1.26.9 runtime and standard library | BSD-3-Clause and additional permissive notices | [`LICENSE`](third_party/licenses/go-stdlib/go1.26.9/LICENSE), [`PATENTS`](third_party/licenses/go-stdlib/go1.26.9/PATENTS), and [`THIRD_PARTY_NOTICES`](third_party/licenses/go-stdlib/go1.26.9/THIRD_PARTY_NOTICES) |
+| [`third_party/licenses/go/`](third_party/licenses/go/) | Versioned Go modules listed in [`THIRD_PARTY_DEPENDENCIES.csv`](THIRD_PARTY_DEPENDENCIES.csv) | Per component: MIT, BSD-2-Clause, BSD-3-Clause, or Apache-2.0 | Retained `LICENSE`, `LICENSE.txt`, `NOTICE`, `PATENTS`, and license-declaration `README.md` files in the versioned module directories |
+| [`third_party/licenses/npm/`](third_party/licenses/npm/) | `eval`, `format`, `khroma`, and `require-like` documentation dependencies | MIT | Retained upstream license files or README declarations in each versioned package directory |
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and distribution scope, [third_party/licenses/README.md](third_party/licenses/README.md) for the retained-license index, and [THIRD_PARTY_NPM_DEPENDENCIES.csv](THIRD_PARTY_NPM_DEPENDENCIES.csv) for the complete documentation dependency inventory. Public-release preparation is tracked in [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md).
 
 ### Upload files and skills
 
