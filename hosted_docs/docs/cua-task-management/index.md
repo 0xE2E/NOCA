@@ -95,7 +95,7 @@ nemocua task logs <sandbox> --task-id <id> --limit 100
 nemocua sandbox log <sandbox>
 ```
 
-For Codex sandboxes, task and sandbox logs include Codex stdout/stderr paths when the task manifest provides them.
+For Codex sandboxes, task logs read persisted SQLite events. The sandbox log viewer shows the active task, or all persisted task events when idle, with a note identifying the scope.
 
 ## Sandbox Options
 

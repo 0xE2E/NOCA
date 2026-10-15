@@ -59,6 +59,9 @@ func (c *Client) nativeSupportsMCP(ctx context.Context, target string) (bool, er
 }
 
 func (c *Client) nativeAgentArgv(ctx context.Context, target, runsDir string) ([]string, error) {
+	if c.AgentRuntime == sandboxpkg.RuntimeCodex {
+		return []string{"python3", "/app/run_with_harness.py", "--config", sandboxcfg.ConfigPath, "--state-dir", normalizeRunsDir(runsDir)}, nil
+	}
 	supported, err := c.nativeSupportsMCP(ctx, target)
 	if err != nil {
 		return nil, err
@@ -329,7 +332,7 @@ func (c *Client) nativeStartArgs(ctx context.Context, target, taskID, query, run
 	}
 	if query != "" {
 		argv = append(argv, "run", taskIDFlag, taskID, "--query", query, "--mode", "sequential")
-		if c.ApproveTools {
+		if c.AgentRuntime == sandboxpkg.RuntimeNative && c.ApproveTools {
 			argv = append(argv, "--approve-tools")
 		}
 		return argv, 0, nil
@@ -464,8 +467,8 @@ func (c *Client) nativeWaitStopped(ctx context.Context, target, taskID, runsDir 
 }
 
 func (c *Client) RespondDecision(ctx context.Context, target, taskID, requestID, decision, runsDir string) error {
-	if c.AgentRuntime != sandboxpkg.RuntimeNative {
-		return errors.New("--decision requires a nemocua-agent sandbox")
+	if !c.usesTaskStore() {
+		return errors.New("--decision requires a native or Codex task-store sandbox")
 	}
 	if c.MCPBroker != nil {
 		if err := c.approveMCP(ctx, target, taskID, requestID, decision, runsDir); err != nil {

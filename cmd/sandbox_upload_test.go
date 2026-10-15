@@ -44,8 +44,9 @@ func TestSandboxUploads(t *testing.T) {
 	for _, tc := range []sandboxUploadCase{
 		{"file", "native", "/app/workspace/input.txt", false, false},
 		{"directory default", "native", "", false, true},
+		{"directory explicit", "codex", "/app/workspace/uploads", false, false},
 		{"native skill", "native", "/app/skills", true, true},
-		{"codex skill", "codex", "/app/.agents/skills", true, true},
+		{"codex skill", "codex", "/app/.codex-home/skills", true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			testSandboxUpload(t, tc)
@@ -141,7 +142,7 @@ func TestSandboxUploadJSONAndWorkspace(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got["destination"] != "/app/.agents/skills/test-skill" || got["skill"] != true {
+	if got["destination"] != "/app/.codex-home/skills/test-skill" || got["skill"] != true {
 		t.Fatal(got)
 	}
 	for _, args := range fake.argsHistory {
@@ -196,7 +197,7 @@ func testSandboxUpload(t *testing.T, tc sandboxUploadCase) {
 	if !reflect.DeepEqual(got, managedTaskArgs(want...)) {
 		t.Fatalf("got %v want %v", got, managedTaskArgs(want...))
 	}
-	if tc.skill && !strings.Contains(out.String(), tc.dest+"/test-skill") {
+	if tc.dest != "" && tc.name != "file" && !strings.Contains(out.String(), tc.dest+"/test-skill") {
 		t.Fatal(out.String())
 	}
 }

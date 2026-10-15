@@ -155,6 +155,23 @@ func TestSupervisor_Status_NotRunning(t *testing.T) {
 	}
 }
 
+func TestSupervisor_Status_UsesServingProcessPID(t *testing.T) {
+	srv := httptest.NewServer(NewProxy(Config{}))
+	defer srv.Close()
+	s, pidPath := newTestSupervisor(t)
+	if err := os.WriteFile(pidPath, []byte("99999999"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.healthURL = srv.URL + "/health"
+	info, err := s.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Healthy || info.PID != os.Getpid() {
+		t.Fatalf("expected serving PID %d, got %#v", os.Getpid(), info)
+	}
+}
+
 func TestSupervisor_ReadPID(t *testing.T) {
 	s, pidPath := newTestSupervisor(t)
 	if err := os.WriteFile(pidPath, []byte("12345"), 0o644); err != nil {

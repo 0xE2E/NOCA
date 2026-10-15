@@ -32,18 +32,21 @@ type ExtractedPackage struct {
 	Path string
 }
 
-// Native and Codex agent images are published to GHCR by the release pipeline.
-// Lite sandboxes use the native image; Codex uses a pinned official tag.
+// Native and Codex agent images use GHCR and the operator's Docker credentials.
+// Lite sandboxes use the native image; Codex uses a pinned runtime-specific tag.
 const (
 	DefaultImageRegistry    = "ghcr.io"
 	DefaultAgentImageRepo   = DefaultImageRegistry + "/nvidia/nemocua"
 	DefaultSandboxBaseImage = DefaultAgentImageRepo + ":latest"
-	CodexSandboxBaseImage   = DefaultAgentImageRepo + ":v0.0.2-codex"
+	CodexSandboxImageRepo   = DefaultAgentImageRepo
+	CodexSandboxImageTag    = "v0.1.0-dev-codex-v1"
+	CodexSandboxBaseImage   = CodexSandboxImageRepo + ":" + CodexSandboxImageTag
 )
 
 const (
 	AWSSandboxBaseImage       = "nemocua-agent:latest"
 	LegacyAWSSandboxBaseImage = "nemocua/agent:latest"
+	nativeConfigFilename      = "native-config.toml"
 	codexConfigFilename       = "codex_config.toml"
 	dockerConfigEnvVariable   = "DOCKER_CONFIG"
 )
@@ -64,6 +67,36 @@ const (
 
 func ImageHasTag(image string) bool {
 	return strings.Contains(image, "@") || strings.Contains(image[strings.LastIndex(image, "/")+1:], ":")
+}
+
+// ValidateAgentImageOptions validates explicit image references before provisioning.
+func ValidateAgentImageOptions(image, tag string, codex bool) error {
+	if err := ValidateCodexImageSelection(image, tag, codex); err != nil {
+		return err
+	}
+	image = strings.TrimSpace(image)
+	if image == "" {
+		return nil
+	}
+	if ImageHasTag(image) && strings.TrimSpace(tag) != "" {
+		return errors.New("--agent-image already contains a tag or digest; omit --base-tag")
+	}
+	return nil
+}
+
+// ValidateCodexImageSelection prevents the published Codex tag from being
+// launched through another runtime, including when supplied via a mirror.
+func ValidateCodexImageSelection(image, tag string, codex bool) error {
+	if codex {
+		return nil
+	}
+	ref := strings.SplitN(strings.TrimSpace(image), "@", 2)[0]
+	name := ref[strings.LastIndex(ref, "/")+1:]
+	_, imageTag, _ := strings.Cut(name, ":")
+	if strings.TrimSpace(tag) == CodexSandboxImageTag || imageTag == CodexSandboxImageTag {
+		return fmt.Errorf("the Codex image tag %q requires --codex", CodexSandboxImageTag)
+	}
+	return nil
 }
 
 func AgentImageRef(image, tag string) string {
@@ -439,12 +472,16 @@ func EmbeddedFiles(cfg PackageConfig) (map[string]string, error) {
 		return nil, fmt.Errorf("load embedded sandbox assets: %w", err)
 	}
 	if nativeRuntime(cfg) {
-		files["config.toml"] = files["native-config.toml"]
+		files["config.toml"] = files[nativeConfigFilename]
 		files["Dockerfile"] += "\nUSER root\nCOPY prepare_native_skills.py /tmp/prepare_native_skills.py\nRUN python3 /tmp/prepare_native_skills.py && rm /tmp/prepare_native_skills.py\nUSER sandbox\n"
 		files["Dockerfile"] += "\nRUN umask 077 && mkdir -p /sandbox/.nemocua/mcp && printf 'servers: {}\\n' > /sandbox/.nemocua/mcp/servers.yaml\n"
 		files["Dockerfile"] += "\nRUN python3 -m nemocua_agent list --help >/dev/null && python3 -m nemocua_agent --config /app/config/config.toml --state-dir /app/.nemocua_runs config --check >/dev/null\n"
 	}
-	delete(files, "native-config.toml")
+	if cfg.AgentRuntime == RuntimeCodex || baseImage(cfg) == CodexSandboxBaseImage {
+		files["config.toml"] = files[nativeConfigFilename]
+		files["Dockerfile"] += "\nUSER root\nRUN mkdir -p /app/.codex-home && chown -R sandbox:sandbox /app/.codex-home\nUSER sandbox\n"
+	}
+	delete(files, nativeConfigFilename)
 	files["Dockerfile"] = dockerfileWithBaseImage(files["Dockerfile"], baseImage(cfg))
 	files[codexConfigFilename] = codexConfig(cfg, files[codexConfigFilename])
 	if strings.TrimSpace(files[codexConfigFilename]) != "" {
@@ -484,7 +521,7 @@ func dockerfileWithBaseImage(contents, image string) string {
 }
 
 func codexConfig(cfg PackageConfig, contents string) string {
-	if baseImage(cfg) == CodexSandboxBaseImage {
+	if cfg.AgentRuntime == RuntimeCodex || baseImage(cfg) == CodexSandboxBaseImage {
 		return contents
 	}
 	return ""
@@ -493,15 +530,10 @@ func codexConfig(cfg PackageConfig, contents string) string {
 func runtimeEnv(cfg PackageConfig) string {
 	lines := []string{
 		`export OPENSHELL=true`,
-		`export NEMOCUA_WORKTREE="/app"`,
-		`export NEMOCUA_TASK_LOG="/sandbox/logs/run_with_harness.log"`,
 		`export PYTHONPATH="/app:${PYTHONPATH:-}"`,
 		`if [ -n "${ALL_PROXY:-}" ] && [ -z "${all_proxy:-}" ]; then export all_proxy="$ALL_PROXY"; fi`,
 		`if [ -n "${HTTP_PROXY:-}" ] && [ -z "${http_proxy:-}" ]; then export http_proxy="$HTTP_PROXY"; fi`,
 		`if [ -n "${HTTPS_PROXY:-}" ] && [ -z "${https_proxy:-}" ]; then export https_proxy="$HTTPS_PROXY"; fi`,
-	}
-	if baseImage(cfg) == CodexSandboxBaseImage {
-		lines = append(lines, `export NEMOCUA_PROVIDER_API_KEY="dummy"`)
 	}
 	if nativeRuntime(cfg) {
 		// Uploaded skills live outside the immutable agent package.

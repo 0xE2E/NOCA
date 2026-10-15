@@ -88,7 +88,7 @@ nemocua router probe <sandbox-name>
 
 The probe validates the full sandbox path: sandbox to `inference.local` to inference routing.
 
-VM link and unlink must not change parser state. Parser has no runtime effect when the sandbox uses the `--codex` agent runtime.
+VM link and unlink must not change parser state. Codex rejects parser creation and edit flags.
 
 ## Local files
 

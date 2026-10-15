@@ -372,25 +372,19 @@ func TestLogsReadsHarnessLogForDefaultSandbox(t *testing.T) {
 	}
 }
 
-func TestLogsReadsCodexManifestLogRefs(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: "===== harness =====\nharness\n===== codex stdout =====\nout\n===== codex stderr =====\nerr\n"}}}
-	client := &Client{Runtime: runtime}
-
+func TestLogsReadsCodexSQLiteEvents(t *testing.T) {
+	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"event":"model_response"}}]}}`}}}
+	client := &Client{Runtime: runtime, AgentRuntime: "codex"}
 	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "/runs", "codex", 0)
 	if err != nil {
-		t.Fatalf("Logs() error = %v", err)
+		t.Fatal(err)
 	}
-	for _, want := range []string{"===== harness =====", "===== codex stdout =====", "===== codex stderr ====="} {
-		if !strings.Contains(output, want) {
-			t.Fatalf("output missing %q: %q", want, output)
-		}
+	if !strings.Contains(output, "model_response") {
+		t.Fatal(output)
 	}
 	got := strings.Join(runtime.argsHistory[0], " ")
-	if !strings.Contains(got, "/runs/task-1/manifest.json") {
-		t.Fatalf("args = %q", got)
-	}
-	if !strings.Contains(got, "latest_log_ref") || !strings.Contains(got, "stdout_path") || !strings.Contains(got, "stderr_path") {
-		t.Fatalf("args = %q", got)
+	if !strings.Contains(got, "events") || strings.Contains(got, "manifest.json") {
+		t.Fatal(got)
 	}
 }
 
@@ -411,7 +405,7 @@ func TestLogsAllowsMissingFilesToProduceEmptyOutput(t *testing.T) {
 	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: "\n"}}}
 	client := &Client{Runtime: runtime}
 
-	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "/runs", "codex", 0)
+	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "/runs", "", 0)
 	if err != nil {
 		t.Fatalf("Logs() error = %v", err)
 	}

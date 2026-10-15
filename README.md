@@ -14,7 +14,7 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
 | VM service packages | GitHub Releases, `services-v<version>` | Signed archive/manifest pairs; private releases need GitHub credentials |
 | Native and Lite agent image | `ghcr.io/nvidia/nemocua` | Signature verification is required; private packages need GHCR access |
-| Optional Codex image | `ghcr.io/nvidia/nemocua:v0.0.2-codex` | Pinned official Codex tag |
+| Optional Codex image | `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` | Pinned official Codex tag |
 | Installer scripts and standalone skill | GitHub CLI release assets | Published with checksums by the release workflow |
 | Hosted docs | URL placeholders | No documentation deployment is configured |
 
@@ -69,8 +69,7 @@ nemocua sandbox create --agent-image registry.example/team/nemocua-agent --base-
 nemocua sandbox create --pull-policy always
 
 # Create a managed sandbox that runs Codex instead of the default NeMoCUA agent.
-# Parser flags are ignored by Codex sandboxes because Codex does not use the
-# packaged NeMoCUA agent parser client.
+# Codex rejects parser flags; use --agent-image to select a compatible test image.
 nemocua sandbox create --codex
 
 # Create a sandbox with parser enabled in the agent config. This only toggles
@@ -100,7 +99,7 @@ nemocua router route list
 # Watch logs interactively
 nemocua sandbox log abc123
 
-# Or print raw task logs, including Codex stdout/stderr when available
+# Or print persisted task events for native and Codex sandboxes
 nemocua task logs abc123 --task-id demo-task --limit 100
 
 # Tear down when done
@@ -605,15 +604,15 @@ Native agent images must pass Cosign verification with the CLI's embedded public
 nemocua sandbox create
 ```
 
-New managed sandboxes use `nemocua-agent` by default and record `agent_runtime: native`. The default image is `ghcr.io/nvidia/nemocua:latest`. `--agent-image` selects another compatible image repository; the existing `--base-tag` selects its tag. A full tagged image or digest can be passed directly with `--agent-image`, without `--base-tag`. Custom registries use the operator's existing Docker credentials. Package creation checks that the image supports the native CLI and packaged configuration. Existing sandbox records without a runtime marker retain their legacy runtime. `--lite` uses the same native image; Codex mode keeps its existing image.
+New managed sandboxes use `nemocua-agent` by default and record `agent_runtime: native`. The default image is `ghcr.io/nvidia/nemocua:latest`. `--agent-image` selects another compatible image repository; the existing `--base-tag` selects its tag. A full tagged image or digest can be passed directly with `--agent-image`, without `--base-tag`. Custom registries use the operator's existing Docker credentials. Package creation checks that the image supports the native CLI and packaged configuration. Existing sandbox records without a runtime marker retain their legacy runtime. `--lite` uses the same native image; Codex uses its own pinned runtime image.
 
 The OpenShell sandbox image and its existing `runtime.env` set `OPENSHELL=true` for native agent command compatibility. OpenShell exec sessions filter image environment variables, so task launchers source `runtime.env` on both start and resume. Rebuild existing sandbox images to pick up this environment setting. Linking an HTTPS VM configures TLS passthrough for all three service ports (8000, 8001, 8002); the agent verifies the VM certificate using the uploaded service CA. Relink existing sandboxes to apply the updated desktop-port policy.
 
-Native sandboxes start with `[services].base_host = "services-vm"` inside `/app/config/config.toml`. Linking rewrites the host, service authentication and CA settings, and adds OpenShell network policy endpoints for VM ports `8000`, `8001`, and `8002`. Computer Use, Browser Use, and Terminal Use all use HTTPS. The CLI uploads the VM's public CA certificate during linking; packages or VM records without the required HTTPS transport are rejected. Unlinking removes those endpoints and restores the unlinked defaults. Legacy sandboxes retain their `[tool_servers]` configuration.
+Native and Codex sandboxes start with `[services].base_host = "services-vm"` inside `/app/config/config.toml`. Linking rewrites the host, service authentication and CA settings, and adds OpenShell network policy endpoints for VM ports `8000`, `8001`, and `8002`. Computer Use, Browser Use, and Terminal Use all use HTTPS. The CLI uploads the VM's public CA certificate during linking; packages or VM records without the required HTTPS transport are rejected. Unlinking removes those endpoints and restores the unlinked defaults. Legacy sandboxes retain their `[tool_servers]` configuration.
 
 Native tasks run sequentially and require tool approvals by default. Pass `--approve-tools` with `task start --query` to pre-approve all available tools for a new native task. The agent saves that policy; omit the flag when resuming. The flag is rejected for other runtimes and cannot change an existing task's approval policy. `task start --query` creates a new task; starting an existing task with a query fails. Omit `--query` to resume a suspended or interrupted task. Inspect pending requests with `task status`, record an approval with `task respond --request-id <id> --decision approve` (or `deny`), then resume. Input requests use `--message` instead of `--decision`. Startup succeeds only after the launched process acknowledges ownership in the persisted event log. Native task listing, status, events, logs, result, stop and context injection use the agent's public CLI. Native task destruction, plan-history commands, and tool catalog inspection on non-Lite sandboxes report that they are unsupported.
 
-Codex sandboxes are created with `nemocua sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.0.2-codex`, embed `/app/.codex/config.toml`, configure Codex inference through the `nemocua/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `nemocua task logs` and `nemocua sandbox log` include the harness log plus Codex stdout/stderr paths recorded in the task manifest.
+Codex sandboxes are created with `nemocua sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `nemocua/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
 
 Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `nemocua sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.nemocua/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:
 
@@ -624,7 +623,7 @@ enabled = true
 
 `nemocua sandbox edit <sandbox> --parser` sets the same value after creation. `nemocua sandbox edit <sandbox> --no-parser` writes `enabled = false`. The CLI intentionally preserves the rest of the `[parser]` section, including `model`, `base_url`, `api_key`, and `timeout`.
 
-Parser has no runtime effect when `--codex` is passed. Codex does not call the packaged NeMoCUA agent parser path, so `--parser` only matters for default NeMoCUA agent sandboxes.
+Codex rejects `--parser` at creation and parser edits after creation. Parser settings apply to native agent sandboxes.
 
 The packaged sandbox config defaults parser to the NeMoCUA router, but keeps it disabled:
 
@@ -796,7 +795,7 @@ Public requests start anonymously. A GitHub `401`, `403`, or `404` triggers one 
 
 The default release API is `https://api.github.com/repos/NVIDIA/NemoCUA/releases`. Override it with `service_release_api_url` in the config file or `SERVICE_RELEASE_API_URL` in the environment. GitHub credentials are not forwarded to a custom API host. Sandbox registry authentication is configured separately.
 
-The native agent image comes from the GitHub Container Registry (`ghcr.io`); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.0.2-codex` tag. If `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, `nemocua sandbox create` logs Docker into `ghcr.io` with them through a temporary `DOCKER_CONFIG` when a pull is required; otherwise it uses the operator's existing Docker credentials (for example after `docker login ghcr.io`). While the package is private, set `NEMOCUA_REGISTRY_USERNAME` to your GitHub username and `NEMOCUA_REGISTRY_TOKEN` to a token with `read:packages`, or log Docker in yourself, for example with `gh auth token | docker login ghcr.io -u <github-user> --password-stdin` (the `gh` login needs the `read:packages` scope: `gh auth refresh -s read:packages`). The configured credentials are sent only to `ghcr.io`; custom registries selected with `--agent-image` always use the operator's Docker credentials. By default `nemocua sandbox create` uses `ghcr.io/nvidia/nemocua:latest`; pass `--base-tag v0.0.1` to use `ghcr.io/nvidia/nemocua:v0.0.1` instead. An omitted `--pull-policy` refreshes `:latest` from the registry on every creation and reuses a locally cached versioned tag or digest. Set `--pull-policy always` to force a refresh, `--pull-policy missing` to pull only on a cache miss, or `--pull-policy never` to require the selected image to exist locally without pulling it. Configured registry tokens are passed to Docker on stdin and are not written to the normal Docker config; pulled image layers remain in the local Docker daemon cache.
+The native agent image comes from the GitHub Container Registry (`ghcr.io`); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag. If `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, `nemocua sandbox create` logs Docker into `ghcr.io` with them through a temporary `DOCKER_CONFIG` when a pull is required; otherwise it uses the operator's existing Docker credentials (for example after `docker login ghcr.io`). While the package is private, set `NEMOCUA_REGISTRY_USERNAME` to your GitHub username and `NEMOCUA_REGISTRY_TOKEN` to a token with `read:packages`, or log Docker in yourself, for example with `gh auth token | docker login ghcr.io -u <github-user> --password-stdin` (the `gh` login needs the `read:packages` scope: `gh auth refresh -s read:packages`). The configured credentials are sent only to `ghcr.io`; custom registries selected with `--agent-image` always use the operator's Docker credentials. By default `nemocua sandbox create` uses `ghcr.io/nvidia/nemocua:latest`; pass `--base-tag v0.0.1` to use `ghcr.io/nvidia/nemocua:v0.0.1` instead. An omitted `--pull-policy` refreshes `:latest` from the registry on every creation and reuses a locally cached versioned tag or digest. Set `--pull-policy always` to force a refresh, `--pull-policy missing` to pull only on a cache miss, or `--pull-policy never` to require the selected image to exist locally without pulling it. Configured registry tokens are passed to Docker on stdin and are not written to the normal Docker config; pulled image layers remain in the local Docker daemon cache.
 
 For a deterministic deployment or rollback, create a replacement sandbox with a previously validated version tag, for example `--base-tag v0.0.1 --pull-policy missing`. Use `--pull-policy never` only after verifying that exact image is already cached. Existing sandboxes are not rewritten when defaults change; switching an agent image requires creating a replacement sandbox. Until a newly published Codex tag is selected by the CLI, `sandbox create --codex --pull-policy always` forces the current Codex tag to refresh.
 
@@ -1029,7 +1028,7 @@ include ignored files. Transfers target the agent sandbox, not the linked deskto
 Skill uploads require a directory containing `SKILL.md` with YAML `name` and
 `description`; the name must match the directory. Scripts, references, assets, and
 ignored files are included. Symlinks and special files are rejected for skill bundles.
-Codex skills go to `/app/.agents/skills/<name>` (the Codex working directory is `/app`).
+Codex skills go to the writable `/app/.codex-home/skills/<name>` directory. Start a new Codex task to load uploaded skills.
 Native skills go to the installed `nemocua_agent.skill_library.SKILLS_DIR`, discovered
 inside the sandbox, or the package-adjacent `skills/` folder when no loader exists.
 New CLI-built native images preserve bundled skills and link that
@@ -1040,8 +1039,7 @@ the adjacent directory, but cannot discover or use them until the agent supports
 
 Native skills also validate optional `kind` (`planning` or `execution`) and `profiles`
 (`computer_use`, `browser_use`, `terminal_use`). Start a new native task after uploading:
-running processes cache their skill catalog. Codex detects skill changes automatically;
-restart its session if needed. Lite and legacy sandboxes support file uploads
+running processes cache their skill catalog. Start a new Codex task to load its uploaded skills. Lite and legacy sandboxes support file uploads
 but not skill uploads. Both commands support global `--output json`.
 
 See [OpenShell file transfers](https://docs.nvidia.com/openshell/how-it-works/sandboxes/overview#transfer-files)

@@ -20,6 +20,23 @@ type viewerTestSource struct {
 	calls int
 }
 
+func TestContainerScopeNoteTracksDatasetAndTab(t *testing.T) {
+	model := NewViewerModel(Dataset{ContainerNote: "Showing events for task: task-1"})
+	model.width, model.height = 100, 24
+	if !strings.Contains(ansi.Strip(model.View()), "Showing events for task: task-1") {
+		t.Fatal("missing active task note")
+	}
+	const idle = "No active task: showing events from all persisted tasks."
+	model = model.applyRefreshedDataset(Dataset{ContainerNote: idle})
+	if !strings.Contains(ansi.Strip(model.View()), idle) {
+		t.Fatal("missing refreshed idle note")
+	}
+	model.activeTab = TabExecution
+	if strings.Contains(ansi.Strip(model.View()), idle) {
+		t.Fatal("container scope leaked into Execution tab")
+	}
+}
+
 func (s *viewerTestSource) Load() (Dataset, error) {
 	s.calls++
 	return s.data, s.err

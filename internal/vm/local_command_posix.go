@@ -25,12 +25,24 @@ func localServiceCommand(ctx context.Context, command string) *exec.Cmd {
 // Signal the whole operation, including nested shells. TERM gives the lock
 // interpreter a chance to run its cleanup trap; KILL bounds stubborn children.
 func terminateLocalServiceCommand(process *exec.Cmd) error {
-	err := syscall.Kill(-process.Process.Pid, syscall.SIGTERM)
+	// Freeze the group before signalling: otherwise a shell can advance after
+	// its foreground child receives TERM but before the shell receives it.
+	group := -process.Process.Pid
+	err := syscall.Kill(group, syscall.SIGSTOP)
 	if errors.Is(err, syscall.ESRCH) {
 		return os.ErrProcessDone
 	}
 	if err != nil {
 		return err
+	}
+	err = syscall.Kill(group, syscall.SIGTERM)
+	// Resume even if TERM failed so no process is left suspended.
+	resumeErr := syscall.Kill(group, syscall.SIGCONT)
+	if err != nil {
+		return err
+	}
+	if resumeErr != nil && !errors.Is(resumeErr, syscall.ESRCH) {
+		return resumeErr
 	}
 	deadline := time.Now().Add(time.Second)
 	for time.Now().Before(deadline) {

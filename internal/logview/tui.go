@@ -326,7 +326,11 @@ func (m ViewerModel) View() string {
 		footer = constrainWidth(filterPromptStyle.Render("filter> ")+messageStyle.Render(m.activeFilterText()), m.width)
 	}
 
-	view := strings.Join([]string{title, tabs, "", body, "", footer, ""}, "\n")
+	note := ""
+	if m.activeTab == TabContainer {
+		note = constrainWidth(footerStyle.Render(m.data.ContainerNote), m.width)
+	}
+	view := strings.Join([]string{title, tabs, note, body, "", footer, ""}, "\n")
 	if m.detailModalOpen {
 		return m.renderDetailModal(view)
 	}

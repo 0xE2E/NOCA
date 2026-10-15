@@ -14,8 +14,37 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 	"github.com/NVIDIA/NemoCUA/internal/vm"
 )
+
+func TestCodexLinkAndUnlinkUseSharedServicesConfig(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
+	if err := store.UpsertSandbox(Record{ID: "codex", AgentRuntime: sandboxpkg.RuntimeCodex}); err != nil {
+		t.Fatal(err)
+	}
+	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: "base_host = \"10.0.0.20\"\nbase_host = \"services-vm\""}}
+	linker := NewLinker(store, vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml")), runtime)
+	record := vm.Record{ID: "vm", Address: "10.0.0.20", ServiceTransport: vm.ServiceTransportHTTPS, ServiceAuthToken: "token"}
+	if err := linker.setSandboxVMToolServers(t.Context(), runtime, "codex", record); err != nil {
+		t.Fatal(err)
+	}
+	// Use the VM's configured header, including its default, as linking does.
+	header, token := vmAuthConfig(record)
+	want := sandboxcfg.BuildNativeServicesRewriteScript(record.Address, header, token, sandboxcfg.ServiceTLSCAPath)
+	if !strings.Contains(strings.Join(runtime.runArgs[1], " "), want) {
+		t.Fatal("Codex link did not use shared services config with TLS/auth")
+	}
+	if err := linker.setSandboxToolServers(t.Context(), runtime, "codex", "services-vm", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	want = sandboxcfg.BuildNativeServicesRewriteScript("services-vm", "", "", "")
+	if !strings.Contains(strings.Join(runtime.runArgs[2], " "), want) {
+		t.Fatal("Codex unlink did not clear shared services auth/CA")
+	}
+}
 
 func TestLinkerLinkUpdatesRegistriesAndRewritesConfig(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))

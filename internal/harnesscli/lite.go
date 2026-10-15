@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 )
 
 const (
@@ -36,6 +38,9 @@ func (c *Client) nativeLite(ctx context.Context, target string, timeout int, arg
 // legacyLite runs the NeMoCUA agent's run_lite.py in sandboxes created before
 // Lite moved to the native agent. Such sandboxes are deprecated.
 func (c *Client) legacyLite(ctx context.Context, target string, args ...string) (json.RawMessage, error) {
+	if c.AgentRuntime == sandboxpkg.RuntimeCodex {
+		return nil, nativeUnsupported("Lite commands")
+	}
 	result, err := c.Runtime.Run(ctx, liteExecArgs(target, args...)...)
 	if err != nil {
 		return nil, err

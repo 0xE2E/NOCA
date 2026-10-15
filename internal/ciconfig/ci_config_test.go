@@ -214,7 +214,7 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 			"git clone https://github.com/NVIDIA/NemoCUA.git",
 			"ghcr.io/nvidia/nemocua",
 			"services-v<version>",
-			"ghcr.io/nvidia/nemocua:v0.0.2-codex",
+			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
 		},
 		"hosted_docs/docs/docs/vm-byovm.md":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
 		"hosted_docs/docs/docs/managed.md":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},

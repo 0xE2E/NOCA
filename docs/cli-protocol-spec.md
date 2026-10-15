@@ -82,11 +82,11 @@ OpenShell release archives and their separate official checksum manifests use fi
 | Concurrency model | One active harness task per sandbox target |
 | Stop mechanism | `nemocua task stop <target> --task-id <id>` delegates to the harness stop command |
 | VM requirement | `task start` requires the sandbox to be linked to a VM first |
-| Parser state | `nemocua sandbox create --parser` and `sandbox edit --parser/--no-parser` toggle only `[parser].enabled` in the sandbox agent config; parser has no runtime effect for `--codex` sandboxes |
+| Parser state | `nemocua sandbox create --parser` and `sandbox edit --parser/--no-parser` toggle only `[parser].enabled` in the sandbox agent config; Codex rejects parser creation and edit flags |
 
 ### 1.4 Sandbox Base Image Credentials
 
-`nemocua sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/nemocua:latest`, or `ghcr.io/nvidia/nemocua:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.0.2-codex`, cannot be combined with `--base-tag`, `--agent-image`, or `--lite`, and uses the same GHCR credential flow as the native image.
+`nemocua sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/nemocua:latest`, or `ghcr.io/nvidia/nemocua:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
 
 When a pull is required for a `ghcr.io` image and both `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
 
@@ -164,7 +164,7 @@ nemocua task plan list <target> --task-id <id>
 nemocua task plan show <target> --task-id <id> (--latest | --version <v>)
 ```
 
-These commands invoke `/app/run_with_harness.py` inside the sandbox and pretty-print the harness JSON response, except `task logs`, which reads raw log files. For Codex sandboxes, `task logs` adds the latest Codex stdout/stderr files referenced by the task manifest.
+Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes; legacy sandboxes retain their original protocol and raw logs.
 
 ### 2.3 Control Commands
 
@@ -189,12 +189,12 @@ nemocua sandbox edit <sandbox> --no-parser
 
 Behavior:
 
-1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.0.2-codex` image, installs the embedded Codex config, configures Codex to use the `nemocua/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
+1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `nemocua/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
 2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.nemocua/sandboxes.yaml`.
 3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
 4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.
-5. Parser has no runtime effect when `--codex` is passed, because Codex does not use the packaged NeMoCUA agent parser client.
-6. VM link/unlink is independent and changes the `[tool_servers]` VM connection settings—host, the required HTTPS schemes for Computer, Browser, and Terminal services, CA path, and service authentication—and the OpenShell network policy for the linked VM service endpoints and allow rules.
+5. Codex rejects `--parser` at creation and parser edits after creation.
+6. VM link/unlink is independent and changes the `[services]` settings for native/Codex or `[tool_servers]` settings for legacy runtimes: VM connection settings—host, the required HTTPS schemes for Computer, Browser, and Terminal services, CA path, and service authentication—and the OpenShell network policy for the linked VM service endpoints and allow rules.
 
 ### 2.5 Lite Entry Points
 
@@ -360,7 +360,7 @@ Relevant sandbox fields include:
 | `state` | Last known sandbox state |
 | `linked_vm` | Linked VM ID |
 | `linked_vm_host` | Linked VM IP address |
-| `agent_runtime` | Optional sandbox runtime marker; `codex` means task logs include Codex stdout/stderr manifest refs |
+| `agent_runtime` | Optional sandbox runtime marker; `codex` selects the Codex harness and shared SQLite task-store protocol |
 | `parser_enabled` | Whether the sandbox agent config should run screenshot parser |
 | `lite` | Whether the sandbox is persisted in Lite mode; new Lite sandboxes also record `agent_runtime: native`, while `lite: true` without `agent_runtime` marks a deprecated legacy `run_lite.py` sandbox |
 | `active_task_id` | Currently tracked harness task ID |
@@ -378,7 +378,7 @@ Managed harness launches write stdout/stderr to:
 /sandbox/logs/run_with_harness.log
 ```
 
-The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. `nemocua sandbox log <target> --tail N` prints the most recent N container log lines without starting the interactive viewer, which lets the main TUI ingest them into its contextual Logs tab. For Codex sandboxes, these commands also read the active task manifest and append the latest Codex stdout/stderr log paths when present.
+The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. `nemocua sandbox log <target> --tail N` prints the most recent N container log lines without starting the interactive viewer, which lets the main TUI ingest them into its contextual Logs tab. Native and Codex sandboxes instead read persisted SQLite events. The interactive viewer shows the active task or all persisted tasks when idle, and labels that scope.
 
 ### 6.3 VM Link State
 

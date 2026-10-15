@@ -54,6 +54,27 @@ func managedTaskArgs(args ...string) []string {
 	return append([]string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default"}, args...)
 }
 
+func TestCodexExplicitApprovalFlagRejectedBeforeLinkOrExecution(t *testing.T) {
+	installTaskSandboxRecord(t, sandbox.Record{ID: "codex-approval", AgentRuntime: sandboxpkg.RuntimeCodex})
+	stubManagedGatewayManifest(t)
+	oldResolver := resolveGatewayRuntime
+	t.Cleanup(func() { resolveGatewayRuntime = oldResolver })
+	runtime := &fakeGatewayRuntime{}
+	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return runtime, nil }
+	for _, value := range []string{"true", "false"} {
+		command := &cobra.Command{}
+		command.Flags().Bool(approveToolsFlagName, false, "")
+		setTaskFlag(t, command, approveToolsFlagName, value)
+		err := runTaskStart(command, "codex-approval")
+		if err == nil || !strings.Contains(err.Error(), "--approve-tools cannot be used") {
+			t.Fatalf("flag=%s: %v", value, err)
+		}
+	}
+	if len(runtime.argsHistory) != 0 {
+		t.Fatalf("unexpected execution: %v", runtime.argsHistory)
+	}
+}
+
 func TestTaskStartLaunchesHarnessCommand(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	stubManagedGatewayManifest(t)
@@ -176,7 +197,7 @@ func TestTaskEventsRejectsNonPositiveLimit(t *testing.T) {
 	}
 }
 
-func TestTaskLogsReadsRawSandboxLogs(t *testing.T) {
+func TestTaskLogsReadsCodexSQLiteEvents(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
@@ -186,7 +207,7 @@ func TestTaskLogsReadsRawSandboxLogs(t *testing.T) {
 		taskLogsCmd.Flags().Lookup("limit").Changed = false
 	})
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: "===== harness =====\nhello\n"}}
+	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"command":"events","task_id":"task-1","ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"message":"hello"}}]}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -215,11 +236,8 @@ func TestTaskLogsReadsRawSandboxLogs(t *testing.T) {
 		t.Fatalf("stdout = %q", output)
 	}
 	got := strings.Join(fakeRuntime.args, " ")
-	if strings.Contains(got, "run_with_harness.py") || strings.Contains(got, " events ") {
-		t.Fatalf("task logs should use raw shell log path, args = %q", got)
-	}
-	if !strings.Contains(got, "/runs/task-1/manifest.json") {
-		t.Fatalf("args = %q", got)
+	if !strings.Contains(got, "run_with_harness.py") || !strings.Contains(got, "events") || !strings.Contains(got, "/runs") {
+		t.Fatalf("task logs should query native SQLite events, args = %q", got)
 	}
 }
 

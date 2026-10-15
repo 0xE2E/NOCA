@@ -23,7 +23,7 @@ import (
 )
 
 func init() {
-	upload := &cobra.Command{Use: "upload <target> <local-path> [destination]", Short: "Upload a file or directory through OpenShell", Args: cobra.RangeArgs(2, 3), RunE: func(cmd *cobra.Command, args []string) error {
+	upload := &cobra.Command{Use: "upload <target> <local-path> [destination]", Short: "Upload a file or directory through OpenShell", Long: "Upload a file or directory through OpenShell. For directory uploads, destination is the parent directory: the source directory name is appended. Existing files are overwritten; unrelated files remain.", Args: cobra.RangeArgs(2, 3), RunE: func(cmd *cobra.Command, args []string) error {
 		dest := ""
 		if len(args) == 3 {
 			dest = args[2]
@@ -32,7 +32,7 @@ func init() {
 	}}
 	upload.Flags().Bool("no-git-ignore", false, "Include files excluded by .gitignore")
 	skill := &cobra.Command{Use: "skill", Short: "Manage skills in a sandbox"}
-	skill.AddCommand(&cobra.Command{Use: "upload <target> <skill-directory>", Short: "Upload a skill and its resources to the agent's skill directory", Long: "Upload a directory containing SKILL.md and optional resources. Existing files are overwritten; unrelated files remain. Start a new native agent task to load changes.", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
+	skill.AddCommand(&cobra.Command{Use: "upload <target> <skill-directory>", Short: "Upload a skill and its resources to the agent's skill directory", Long: "Upload a directory containing SKILL.md and optional resources. Existing files are overwritten; unrelated files remain. Start a new agent task to load changes.", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
 		return runSandboxUpload(cmd.Context(), cmd.OutOrStdout(), args[0], args[1], "", true, true)
 	}})
 	sandboxCmd.AddCommand(upload, skill)
@@ -86,24 +86,29 @@ func runSandboxUpload(ctx context.Context, out io.Writer, target, source, destin
 			return err
 		}
 	}
-	args := []string{"sandbox", "upload"}
-	if noGitIgnore {
-		args = append(args, "--no-git-ignore")
-	}
-	args = append(args, record.ID, source)
-	if destination != "" {
-		args = append(args, destination)
-	}
+	args := sandboxUploadArgs(record.ID, source, destination, noGitIgnore)
 	if _, err := runtime.Run(ctx, args...); err != nil {
 		return fmt.Errorf("upload to sandbox %s: %w", record.ID, err)
+	}
+	if info.IsDir() && destination != "" {
+		destination = path.Join(destination, filepath.Base(source))
 	}
 	return reportSandboxUpload(out, record.ID, source, destination, skill)
 }
 
-func reportSandboxUpload(out io.Writer, target, source, destination string, skill bool) error {
-	if skill {
-		destination = path.Join(destination, filepath.Base(source))
+func sandboxUploadArgs(target, source, destination string, noGitIgnore bool) []string {
+	args := []string{"sandbox", "upload"}
+	if noGitIgnore {
+		args = append(args, "--no-git-ignore")
 	}
+	args = append(args, target, source)
+	if destination != "" {
+		args = append(args, destination)
+	}
+	return args
+}
+
+func reportSandboxUpload(out io.Writer, target, source, destination string, skill bool) error {
 	result := struct {
 		Sandbox     string `json:"sandbox"`
 		Source      string `json:"source"`
@@ -207,7 +212,9 @@ func validateUploadTarget(record sandbox.Record, source string, skill bool) erro
 }
 
 func prepareUploadSkills(ctx context.Context, runtime gatewayCommandRunner, record sandbox.Record) (string, error) {
-	destination := "/app/.agents/skills"
+	// The managed Codex package provisions this CODEX_HOME as sandbox-owned.
+	// /app itself is root-owned; uploads must not try to create /app/.agents.
+	destination := "/app/.codex-home/skills"
 	if record.AgentRuntime == sandboxpkg.RuntimeNative {
 		// The writable workspace must not shadow the installed skill loader.
 		result, err := runtime.Run(ctx, "sandbox", "exec", "-n", record.ID, "--no-tty", "--timeout", "20", "--", "python3", "-I", "-B", "-c", nativeSkillsProbe)

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -83,6 +84,7 @@ func (p *Proxy) handleHealth(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"status":    "ok",
+		"pid":       os.Getpid(),
 		"routes":    routes,
 		"providers": providers,
 		"uptime":    time.Since(p.startTime).Truncate(time.Second).String(),

@@ -48,9 +48,6 @@ filesystem_policy:
     - /tmp
     - /sandbox
     - /app
-    - /app/logs
-    - /app/detection_output
-    - /app/som_output
     - /app/workspace
     - /dev/null
 landlock:
