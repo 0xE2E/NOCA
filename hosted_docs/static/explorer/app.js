@@ -1,4 +1,4 @@
-import { architecture, traceGraph, playgroundGraph, simulate, bounds, connection, names, features } from './graph.js';
+import { architecture, traceGraph, playgroundGraph, simulate, bounds, connection, features, scopes } from './graph.js';
 
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -43,17 +43,24 @@ try {
   throw e;
 }
 const M = Object.fromEntries(D.modules.map(m => [m.id, m]));
+const names = Object.fromEntries(D.modules.map(m => [m.id, [m.name, m.summary]]));
+const scopeNames = {system:'System',cli:'CLI',agent:'Agent',services:'Services',inference:'Inference',mcp:'MCP'};
 const state = {
   mode: 'map', scope: 'system', selected: null, library: false, query: '', labels: true, isolate: false,
   flow: 'full', step: 0, running: false, full: 'full', service: 'computer', disabled: [], extensions: [],
-  sim: null, simStep: -1, info: false, sourceList: false, edge: null,
+  guardrail: 'off', decision: 'pending', resumed: false, sim: null, simStep: -1, info: false, sourceList: false, edge: null,
 };
 function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (['map', 'trace', 'playground'].includes(p.get('mode'))) state.mode = p.get('mode');
   const s = p.get('scope');
-  if (['system', 'cli', 'agent', 'services'].includes(s) || (s?.startsWith('module:') && M[s.slice(7)])) state.scope = s;
+  if (scopes.includes(s) || (s?.startsWith('module:') && M[s.slice(7)])) state.scope = s;
   if (D.flows.some(f => f.id === p.get('flow'))) state.flow = p.get('flow');
+  state.full = p.get('full') === 'lite' ? 'lite' : 'full';
+  state.service = ['computer','browser','terminal',...(state.full==='full'?['mcp_server']:[])].includes(p.get('service')) ? p.get('service') : 'computer';
+  state.guardrail = ['off','passed','blocked','unavailable'].includes(p.get('guardrail')) ? p.get('guardrail') : 'off';
+  state.decision = ['pending','approved','denied'].includes(p.get('decision')) ? p.get('decision') : 'pending';
+  state.resumed = state.decision !== 'pending' && p.get('resumed') === 'true';
 }
 fromHash();
 let G, camera = { x: 0, y: 0, z: 1 }, timer, drag, observer;
@@ -66,14 +73,14 @@ function rememberPosition(n) { positions.set(graphKey() + ':' + n.id, { x: n.x, 
 function createGraph() {
   G = state.mode === 'map' ? architecture(state.scope, D)
     : state.mode === 'trace' ? traceGraph(activeFlow(), D)
-      : playgroundGraph(state.full, state.service, state.extensions);
+      : playgroundGraph(state.full, state.service, state.extensions, D, state);
   G.nodes.forEach(n => {
     n.repo ||= M[n.module]?.repo || 'agent';
     Object.assign(n, positions.get(graphKey() + ':' + n.id) || {});
   });
 }
 function hash() {
-  history.replaceState(null, '', '#' + new URLSearchParams({ mode: state.mode, scope: state.scope, flow: state.flow }));
+  history.replaceState(null, '', '#' + new URLSearchParams({ mode: state.mode, scope: state.scope, flow:state.flow,full:state.full,service:state.service,guardrail:state.guardrail,decision:state.decision,resumed:state.resumed }));
 }
 function stop() { clearInterval(timer); timer = null; state.running = false; }
 function change(next, fit = true) {
@@ -93,8 +100,8 @@ function shell() {
       <div class="canvas-header">${header()}</div>
       <div class="explorer-rail">${button('library','layers','Component library',state.library ? 'active' : '')}${button('isolate','focus','Isolate selected connections',state.isolate ? 'active' : '')}${button('labels','label','Toggle edge labels',state.labels ? 'active' : '')}<span class="rail-divider"></span>${button('reset-layout','reset','Reset node positions')}</div>
       <div id="library-slot"></div><div id="inspector-slot"></div><div id="dock-slot"></div><div id="info-slot"></div><div id="edge-slot"></div>
-      ${state.mode === 'playground' ? palette() : ''}
-      <div class="canvas-footer"><div class="legend"><span><i></i>Request / control</span><span><i class="dashed"></i>Inference</span><span><i class="proposed"></i>Unverified / proposed</span></div><div class="zoom-control">${button('zoom-out','minus','Zoom out')}<output id="zoom-value">100%</output>${button('zoom-in','plus','Zoom in')}<span class="rail-divider"></span>${button('fit','fit','Fit diagram')}</div></div>
+      ${state.mode === 'playground' ? scenarioControls() + palette() : ''}
+      <div class="canvas-footer"><div class="legend"><span><i></i>Request / control</span><span><i class="dashed"></i>Inference</span><span><i class="proposed"></i>Legacy / proposed</span></div><div class="zoom-control">${button('zoom-out','minus','Zoom out')}<output id="zoom-value">100%</output>${button('zoom-in','plus','Zoom in')}<span class="rail-divider"></span>${button('fit','fit','Fit diagram')}</div></div>
       <div class="hint">Drag to explore · double-click to drill in</div>
       <svg class="minimap" id="minimap" aria-label="Diagram minimap" role="button" tabindex="0"></svg>
     </main>
@@ -108,16 +115,20 @@ function header() {
   if (state.mode === 'map' && state.scope !== 'system') {
     if (state.scope.startsWith('module:')) {
       const m = M[state.scope.slice(7)];
-      crumbs += `<span>/</span><button data-scope="${m.repo}">${m.repo === 'agent' ? 'Agent' : m.repo === 'cli' ? 'CLI' : 'Services'}</button><span>/</span><button>${esc(G.title)}</button>`;
+      crumbs += `<span>/</span><button data-scope="${m.repo === 'external' ? (m.id === 'mcp_server' ? 'mcp' : 'inference') : m.repo}">${m.repo === 'external' ? 'External' : m.repo === 'agent' ? 'Agent' : m.repo === 'cli' ? 'CLI' : 'Services'}</button><span>/</span><button>${esc(G.title)}</button>`;
     } else crumbs += `<span>/</span><button>${esc(G.title)}</button>`;
   }
   if (state.mode === 'trace') crumbs += `<span>/</span><button>Execution trace</button>`;
   if (state.mode === 'playground') crumbs += `<span>/</span><button>What if?</button>`;
   let options;
-  if (state.mode === 'map') options = [['system','System'],['cli','CLI'],['agent','Agent'],['services','Services']].map(([s, t]) => `<button data-scope="${s}" class="${state.scope === s ? 'active' : ''}">${t}</button>`).join('');
+  if (state.mode === 'map') options = scopes.map(s => [s,scopeNames[s]]).map(([s, t]) => `<button data-scope="${s}" class="${state.scope === s ? 'active' : ''}">${t}</button>`).join('');
   else if (state.mode === 'trace') options = `<span class="sim-label">Illustrated flow</span><select id="flow" aria-label="Execution flow">${D.flows.map(f => `<option value="${f.id}" ${state.flow === f.id ? 'selected' : ''}>${f.name}</option>`).join('')}</select>`;
-  else options = `<span class="sim-label">Simulation</span><button data-full="full" class="${state.full === 'full' ? 'active' : ''}">Full</button><button data-full="lite" class="${state.full === 'lite' ? 'active' : ''}">Lite</button><select id="service" aria-label="Target service">${['computer','browser','terminal'].map(s => `<option value="${s}" ${state.service === s ? 'selected' : ''}>${names[s][0]}</option>`).join('')}</select>`;
+  else options = `<span class="sim-label">Simulation</span><button data-full="full" class="${state.full === 'full' ? 'active' : ''}">Full</button><button data-full="lite" class="${state.full === 'lite' ? 'active' : ''}">Lite</button><select id="service" aria-label="Target service">${(state.full === 'full' ? ['computer','browser','terminal','mcp_server'] : ['computer','browser','terminal']).map(s => `<option value="${s}" ${state.service === s ? 'selected' : ''}>${names[s][0]}</option>`).join('')}</select>`;
   return `<div class="breadcrumbs">${crumbs}</div><div class="view-controls">${options}</div>`;
+}
+function scenarioControls() {
+  if (state.full === 'lite') return '<div class="scenario-controls"><span>External reasoning · allowlisted requests · no inference check in this path</span></div>';
+  return `<div class="scenario-controls"><label>User-text guardrail <select id="guardrail" aria-label="Input guardrail scenario">${[['off','Disabled'],['passed','Pass'],['blocked','Block (403)'],['unavailable','Unavailable (503)']].map(([id,label])=>`<option value="${id}" ${state.guardrail===id?'selected':''}>${label}</option>`).join('')}</select></label><span>${state.service==='mcp_server'?'Host-owned MCP approval':'Action requiring approval'} · ${esc(state.decision)}${state.resumed?' · resumed':''}</span></div>`;
 }
 function palette() {
   return `<div class="play-palette"><span class="palette-label">ADD AN EXTENSION</span>${Object.entries(features).map(([id, f]) => `<button data-extension="${id}" draggable="true" class="${state.extensions.includes(id) ? 'active' : ''}" title="${state.extensions.includes(id) ? 'Remove' : 'Add'} proposed ${f.name}">${state.extensions.includes(id) ? '−' : '+'} ${f.name}</button>`).join('')}</div>`;
@@ -127,7 +138,7 @@ function glyph(n) {
   if (['computer','browser','ux'].includes(n.module)) return paths.window;
   if (['terminal','cli','entry','launcher'].includes(n.module)) return paths.terminal;
   if (['store','registry','result'].includes(n.id)) return paths.database;
-  if (['gateway','auth'].includes(n.module)) return paths.shield;
+  if (['gateway','auth','signature','approval','broker','guardrail'].includes(n.module)) return paths.shield;
   if (['router','http','sandbox'].includes(n.module)) return paths.link;
   if (['planner','executor','tools'].includes(n.module)) return paths.map;
   return paths.cpu;
@@ -143,7 +154,7 @@ function draw() {
   const byId = Object.fromEntries(G.nodes.map(n => [n.id, n]));
   const nearby = related();
   const q = state.query.trim().toLowerCase();
-  const result = state.mode === 'playground' ? simulate(G.path, state.disabled) : null;
+  const result = state.mode === 'playground' ? simulate(G, state.disabled) : null;
   let svgText = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#8191a6" stroke-width="1.4"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b6e091" stroke-width="1.4"/></marker></defs><g id="viewport" transform="translate(${camera.x} ${camera.y}) scale(${camera.z})">`;
   for (const g of G.groups) {
     svgText += `<g class="group" ${g.scope ? `data-scope="${g.scope}" tabindex="0" role="button" aria-label="Open ${g.sub}"` : ''}><rect class="group-border" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}"/><text class="group-title" x="${g.x+24}" y="${g.y+31}">${esc(g.name)}</text><text class="group-sub" x="${g.x+24}" y="${g.y+57}">${esc(g.sub)}</text>${g.scope ? `<text class="group-jump" x="${g.x+g.w-35}" y="${g.y+42}">↗</text>` : ''}</g>`;
@@ -166,12 +177,13 @@ function draw() {
     const match = q && `${n.name} ${n.sub} ${M[n.module]?.name || ''} ${M[n.module]?.files.join(' ') || ''}`.toLowerCase().includes(q);
     const dim = (state.isolate && state.selected && !nearby.has(n.id)) || (q && !match);
     const off = state.mode === 'playground' && state.disabled.includes(n.id);
-    const waiting = state.mode === 'playground' && state.sim && result.waiting.includes(n.id);
+    const waiting = state.mode === 'playground' && state.sim && (!G.path.includes(n.id) || result.waiting.includes(n.id));
+    const held = state.mode === 'playground' && state.sim && result.blocked === n.id && !off;
     const activeStep = state.mode === 'trace' && n.step === state.step || state.mode === 'playground' && state.simStep >= 0 && G.path[state.simStep] === n.id;
     const visited = state.mode === 'trace' && n.step < state.step || state.mode === 'playground' && state.simStep >= 0 && G.path.slice(0, state.simStep+1).includes(n.id);
     const label = n.name.length > 22 ? n.name.slice(0,20) + '…' : n.name;
     const sub = off ? 'Disconnected' : n.sub.length > 34 ? n.sub.slice(0,32) + '…' : n.sub;
-    svgText += `<g data-node="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.name)}" aria-pressed="${n.id === state.selected}" class="graph-node repo-${n.repo} ${n.kind || ''} ${n.id === state.selected ? 'selected' : ''} ${dim ? 'dim' : ''} ${match ? 'match' : ''} ${off ? 'off' : ''} ${waiting ? 'waiting' : ''} ${activeStep ? 'active-step' : ''} ${visited ? 'visited' : ''}" transform="translate(${n.x},${n.y})"><title>${esc(n.name)}${n.source ? ' · double-click to read source' : ' · double-click to drill in'}</title><rect class="node-body" width="${n.w}" height="${n.h}" rx="11"/><rect class="node-icon-box" x="14" y="18" width="32" height="32" rx="8"/><g class="node-glyph" transform="translate(20,24) scale(.83)"><path d="${glyph(n)}"/></g><text class="node-name" x="57" y="34">${esc(label)}</text><text class="node-sub" x="16" y="63">${esc(sub)}</text><circle class="node-dot" cx="${n.w-15}" cy="${n.h-17}" r="2.5"/>${n.kind === 'file' && n.symbols !== null ? `<text class="node-count" x="${n.w-12}" y="13">${n.symbols} symbols</text>` : ''}${n.step !== undefined ? `<circle class="step-badge" cx="0" cy="0" r="12"/><text class="step-index" x="0" y="3.5">${n.step+1}</text>` : ''}</g>`;
+    svgText += `<g data-node="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.name)}" aria-pressed="${n.id === state.selected}" class="graph-node repo-${n.repo} ${n.kind || ''} ${n.id === state.selected ? 'selected' : ''} ${dim ? 'dim' : ''} ${match ? 'match' : ''} ${off ? 'off' : ''} ${waiting ? 'waiting' : ''} ${held ? 'held' : ''} ${activeStep ? 'active-step' : ''} ${visited ? 'visited' : ''}" transform="translate(${n.x},${n.y})"><title>${esc(n.name)} · ${esc(n.sub)}${n.source ? ' · double-click to read source' : ' · double-click to drill in'}</title><rect class="node-body" width="${n.w}" height="${n.h}" rx="11"/><rect class="node-icon-box" x="14" y="18" width="32" height="32" rx="8"/><g class="node-glyph" transform="translate(20,24) scale(.83)"><path d="${glyph(n)}"/></g><text class="node-name" x="57" y="34">${esc(label)}</text><text class="node-sub" x="16" y="63">${esc(sub)}</text><circle class="node-dot" cx="${n.w-15}" cy="${n.h-17}" r="2.5"/>${n.kind === 'file' && n.symbols !== null ? `<text class="node-count" x="${n.w-12}" y="13">${n.symbols} symbols</text>` : ''}${n.owner ? `<text class="node-owner" x="${n.w-12}" y="13">${esc(n.owner)}</text>` : ''}${n.step !== undefined ? `<circle class="step-badge" cx="0" cy="0" r="12"/><text class="step-index" x="0" y="3.5">${n.step+1}</text>` : ''}</g>`;
   }
   svgText += '</g>';
   svg.innerHTML = svgText;
@@ -184,7 +196,7 @@ function updateCamera() {
 function fitGraph() {
   const b = bounds(G), r = $('#board').getBoundingClientRect();
   const narrow = r.width < 650;
-  const top = narrow ? 175 : state.mode === 'playground' ? 145 : 88;
+  const top = narrow ? (state.mode === 'playground' ? 235 : 175) : state.mode === 'playground' ? 195 : 88;
   const bottom = state.mode === 'map' ? 64 : 160;
   const w = r.width - (narrow ? 70 : 155), h = r.height - top - bottom;
   const z = Math.max(.12, Math.min(1.4, w / b.w, h / b.h));
@@ -211,7 +223,7 @@ function panels() {
 }
 function library() {
   const slot = $('#library-slot'); if (!slot) return;
-  slot.innerHTML = state.library ? `<aside class="library"><input id="find-node" aria-label="Find component" placeholder="Find a component…" value="${esc(state.query)}">${['cli','agent','services'].map(repo => {
+  slot.innerHTML = state.library ? `<aside class="library"><input id="find-node" aria-label="Find component" placeholder="Find a component…" value="${esc(state.query)}">${['cli','agent','services','external'].map(repo => {
     const mods = D.modules.filter(m => m.repo === repo && `${m.name} ${m.summary} ${m.files.join(' ')}`.toLowerCase().includes(state.query.toLowerCase()));
     return mods.length ? `<h3>${repo === 'cli' ? 'CLI' : repo}</h3>${mods.map(m => `<button data-find="${m.id}"><i class="repo-dot ${repo}"></i>${esc(names[m.id]?.[0] || m.name)}</button>`).join('')}` : '';
   }).join('')}</aside>` : '';
@@ -223,7 +235,7 @@ function library() {
     const id = b.dataset.find, current = G.nodes.find(n => n.module === id && n.kind !== 'file');
     state.query = ''; state.library = false;
     if (current) { selectNode(current.id); $('#library').classList.remove('active'); library(); }
-    else { change({ mode: 'map', scope: M[id].repo, selected: id, library: false }); }
+    else { change({ mode: 'map', scope: 'module:' + id, selected: id, library: false }); }
   });
 }
 function selectNode(id) {
@@ -240,13 +252,13 @@ function inspector() {
   const simulation = state.mode === 'playground';
   const off = state.disabled.includes(n.id);
   const hasSources = Boolean(n.source || m?.files.length);
-  slot.innerHTML = `<aside class="inspector"><div class="inspector-head"><div><small>${n.kind === 'proposal' ? 'Proposed extension' : n.kind === 'file' ? 'Source file' : esc(n.repo)}</small><h2>${esc(n.name)}</h2></div>${button('clear-selection','close','Close component')}</div>${n.kind === 'file' ? '' : `<p>${esc(n.kind === 'proposal' ? features[n.id.slice(4)]?.sub : m?.summary || n.sub)}</p>`}<div class="inspector-actions">${simulation && n.kind !== 'proposal' ? `<button id="disconnect" class="${off ? 'primary' : 'disconnect'}">${off ? 'Reconnect' : 'Disconnect'}</button>` : `<button id="drill" class="primary">${n.source ? 'Open source' : hasSources ? 'Drill in' : 'Connections'} ${icon(n.source ? 'code' : 'next')}</button>`}${hasSources ? `<button id="show-source">${icon('code')} Source</button>` : ''}${n.kind === 'proposal' ? '<button id="remove-extension">Remove</button>' : ''}</div>${state.sourceList && m ? `<div class="source-list">${m.files.map(f => `<button data-source="${esc(m.repo+':'+f)}">${esc(f)}</button>`).join('')}</div>` : ''}</aside>`;
+  slot.innerHTML = `<aside class="inspector"><div class="inspector-head"><div><small>${n.kind === 'proposal' ? 'Proposed extension' : n.kind === 'file' ? 'Source file' : n.kind === 'legacy' ? 'Legacy compatibility' : esc(n.repo) + ' · current snapshot'}</small><h2>${esc(n.name)}</h2></div>${button('clear-selection','close','Close component')}</div>${n.kind === 'file' ? '' : `<p>${esc(n.kind === 'proposal' ? features[n.id.slice(4)]?.sub : m?.detail || m?.summary || n.sub)}</p>`}<div class="inspector-actions">${simulation && n.kind !== 'proposal' ? `<button id="disconnect" class="${off ? 'primary' : 'disconnect'}">${off ? 'Reconnect' : 'Disconnect'}</button>` : `<button id="drill" class="primary">${n.source ? 'Open source' : hasSources ? 'Drill in' : 'Connections'} ${icon(n.source ? 'code' : 'next')}</button>`}${hasSources ? `<button id="show-source">${icon('code')} Source</button>` : ''}${n.kind === 'proposal' ? '<button id="remove-extension">Remove</button>' : ''}</div>${state.sourceList && m ? `<div class="source-list">${m.files.map(f => `<button data-source="${esc(m.repo+':'+f)}">${esc(f)}</button>`).join('')}</div>` : ''}</aside>`;
   $('#clear-selection').onclick = clearSelection;
   if ($('#drill')) $('#drill').onclick = () => drill(n);
   if ($('#show-source')) $('#show-source').onclick = () => { if (n.source) openSource(n.source); else { state.sourceList = !state.sourceList; inspector(); } };
   if ($('#disconnect')) $('#disconnect').onclick = () => {
     stop(); state.disabled = off ? state.disabled.filter(x => x !== n.id) : [...state.disabled, n.id];
-    state.sim = simulate(G.path, state.disabled); state.simStep = -1; draw(); inspector(); dock();
+    state.sim = simulate(G, state.disabled); state.simStep = -1; draw(); inspector(); dock();
   };
   if ($('#remove-extension')) $('#remove-extension').onclick = () => extension(n.id.slice(4));
   slot.querySelectorAll('[data-source]').forEach(b => b.onclick = () => openSource(b.dataset.source));
@@ -261,16 +273,27 @@ function dock() {
   if (state.mode === 'map') { slot.innerHTML = ''; return; }
   if (state.mode === 'trace') {
     const f = activeFlow();
-    slot.innerHTML = `<div class="trace-dock"><div class="transport">${button('previous','prev','Previous step', '')}<button id="play" class="icon primary" title="${state.running ? 'Pause' : 'Play'} trace" aria-label="${state.running ? 'Pause' : 'Play'} trace">${icon(state.running ? 'pause' : 'play')}</button>${button('next','next','Next step')}</div><div class="step-dots">${f.steps.map((s, i) => `<button data-step="${i}" class="${i === state.step ? 'current' : i < state.step ? 'past' : ''}" title="${esc(s[1])}" aria-label="Step ${i+1}: ${esc(s[1])}">${i+1}</button>`).join('')}</div><div class="step-caption"><small>${M[f.steps[state.step][0]].repo.toUpperCase()} · ${state.step+1}/${f.steps.length}</small>${esc(f.steps[state.step][1])}</div></div>`;
+    slot.innerHTML = `<div class="trace-dock"><div class="transport">${button('previous','prev','Previous step', '')}<button id="play" class="icon primary" title="${state.running ? 'Pause' : 'Play'} trace" aria-label="${state.running ? 'Pause' : 'Play'} trace">${icon(state.running ? 'pause' : 'play')}</button>${button('next','next','Next step')}</div><div class="step-dots">${f.steps.map((s, i) => `<button data-step="${i}" class="${i === state.step ? 'current' : i < state.step ? 'past' : ''}" title="${esc(s[1])}" aria-label="Step ${i+1}: ${esc(s[1])}">${i+1}</button>`).join('')}</div><div class="step-caption"><small>${{cli:'HOST',agent:'SANDBOX',services:'TARGET',external:'EXTERNAL'}[M[f.steps[state.step][0]].repo]} · ${state.step+1}/${f.steps.length}</small>${esc(f.steps[state.step][1])}</div></div>`;
     $('#previous').disabled = state.step === 0; $('#next').disabled = state.step === f.steps.length-1;
     $('#previous').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#play').onclick = play;
     slot.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { stop(); state.step = Number(b.dataset.step); draw(); dock(); });
   } else {
     const r = state.sim;
-    const text = state.running ? 'Tracing request…' : r ? r.success ? 'Path reaches task evidence' : `Blocked at ${names[r.blocked]?.[0] || r.blocked}` : 'Disconnect a node. Trace the impact.';
-    slot.innerHTML = `<div class="play-dock"><button id="simulate" class="primary">${icon(state.running ? 'pause' : 'play')}${state.running ? 'Pause' : 'Run simulation'}</button><span id="sim-result" class="sim-result ${r && !state.running ? r.success ? 'success' : 'blocked' : ''}">${esc(text)}</span>${button('reset-sim','reset','Reset simulation')}</div>`;
+    const message = state.running ? 'Tracing request…' : r ? r.message : 'Run a scenario, then make a decision.';
+    const ready = r && !state.running;
+    const decisions = ready && r.status === 'pending' ? '<button id="approve-call">Approve call</button><button id="deny-call">Deny call</button>'
+      : ready && r.status === 'paused' ? '<button id="resume-task">Resume task</button>' : '';
+    slot.innerHTML = `<div class="play-dock"><div class="play-actions"><button id="simulate" class="primary">${icon(state.running ? 'pause' : 'play')}${state.running ? 'Pause' : 'Run simulation'}</button>${decisions}${button('reset-sim','reset','Reset simulation')}</div><span id="sim-result" role="status" class="sim-result ${ready ? r.success ? 'success' : 'blocked' : ''}">${esc(message)}</span></div>`;
     $('#simulate').onclick = runSimulation;
-    $('#reset-sim').onclick = () => change({ disabled: [], extensions: [] });
+    $('#reset-sim').onclick = () => change({disabled:[],extensions:[],decision:'pending',resumed:false,guardrail:'off'});
+    const decide = decision => {
+      change({decision,resumed:false},false);
+      state.sim = simulate(G,state.disabled); draw(); dock();
+    };
+    if ($('#approve-call')) $('#approve-call').onclick = () => decide('approved');
+    if ($('#deny-call')) $('#deny-call').onclick = () => decide('denied');
+    if ($('#resume-task')) $('#resume-task').onclick = () => { change({resumed:true},false); runSimulation(); };
+
   }
 }
 function step(delta) {
@@ -288,7 +311,7 @@ function play() {
 }
 function runSimulation() {
   if (state.running) { stop(); draw(); dock(); return; }
-  clearSelection(); state.sim = simulate(G.path, state.disabled); state.simStep = 0; state.running = true;
+  clearSelection(); state.sim = simulate(G, state.disabled); state.simStep = 0; state.running = true;
   timer = setInterval(() => {
     const end = state.sim.success ? G.path.length-1 : state.sim.stopIndex;
     if (state.simStep >= end) stop(); else state.simStep++;
@@ -302,13 +325,13 @@ function extension(id) {
   change({ extensions: list });
 }
 function info() {
-  $('#info-slot').innerHTML = state.info ? `<aside class="repo-info">${Object.entries(D.repos).map(([key, r]) => `<div class="pin"><span><i class="repo-dot ${key}" style="display:inline-block"></i> ${key}${r.branch ? ' / ' + esc(r.branch) : ''}</span>${r.url && r.commit ? `<a href="${r.url}${key === 'cli' ? '/tree/' : '/-/tree/'}${r.commit}" target="_blank" rel="noreferrer"><code>${r.commit.slice(0,9)}</code></a>` : '<code>Architecture only</code>'}</div>`).join('')}<small>${esc(D.date)} · ${D.distribution === 'public' ? 'public architecture bundle' : 'static source snapshot'}<br>Simulations illustrate dependencies; no live tasks run.</small></aside>` : '';
+  $('#info-slot').innerHTML = state.info ? `<aside class="repo-info">${Object.entries(D.repos).map(([key, r]) => `<div class="pin"><span><i class="repo-dot ${key}" style="display:inline-block"></i> ${key}${r.branch ? ' / ' + esc(r.branch) : ''}</span>${r.url && r.commit ? `<a href="${r.url}${key === 'cli' ? '/tree/' : '/-/tree/'}${r.commit}" target="_blank" rel="noreferrer"><code>${r.commit.slice(0,9)}</code></a>` : '<code>Architecture only</code>'}</div>`).join('')}<small>${esc(D.date)} · ${D.distribution === 'public' ? 'public CLI pin + reviewed runtime contracts' : 'static source snapshot'}<br>Illustrated scenarios, not deployed-runtime health. Agent/service behavior depends on installed versions.</small></aside>` : '';
 }
 
 function bindShell() {
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => change({ mode: b.dataset.mode, step: 0, library: false, query: '' }));
   document.querySelectorAll('.canvas-header [data-scope]').forEach(b => b.onclick = () => change({ mode: 'map', scope: b.dataset.scope }));
-  document.querySelectorAll('[data-full]').forEach(b => b.onclick = () => change({ full: b.dataset.full, disabled: [] }));
+  document.querySelectorAll('[data-full]').forEach(b => b.onclick = () => change({full:b.dataset.full,service:state.service==='mcp_server'?'computer':state.service,disabled:[],decision:'pending',resumed:false}));
   $('#home').onclick = () => change({ mode: 'map', scope: 'system', query: '', library: false });
   $('#library').onclick = () => { state.library = !state.library; $('#library').classList.toggle('active', state.library); library(); };
   $('#isolate').onclick = () => { state.isolate = !state.isolate; $('#isolate').classList.toggle('active', state.isolate); if (!state.selected && state.isolate) toast('Select a component to isolate its connections'); draw(); };
@@ -318,7 +341,8 @@ function bindShell() {
   $('#controls').onclick = () => $('#help').showModal(); $('#provenance').onclick = () => { state.info = !state.info; info(); };
   $('#export').onclick = exportDiagram;
   if ($('#flow')) $('#flow').onchange = e => change({ flow: e.target.value, step: 0 });
-  if ($('#service')) $('#service').onchange = e => change({ service: e.target.value, disabled: [] });
+  if ($('#service')) $('#service').onchange = e => change({service:e.target.value,disabled:[],decision:'pending',resumed:false});
+  if ($('#guardrail')) $('#guardrail').onchange = e => change({guardrail:e.target.value,decision:'pending',resumed:false});
   document.querySelectorAll('[data-extension]').forEach(b => {
     b.onclick = () => extension(b.dataset.extension);
     b.ondragstart = e => e.dataTransfer.setData('text/plain', b.dataset.extension);
@@ -442,5 +466,5 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' && state.mode !== 'map' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); state.mode === 'trace' ? play() : runSimulation(); }
   if (state.mode === 'trace' && ['ArrowLeft','ArrowRight'].includes(e.key)) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
 });
-window.addEventListener('hashchange', () => { stop(); fromHash(); state.selected = null; createGraph(); shell(); fitGraph(); });
+window.addEventListener('hashchange', () => { stop(); fromHash(); state.step = 0; state.selected = null; state.sim = null; state.simStep = -1; state.disabled = []; createGraph(); shell(); fitGraph(); });
 createGraph(); shell(); fitGraph(); hash();

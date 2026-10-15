@@ -35,11 +35,15 @@ npm run build
 npm run serve -- --host 127.0.0.1 --port 4174
 ```
 
-Open **[the interactive explorer](http://127.0.0.1:4174/nemocua-cli/explorer/)**, or choose **Explorer** in the documentation navbar. Maps support pan, zoom, component drill-down and public CLI source links. Trace animates five curated flows; Playground simulates Full/Lite paths, failures and proposed extensions. It does not run infrastructure or models.
+Open **[the interactive explorer](http://127.0.0.1:4174/nemocua-cli/explorer/)**, or choose **Explorer** in the documentation navbar. Maps support pan, zoom, component drill-down and public CLI source links. Trace animates six curated flows; Playground illustrates native Full/Lite execution, approval decisions, explicit resume, optional input checks, component failures and proposed extensions. It does not run infrastructure or models.
 
 GitHub README rendering cannot run the explorer's JavaScript. For this local trial, both the root README's static SVG preview and its "Try" link open `http://127.0.0.1:4174/nemocua-cli/explorer/` directly. Start the server above before opening either link. Before publishing, change both links to the hosted site's `/nemocua-cli/explorer/` URL. The current site base path is `/nemocua-cli/`; its publishing URL remains the placeholder described above. This integration does not deploy or enable GitHub Pages.
 
-The explorer preserves the 2026-09-09 architecture snapshot and its pinned public source links. The current CLI documentation may describe newer behavior. The snapshot does not automatically track changes to `main`; review and refresh the curated graphs and pinned source references when updating it.
+The explorer was reviewed on 2026-10-15 against public CLI commit `53dfa19d939fb5893ce228559fd4c3698693daef` and the available native-agent and service contracts. It describes source behavior, not the versions installed in a running sandbox. Native tasks use `tasks.sqlite3`; Lite uses `lite.sqlite3`. The snapshot does not automatically track `main`.
+
+The Full playground illustrates an action that requires approval. Approve or deny saves a decision; **Resume task** continues the illustration. A denied call is skipped, not treated as proof that the whole task failed. Host-relayed MCP calls require host-owned approval even when native tools were pre-approved. Lite requests are supplied by an external reasoner and do not pass through the autonomous approval or inference loop.
+
+The guardrail scenarios cover a user-text inference request: disabled, passed, blocked (403), or unavailable (503). The safety model is a separate direct endpoint. Input guardrails do not inspect model output, tool arguments/results, images or parser requests. For an unavailable check, the diagram stops before assuming a safety-model request occurred.
 
 ### Updating the explorer
 
@@ -47,8 +51,10 @@ The explorer is maintained in this repository under `hosted_docs/static/explorer
 
 - `index.html`: application shell.
 - `app.js` and `style.css`: diagram interactions and appearance.
-- `graph.js`: component relationships, diagram layouts, and simulation behavior.
-- `knowledge.json`: curated components, trace flows, and public CLI source links pinned to a commit.
+- `graph.js`: component relationships, ownership boundaries, diagram layouts, and simulation gates.
+- `knowledge.json`: the single component-label catalog, current/legacy status, concise details, six trace flows, and public CLI source links pinned to a commit.
+
+Review the native launcher/Lite adapters, MCP authorization/relay, router guardrails, sandbox image verification and service-link contracts before updating the data. Agent scheduling and storage, and service action contracts, need a separate source review; do not infer them from an old diagram. Keep private repository paths and revision metadata out of this public bundle. Update the date and public commit only after that review.
 
 Edit those files directly. After changing the system diagram, regenerate both SVG previews and build the site from the repository root:
 
@@ -59,7 +65,7 @@ npm --prefix hosted_docs run build
 
 Keep the dataset limited to architecture metadata and public CLI source links. It must not contain embedded source code, internal repository URLs, internal branches and commits, or local paths. Agent and services components show their connections instead of internal files.
 
-`npm run test:explorer` (from `hosted_docs/`) checks the shipped asset allowlist, public data schema, graph references, and matching SVG previews. It runs automatically before every production build. The preview generator updates both `docs/architecture-explorer.svg` and `hosted_docs/static/img/architecture-explorer.svg`.
+`npm run test:explorer` (from `hosted_docs/`) checks public assets and source paths, graph ownership/connections, native and legacy separation, approval/resume behavior, denial non-execution, guardrail outcomes, Lite independence, failure ordering, and matching generated SVG previews. These checks do not replace source review or deployed-runtime qualification. It runs automatically before every production build. The preview generator updates both `docs/architecture-explorer.svg` and `hosted_docs/static/img/architecture-explorer.svg`.
 
 ## URI resolver override
 

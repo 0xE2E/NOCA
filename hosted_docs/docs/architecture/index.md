@@ -13,7 +13,7 @@ import Link from '@docusaurus/Link';
   <img src={useBaseUrl('/img/architecture-explorer.svg')} alt="NemoCUA architecture: operator host, agent sandbox and target services. Open the interactive explorer." />
 </Link>
 
-<Link href="pathname:///explorer/" target="_self">Open architecture explorer →</Link> — drill into components, trace requests, and experiment with Full/Lite paths and simulated failures.
+<Link href="pathname:///explorer/" target="_self">Open architecture explorer →</Link> — explore native Full/Lite paths, human feedback, MCP approvals, input guardrails, and simulated failures. The explorer is a source snapshot reviewed on 2026-10-15; it does not execute live tasks.
 
 ## System Overview
 

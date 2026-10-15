@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 
 const root = new URL('../static/explorer/', import.meta.url);
@@ -7,16 +8,17 @@ const {architecture, connection} = await import('data:text/javascript;base64,' +
 const graph = architecture('system', data);
 const nodes = Object.fromEntries(graph.nodes.map(n => [n.id, n]));
 const escape = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'}[c]));
-const colors = {cli: '#b6e091', agent: '#99baf3', services: '#c5b0ed'};
-let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 866" role="img" aria-labelledby="title desc">
+const colors = {cli: '#b6e091', agent: '#99baf3', services: '#c5b0ed', external: '#e7c58a'};
+const height = Math.max(...graph.groups.map(g => g.y + g.h)) + 186;
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 ${height}" role="img" aria-labelledby="title desc">
 <title id="title">NemoCUA architecture explorer</title>
-<desc id="desc">The operator CLI manages the OpenShell gateway. The sandbox harness plans and runs agent tasks. Tools call computer, browser and terminal services on a target machine. Inference returns through the model router. Open the interactive explorer to drill into each layer.</desc>
+<desc id="desc">The operator CLI manages the OpenShell gateway. The native sandbox agent schedules steps and persists SQLite task state. Tools call HTTPS target services. Input guardrails and host MCP approvals are separate controls. Open the interactive explorer to drill into each layer.</desc>
 <defs>
 <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#303945"/></pattern>
 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#8797ac" stroke-width="1.4"/></marker>
 </defs>
-<rect width="1280" height="866" rx="18" fill="#111419"/>
-<rect x="1" y="1" width="1278" height="864" rx="18" fill="url(#dots)" stroke="#38424e"/>
+<rect width="1280" height="${height}" rx="18" fill="#111419"/>
+<rect x="1" y="1" width="1278" height="${height-2}" rx="18" fill="url(#dots)" stroke="#38424e"/>
 <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
 <path d="M18 1H1262Q1279 1 1279 18V87H1V18Q1 1 18 1" fill="#1a1e25"/>
 <text x="40" y="42" font-size="24" font-weight="700" fill="#e4eaf2">NemoCUA</text>
@@ -49,15 +51,17 @@ for (const n of graph.nodes) {
 </g>\n`;
 }
 svg += `</g>
-<text x="64" y="814" fill="#9baabd" font-size="13">${graph.groups.length} layers</text><circle cx="134" cy="809" r="2" fill="#627286"/>
-<text x="149" y="814" fill="#9baabd" font-size="13">${data.modules.length} components</text><circle cx="264" cy="809" r="2" fill="#627286"/>
-<text x="279" y="814" fill="#9baabd" font-size="13">${data.flows.length} flows</text><circle cx="346" cy="809" r="2" fill="#627286"/>
-<text x="361" y="814" fill="#9baabd" font-size="13">Full / Lite simulations</text>
-<rect x="913" y="790" width="298" height="44" rx="9" fill="#b6e091"/>
-<text x="1062" y="818" text-anchor="middle" fill="#1c2915" font-size="15" font-weight="600">Explore the architecture ↗</text>
+<text x="64" y="${height-52}" fill="#9baabd" font-size="13">${graph.groups.length} layers</text><circle cx="134" cy="${height-57}" r="2" fill="#627286"/>
+<text x="149" y="${height-52}" fill="#9baabd" font-size="13">${data.modules.length} components</text><circle cx="264" cy="${height-57}" r="2" fill="#627286"/>
+<text x="279" y="${height-52}" fill="#9baabd" font-size="13">${data.flows.length} flows</text><circle cx="346" cy="${height-57}" r="2" fill="#627286"/>
+<text x="361" y="${height-52}" fill="#9baabd" font-size="13">Full / Lite simulations</text>
+<rect x="913" y="${height-76}" width="298" height="44" rx="9" fill="#b6e091"/>
+<text x="1062" y="${height-48}" text-anchor="middle" fill="#1c2915" font-size="15" font-weight="600">Explore the architecture ↗</text>
 </g></svg>
 `;
 for (const file of ['../static/img/architecture-explorer.svg', '../../docs/architecture-explorer.svg']) {
-  await writeFile(new URL(file, import.meta.url), svg);
+  const destination = new URL(file, import.meta.url);
+  if (process.argv.includes('--check')) assert.equal(await readFile(destination, 'utf8'), svg, 'Regenerate the architecture SVG previews');
+  else await writeFile(destination, svg);
 }
-console.log('Updated the README and documentation SVG previews.');
+console.log(process.argv.includes('--check') ? 'SVG previews match the current graph.' : 'Updated the README and documentation SVG previews.');

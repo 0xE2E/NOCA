@@ -1,11 +1,11 @@
 {
   "distribution": "public",
-  "date": "2026-09-09",
+  "date": "2026-10-15",
   "repos": {
     "cli": {
       "name": "NemoCUA CLI",
       "branch": "main",
-      "commit": "02c509a51201c53859d22a8b9364178aa38ab71d",
+      "commit": "53dfa19d939fb5893ce228559fd4c3698693daef",
       "url": "https://github.com/NVIDIA/NemoCUA"
     },
     "agent": {
@@ -13,6 +13,9 @@
     },
     "services": {
       "name": "NemoCUA services"
+    },
+    "external": {
+      "name": "Configured external providers"
     }
   },
   "modules": [
@@ -27,17 +30,23 @@
         "cmd/sandbox.go",
         "cmd/vm.go",
         "cmd/inference.go"
-      ]
+      ],
+      "status": "current",
+      "detail": "The operator uses commands, task reads and controls on the host. Live task state is read from the agent sandbox."
     },
     {
       "id": "launcher",
       "name": "Task launcher",
       "repo": "cli",
-      "summary": "sandbox exec",
+      "summary": "native / compatibility dispatch",
       "files": [
+        "cmd/task.go",
         "internal/harnesscli/client.go",
-        "cmd/task.go"
-      ]
+        "internal/harnesscli/native.go",
+        "internal/harnesscli/lite.go"
+      ],
+      "status": "current",
+      "detail": "Checks the target link and active task, chooses the recorded runtime, and launches through the managed gateway."
     },
     {
       "id": "gateway",
@@ -50,7 +59,9 @@
         "internal/managedgateway/exclusivity.go",
         "internal/openshell/runtime.go",
         "internal/openshell/compatibility.json"
-      ]
+      ],
+      "status": "current",
+      "detail": "Manages the scoped OpenShell lifecycle and sandbox execution. The managed host process owns its gateway state; this is separate from task state inside the sandbox."
     },
     {
       "id": "sandbox",
@@ -61,8 +72,11 @@
         "internal/sandbox/linker.go",
         "internal/sandbox/store.go",
         "internal/sandboxcfg/base_host.go",
-        "internal/sandbox/vm_tls_policy.go"
-      ]
+        "internal/sandbox/vm_tls_policy.go",
+        "internal/sandbox/store_create.go"
+      ],
+      "status": "current",
+      "detail": "Links one target to one sandbox, writes HTTPS endpoints and CA trust, and reconciles network permissions for ports 8000–8002."
     },
     {
       "id": "vm",
@@ -75,7 +89,9 @@
         "internal/vm/remote_service_install.go",
         "internal/vm/service_packages.go",
         "internal/vm/service_tls.go"
-      ]
+      ],
+      "status": "current",
+      "detail": "Deploys signed service packages and validates target services over SSH. Desktop forwarding is separate from sandbox-to-service HTTPS."
     },
     {
       "id": "registry",
@@ -87,7 +103,9 @@
         "internal/sandbox/store.go",
         "internal/operationjournal/store.go",
         "docs/credential-storage.md"
-      ]
+      ],
+      "status": "current",
+      "detail": "Stores sandbox/target metadata and lifecycle records under ~/.nemocua. Native task and Lite databases remain inside the sandbox."
     },
     {
       "id": "router",
@@ -101,7 +119,9 @@
         "internal/router/translator_anthropic.go",
         "internal/router/reload.go",
         "internal/router/telemetry.go"
-      ]
+      ],
+      "status": "current",
+      "detail": "Resolves X-Model-Id to a configured provider/model, translates supported protocols, and optionally checks user text before forwarding."
     },
     {
       "id": "ux",
@@ -109,198 +129,423 @@
       "repo": "cli",
       "summary": "TUI · desktop proxy",
       "files": [
-        "internal/vmdashboard/server.go",
-        "internal/vmdashboard/proxy.go",
         "internal/tui/state/tasks.go",
-        "internal/localmcp/registry.go",
+        "internal/vmdashboard/server.go",
+        "cmd/task.go",
         "cmd/agent_skill.go"
-      ]
+      ],
+      "status": "current",
+      "detail": "The TUI, task status, feedback, events and logs expose sandbox progress to the operator. They do not move execution to the host."
     },
     {
       "id": "entry",
-      "name": "Harness entrypoint",
+      "name": "Native entrypoint",
       "repo": "agent",
-      "summary": "run_with_harness.py",
-      "files": []
+      "summary": "python3 -m nemocua_agent",
+      "files": [],
+      "status": "current",
+      "detail": "Full and Lite commands use the native agent. The CLI probes deployed MCP capability before selecting compatible arguments."
     },
     {
       "id": "harness",
-      "name": "Harness",
+      "name": "Orchestrator",
       "repo": "agent",
-      "summary": "task ID · checkpoint",
-      "files": []
+      "summary": "lifecycle · recovery · scheduling",
+      "files": [],
+      "status": "current",
+      "detail": "Owns task state, activates validated plans, schedules eligible steps with resource exclusion, and assesses completion evidence."
     },
     {
       "id": "store",
       "name": "Task store",
       "repo": "agent",
-      "summary": "JSON · events.jsonl",
-      "files": []
+      "summary": "tasks.sqlite3 · checkpoints",
+      "files": [],
+      "status": "current",
+      "detail": "Persists tasks, step revisions, input requests and ordered events inside the sandbox. The host keeps resource metadata, not the task database."
     },
     {
       "id": "planner",
       "name": "Planner",
       "repo": "agent",
-      "summary": "dependency graph",
-      "files": []
+      "summary": "typed dependency graph",
+      "files": [],
+      "status": "current",
+      "detail": "Produces validated plan proposals and clarification requests. The orchestrator activates plans and checks requirement coverage."
     },
     {
       "id": "executor",
-      "name": "Executor",
+      "name": "Step scheduler",
       "repo": "agent",
-      "summary": "workers · exclusivity",
-      "files": []
+      "summary": "async tasks · resource exclusion",
+      "files": [],
+      "status": "current",
+      "detail": "The orchestrator runs compatible ready steps as asynchronous tasks. Shared desktop resources remain exclusive; this is not a subprocess worker pool."
     },
     {
       "id": "loop",
-      "name": "Agent loop",
+      "name": "Step executor",
       "repo": "agent",
-      "summary": "observe → think → act",
-      "files": []
+      "summary": "Pydantic AI · observations",
+      "files": [],
+      "status": "current",
+      "detail": "Runs a step with its tool profile and saved history. Deferred tool requests pause execution for approval; observed results feed completion assessment."
     },
     {
       "id": "tools",
-      "name": "Tool collection",
+      "name": "Tool dispatch",
       "repo": "agent",
       "summary": "computer · browser · terminal",
-      "files": []
+      "files": [],
+      "status": "current",
+      "detail": "Dispatches profile tools and configured MCP tools. A successful HTTP response alone does not prove the requested action completed."
     },
     {
       "id": "llm",
       "name": "Model client",
       "repo": "agent",
-      "summary": "inference · parser",
-      "files": []
+      "summary": "aliases · profiles · inference",
+      "files": [],
+      "status": "current",
+      "detail": "Uses inference.local and X-Model-Id when configured for router aliases. Parser requests use their separate completion route."
     },
     {
       "id": "http",
       "name": "Service client",
       "repo": "agent",
-      "summary": "HTTP(S) · bearer",
-      "files": []
+      "summary": "HTTPS · bearer · trusted CA",
+      "files": [],
+      "status": "current",
+      "detail": "Calls the linked target directly over verified HTTPS. SSH is used separately for provisioning and desktop forwarding."
     },
     {
       "id": "lite",
       "name": "Lite session",
       "repo": "agent",
-      "summary": "external decisions",
-      "files": []
+      "summary": "lite-* · lite.sqlite3",
+      "files": [],
+      "status": "current",
+      "detail": "External reasoning supplies allowlisted requests. Session/request state lives in lite.sqlite3; screenshots are artifacts. Lite does not run the autonomous planning loop."
     },
     {
       "id": "feedback",
-      "name": "Human feedback",
+      "name": "Pending input",
       "repo": "agent",
-      "summary": "respond · inject",
-      "files": []
+      "summary": "question · answer · correction",
+      "files": [],
+      "status": "current",
+      "detail": "Input requests persist in the sandbox. The user inspects them on the host, answers with task respond, or injects a correction that maps to replan."
     },
     {
       "id": "observe",
-      "name": "Run recorder",
+      "name": "Run evidence",
       "repo": "agent",
-      "summary": "events · artifacts",
-      "files": []
+      "summary": "observations · files · agent.log",
+      "files": [],
+      "status": "current",
+      "detail": "Native task logs use <runs-dir>/<task-id>/agent.log. Step observations and artifacts support assessment; an existing file is not automatically proof of success."
     },
     {
       "id": "computer",
-      "name": "Computer",
+      "name": "Computer Interaction",
       "repo": "services",
-      "summary": "HTTP :8000",
-      "files": []
+      "summary": "HTTPS :8000",
+      "files": [],
+      "status": "current",
+      "detail": "The packaged desktop service uses state-bound actions. Observe to obtain state_id, send an explicit target, then inspect execution and successor evidence."
     },
     {
       "id": "browser",
       "name": "Browser",
       "repo": "services",
       "summary": "HTTPS :8001",
-      "files": []
+      "files": [],
+      "status": "current",
+      "detail": "Session-scoped browser operations use HTTPS on port 8001. Browser state and target identifiers belong to the linked target service."
     },
     {
       "id": "terminal",
       "name": "Terminal",
       "repo": "services",
       "summary": "HTTPS :8002",
-      "files": []
+      "files": [],
+      "status": "current",
+      "detail": "HTTPS on port 8002 exposes command and file operations. Long-running commands return operation IDs; inspect their status rather than treating launch as completion."
     },
     {
       "id": "auth",
       "name": "Service admission",
       "repo": "services",
-      "summary": "bearer · packaged TLS",
-      "files": []
+      "summary": "TLS certificate · bearer token",
+      "files": [],
+      "status": "current",
+      "detail": "All three linked services require HTTPS. The sandbox trusts the target CA and supplies the configured bearer token."
     },
     {
       "id": "interaction",
-      "name": "Interaction API",
+      "name": "State-bound actions",
       "repo": "services",
-      "summary": "integration unverified",
-      "files": []
+      "summary": "state_id · target · verification",
+      "files": [],
+      "status": "current",
+      "detail": "The active Computer Interaction API validates observed state and targets for mouse, keyboard and accessibility actions. It is part of the packaged service."
     },
     {
       "id": "platform",
-      "name": "Native adapters",
+      "name": "Desktop adapters",
       "repo": "services",
-      "summary": "UIA · AT-SPI · macOS",
-      "files": []
+      "summary": "capabilities vary by platform",
+      "files": [],
+      "status": "current",
+      "detail": "Native desktop and accessibility adapters implement supported operations. Available capabilities and qualification depend on the target OS and desktop session."
+    },
+    {
+      "id": "approval",
+      "repo": "agent",
+      "files": [],
+      "name": "Tool approval",
+      "summary": "deferred call · approve / deny",
+      "detail": "The native action policy can defer a tool call. Answering saves a decision; task start without --query resumes. Host-relayed MCP calls also require host-owned authorization.",
+      "status": "current"
+    },
+    {
+      "id": "mcp",
+      "repo": "agent",
+      "files": [],
+      "name": "MCP discovery",
+      "summary": "catalog · search · tool schemas",
+      "detail": "The native agent indexes configured tools locally and reveals relevant schemas on demand. Direct HTTP/stdio and host-authenticated relay transports are distinct.",
+      "status": "current"
+    },
+    {
+      "id": "signature",
+      "repo": "cli",
+      "files": [
+        "internal/sandbox/store_create.go",
+        "internal/sandboxpkg/image_verification.go",
+        "docs/signed-agent.md"
+      ],
+      "name": "Image verification",
+      "summary": "Cosign · immutable digest",
+      "detail": "Before native or Lite sandbox creation, the CLI verifies the selected manifest digest and pins the build to it. Verification failure stops creation. Codex uses a separate image path.",
+      "status": "current"
+    },
+    {
+      "id": "guardrail",
+      "repo": "cli",
+      "files": [
+        "internal/router/guardrails.go",
+        "internal/guardrail/manager.go",
+        "cmd/guardrail.go",
+        "docs/router-guardrails.md"
+      ],
+      "name": "Input guardrails",
+      "summary": "optional · user text only",
+      "detail": "A separate host-loopback service checks user text before supported inference requests. Blocked: 403; unavailable/unknown: 503. It does not authorize tools or inspect outputs, images or parser requests.",
+      "status": "current"
+    },
+    {
+      "id": "broker",
+      "repo": "cli",
+      "files": [
+        "internal/mcpbroker/client.go",
+        "internal/mcpbroker/runtime.go",
+        "internal/harnesscli/mcp_authorization.go",
+        "docs/mcp-support.md"
+      ],
+      "name": "Host approval broker",
+      "summary": "exact call · encrypted ledger",
+      "detail": "Host-owned approval binds the tool schema, arguments and runtime identity. Sandbox state cannot grant this permission. Each relayed tool call requires approval, including pre-approved native tasks.",
+      "status": "current"
+    },
+    {
+      "id": "relay",
+      "repo": "cli",
+      "files": [
+        "cmd/mcp_relay.go",
+        "cmd/mcp_auth.go",
+        "docs/mcp-support.md"
+      ],
+      "name": "Host MCP relay",
+      "summary": "managed SSH · host credentials",
+      "detail": "Routes signed sandbox requests to the host MCP SDK. OAuth tokens and host credentials stay on the host; the sandbox receives a credential-free relay route.",
+      "status": "current"
+    },
+    {
+      "id": "mcp_registry",
+      "repo": "cli",
+      "files": [
+        "internal/localmcp/registry.go",
+        "internal/sandbox/local_mcp_policy.go",
+        "cmd/mcp_servers.go",
+        "docs/mcp-support.md"
+      ],
+      "name": "MCP registry",
+      "summary": "registration · policy · sync",
+      "detail": "Registers HTTP/SSE or stdio servers, reconciles sandbox access, and configures discovery. Authenticated host registrations use the relay.",
+      "status": "current"
+    },
+    {
+      "id": "legacy",
+      "repo": "cli",
+      "files": [
+        "internal/harnesscli/client.go",
+        "internal/harnesscli/lite.go",
+        "docs/cli-protocol-spec.md"
+      ],
+      "name": "Legacy / Codex path",
+      "summary": "compatibility launch only",
+      "detail": "Unmarked sandboxes retain run_with_harness.py. Legacy Lite uses run_lite.py and is deprecated. Explicit Codex sandboxes retain their separate protocol; neither is the default native path.",
+      "status": "legacy"
+    },
+    {
+      "id": "provider",
+      "repo": "external",
+      "files": [],
+      "name": "Inference provider",
+      "summary": "configured upstream model",
+      "detail": "Receives the routed model request after any enabled input check passes.",
+      "status": "current"
+    },
+    {
+      "id": "safety_model",
+      "repo": "external",
+      "files": [],
+      "name": "Safety model",
+      "summary": "direct endpoint · separate model",
+      "detail": "Guardrails calls its own configured safety endpoint directly. Routing this check back through inference.local would recurse.",
+      "status": "current"
+    },
+    {
+      "id": "mcp_server",
+      "repo": "external",
+      "files": [],
+      "name": "MCP server",
+      "summary": "configured tool endpoint",
+      "detail": "Executes an authorized MCP call. This external server is separate from the linked desktop services.",
+      "status": "current"
     }
   ],
   "flows": [
     {
       "id": "full",
-      "name": "Full task execution",
+      "name": "Native Full task",
       "steps": [
         [
           "cli",
-          "Start a task"
+          "Start a new task with --query"
         ],
         [
           "launcher",
-          "Check the active task"
+          "Check link and active task"
         ],
         [
           "gateway",
-          "Enter the sandbox"
+          "Execute in the managed sandbox"
         ],
         [
           "entry",
-          "Validate the task contract"
+          "Run the native agent"
         ],
         [
           "harness",
-          "Create or restore durable state"
+          "Restore or create task state"
         ],
         [
           "planner",
-          "Plan dependencies"
+          "Propose a typed dependency graph"
         ],
         [
           "executor",
-          "Schedule workers"
+          "Schedule ready, non-conflicting steps"
         ],
         [
           "loop",
-          "Decide the next action"
+          "Reason with Pydantic AI"
         ],
         [
-          "http",
-          "Call the target service"
+          "approval",
+          "Save a deferred action request"
+        ],
+        [
+          "cli",
+          "Inspect status; approve or deny"
+        ],
+        [
+          "launcher",
+          "Resume with task start, no --query"
+        ],
+        [
+          "tools",
+          "Dispatch only authorized calls"
         ],
         [
           "computer",
-          "Act and observe"
+          "Observe, act and verify"
+        ],
+        [
+          "harness",
+          "Assess evidence against requirements"
         ],
         [
           "store",
-          "Inspect completion evidence"
+          "Persist result, revisions and events"
+        ]
+      ]
+    },
+    {
+      "id": "lite",
+      "name": "Native Lite session",
+      "steps": [
+        [
+          "cli",
+          "Create a native Lite sandbox"
+        ],
+        [
+          "sandbox",
+          "Link HTTPS target services"
+        ],
+        [
+          "lite",
+          "lite-start opens a session"
+        ],
+        [
+          "computer",
+          "lite-view returns screenshot + state_id"
+        ],
+        [
+          "cli",
+          "External reasoner selects an action"
+        ],
+        [
+          "lite",
+          "lite-request checks the route allowlist"
+        ],
+        [
+          "http",
+          "Send verified HTTPS request"
+        ],
+        [
+          "computer",
+          "Return state-bound action evidence"
+        ],
+        [
+          "lite",
+          "lite-status reads request history"
+        ],
+        [
+          "lite",
+          "lite-terminate closes the session"
         ]
       ]
     },
     {
       "id": "inference",
-      "name": "Model request routing",
+      "name": "Inference + optional guardrails",
       "steps": [
         [
           "llm",
-          "Select logical model"
+          "Send a model alias and X-Model-Id"
         ],
         [
           "gateway",
@@ -308,101 +553,169 @@
         ],
         [
           "router",
-          "Resolve the route"
+          "Resolve route and capability"
+        ],
+        [
+          "guardrail",
+          "If enabled: check user text"
+        ],
+        [
+          "safety_model",
+          "Call separate safety endpoint directly"
+        ],
+        [
+          "guardrail",
+          "Pass, block (403), or unavailable (503)"
         ],
         [
           "router",
-          "Translate and forward"
+          "Only pass or disabled checks forward"
+        ],
+        [
+          "provider",
+          "Run the configured inference model"
         ],
         [
           "llm",
-          "Consume response"
-        ]
-      ]
-    },
-    {
-      "id": "lite",
-      "name": "Lite / external agent",
-      "steps": [
-        [
-          "cli",
-          "Create a Lite sandbox"
-        ],
-        [
-          "sandbox",
-          "Link a target"
-        ],
-        [
-          "lite",
-          "Start a session"
-        ],
-        [
-          "lite",
-          "Send a direct request"
-        ],
-        [
-          "computer",
-          "Return service output"
-        ],
-        [
-          "lite",
-          "Close the session"
+          "Consume the translated response"
         ]
       ]
     },
     {
       "id": "link",
-      "name": "Provision and link",
+      "name": "Verify, provision and link",
       "steps": [
         [
           "vm",
-          "Prepare a target"
+          "Install and verify target service package"
         ],
         [
           "auth",
-          "Validate packaged transport"
+          "Validate HTTPS services and CA"
+        ],
+        [
+          "signature",
+          "Verify native/Lite image signature"
         ],
         [
           "gateway",
-          "Provision the agent sandbox"
+          "Build from the verified digest"
+        ],
+        [
+          "entry",
+          "Create native sandbox runtime"
         ],
         [
           "sandbox",
-          "Apply VM link"
+          "Set target endpoints and CA trust"
         ],
         [
           "sandbox",
-          "Allow endpoints"
+          "Reconcile target network policy"
         ],
         [
           "router",
-          "Probe inference"
+          "Probe configured inference"
         ]
       ]
     },
     {
       "id": "resume",
-      "name": "Pause, feedback and replan",
+      "name": "Human input and correction",
       "steps": [
         [
           "feedback",
-          "A question or correction arises"
-        ],
-        [
-          "harness",
-          "Request cooperative suspension"
+          "Agent requests missing information"
         ],
         [
           "store",
-          "Persist resumable state"
+          "Persist pending input and checkpoint"
+        ],
+        [
+          "cli",
+          "Read task status or feedback"
         ],
         [
           "feedback",
-          "Apply an answer or correction"
+          "task respond stores the answer"
+        ],
+        [
+          "launcher",
+          "task start resumes the same task"
         ],
         [
           "harness",
-          "Resume the existing task"
+          "Consume the saved answer"
+        ],
+        [
+          "cli",
+          "Optional: task inject adds a correction"
+        ],
+        [
+          "planner",
+          "Replan under orchestrator control"
+        ],
+        [
+          "store",
+          "Save revised state and evidence"
+        ]
+      ]
+    },
+    {
+      "id": "mcp",
+      "name": "MCP discovery and host approval",
+      "steps": [
+        [
+          "mcp_registry",
+          "Register, authenticate and sync"
+        ],
+        [
+          "relay",
+          "Start the host relay"
+        ],
+        [
+          "mcp",
+          "Discover tools and relevant schemas"
+        ],
+        [
+          "loop",
+          "Propose an MCP tool call"
+        ],
+        [
+          "broker",
+          "Record the canonical host proposal"
+        ],
+        [
+          "store",
+          "Persist the pending request"
+        ],
+        [
+          "cli",
+          "Inspect status and exact arguments"
+        ],
+        [
+          "broker",
+          "task respond approves or denies"
+        ],
+        [
+          "launcher",
+          "Resume with task start"
+        ],
+        [
+          "relay",
+          "Verify and claim an approved call"
+        ],
+        [
+          "mcp_server",
+          "Execute that authorized call"
+        ],
+        [
+          "broker",
+          "Save outcome in host audit ledger"
+        ],
+        [
+          "observe",
+          "Return the observation to the task"
         ]
       ]
     }
@@ -411,172 +724,257 @@
     "cli:cmd/root.go": {
       "repo": "cli",
       "path": "cmd/root.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/root.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/root.go"
     },
     "cli:cmd/task.go": {
       "repo": "cli",
       "path": "cmd/task.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/task.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/task.go"
     },
     "cli:cmd/sandbox.go": {
       "repo": "cli",
       "path": "cmd/sandbox.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/sandbox.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/sandbox.go"
     },
     "cli:cmd/vm.go": {
       "repo": "cli",
       "path": "cmd/vm.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/vm.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/vm.go"
     },
     "cli:cmd/inference.go": {
       "repo": "cli",
       "path": "cmd/inference.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/inference.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/inference.go"
     },
     "cli:internal/harnesscli/client.go": {
       "repo": "cli",
       "path": "internal/harnesscli/client.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/harnesscli/client.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/harnesscli/client.go"
+    },
+    "cli:internal/harnesscli/native.go": {
+      "repo": "cli",
+      "path": "internal/harnesscli/native.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/harnesscli/native.go"
+    },
+    "cli:internal/harnesscli/lite.go": {
+      "repo": "cli",
+      "path": "internal/harnesscli/lite.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/harnesscli/lite.go"
     },
     "cli:internal/managedgateway/gateway.go": {
       "repo": "cli",
       "path": "internal/managedgateway/gateway.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/managedgateway/gateway.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/managedgateway/gateway.go"
     },
     "cli:internal/managedgateway/destroy_operation.go": {
       "repo": "cli",
       "path": "internal/managedgateway/destroy_operation.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/managedgateway/destroy_operation.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/managedgateway/destroy_operation.go"
     },
     "cli:internal/managedgateway/exclusivity.go": {
       "repo": "cli",
       "path": "internal/managedgateway/exclusivity.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/managedgateway/exclusivity.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/managedgateway/exclusivity.go"
     },
     "cli:internal/openshell/runtime.go": {
       "repo": "cli",
       "path": "internal/openshell/runtime.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/openshell/runtime.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/openshell/runtime.go"
     },
     "cli:internal/openshell/compatibility.json": {
       "repo": "cli",
       "path": "internal/openshell/compatibility.json",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/openshell/compatibility.json"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/openshell/compatibility.json"
     },
     "cli:internal/sandbox/linker.go": {
       "repo": "cli",
       "path": "internal/sandbox/linker.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandbox/linker.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandbox/linker.go"
     },
     "cli:internal/sandbox/store.go": {
       "repo": "cli",
       "path": "internal/sandbox/store.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandbox/store.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandbox/store.go"
     },
     "cli:internal/sandboxcfg/base_host.go": {
       "repo": "cli",
       "path": "internal/sandboxcfg/base_host.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandboxcfg/base_host.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandboxcfg/base_host.go"
     },
     "cli:internal/sandbox/vm_tls_policy.go": {
       "repo": "cli",
       "path": "internal/sandbox/vm_tls_policy.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandbox/vm_tls_policy.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandbox/vm_tls_policy.go"
+    },
+    "cli:internal/sandbox/store_create.go": {
+      "repo": "cli",
+      "path": "internal/sandbox/store_create.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandbox/store_create.go"
     },
     "cli:internal/vm/manager.go": {
       "repo": "cli",
       "path": "internal/vm/manager.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/manager.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vm/manager.go"
     },
     "cli:internal/vm/provision.go": {
       "repo": "cli",
       "path": "internal/vm/provision.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/provision.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vm/provision.go"
     },
     "cli:internal/vm/remote_service_install.go": {
       "repo": "cli",
       "path": "internal/vm/remote_service_install.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/remote_service_install.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vm/remote_service_install.go"
     },
     "cli:internal/vm/service_packages.go": {
       "repo": "cli",
       "path": "internal/vm/service_packages.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/service_packages.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vm/service_packages.go"
     },
     "cli:internal/vm/service_tls.go": {
       "repo": "cli",
       "path": "internal/vm/service_tls.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/service_tls.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vm/service_tls.go"
     },
     "cli:internal/vm/store.go": {
       "repo": "cli",
       "path": "internal/vm/store.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/store.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vm/store.go"
     },
     "cli:internal/operationjournal/store.go": {
       "repo": "cli",
       "path": "internal/operationjournal/store.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/operationjournal/store.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/operationjournal/store.go"
     },
     "cli:docs/credential-storage.md": {
       "repo": "cli",
       "path": "docs/credential-storage.md",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/docs/credential-storage.md"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/docs/credential-storage.md"
     },
     "cli:internal/router/proxy.go": {
       "repo": "cli",
       "path": "internal/router/proxy.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/proxy.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/proxy.go"
     },
     "cli:internal/router/config.go": {
       "repo": "cli",
       "path": "internal/router/config.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/config.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/config.go"
     },
     "cli:internal/router/translator_openai.go": {
       "repo": "cli",
       "path": "internal/router/translator_openai.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/translator_openai.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/translator_openai.go"
     },
     "cli:internal/router/translator_anthropic.go": {
       "repo": "cli",
       "path": "internal/router/translator_anthropic.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/translator_anthropic.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/translator_anthropic.go"
     },
     "cli:internal/router/reload.go": {
       "repo": "cli",
       "path": "internal/router/reload.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/reload.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/reload.go"
     },
     "cli:internal/router/telemetry.go": {
       "repo": "cli",
       "path": "internal/router/telemetry.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/telemetry.go"
-    },
-    "cli:internal/vmdashboard/server.go": {
-      "repo": "cli",
-      "path": "internal/vmdashboard/server.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vmdashboard/server.go"
-    },
-    "cli:internal/vmdashboard/proxy.go": {
-      "repo": "cli",
-      "path": "internal/vmdashboard/proxy.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vmdashboard/proxy.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/telemetry.go"
     },
     "cli:internal/tui/state/tasks.go": {
       "repo": "cli",
       "path": "internal/tui/state/tasks.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/tui/state/tasks.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/tui/state/tasks.go"
     },
-    "cli:internal/localmcp/registry.go": {
+    "cli:internal/vmdashboard/server.go": {
       "repo": "cli",
-      "path": "internal/localmcp/registry.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/localmcp/registry.go"
+      "path": "internal/vmdashboard/server.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/vmdashboard/server.go"
     },
     "cli:cmd/agent_skill.go": {
       "repo": "cli",
       "path": "cmd/agent_skill.go",
-      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/agent_skill.go"
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/agent_skill.go"
+    },
+    "cli:internal/sandboxpkg/image_verification.go": {
+      "repo": "cli",
+      "path": "internal/sandboxpkg/image_verification.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandboxpkg/image_verification.go"
+    },
+    "cli:docs/signed-agent.md": {
+      "repo": "cli",
+      "path": "docs/signed-agent.md",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/docs/signed-agent.md"
+    },
+    "cli:internal/router/guardrails.go": {
+      "repo": "cli",
+      "path": "internal/router/guardrails.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/router/guardrails.go"
+    },
+    "cli:internal/guardrail/manager.go": {
+      "repo": "cli",
+      "path": "internal/guardrail/manager.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/guardrail/manager.go"
+    },
+    "cli:cmd/guardrail.go": {
+      "repo": "cli",
+      "path": "cmd/guardrail.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/guardrail.go"
+    },
+    "cli:docs/router-guardrails.md": {
+      "repo": "cli",
+      "path": "docs/router-guardrails.md",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/docs/router-guardrails.md"
+    },
+    "cli:internal/mcpbroker/client.go": {
+      "repo": "cli",
+      "path": "internal/mcpbroker/client.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/mcpbroker/client.go"
+    },
+    "cli:internal/mcpbroker/runtime.go": {
+      "repo": "cli",
+      "path": "internal/mcpbroker/runtime.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/mcpbroker/runtime.go"
+    },
+    "cli:internal/harnesscli/mcp_authorization.go": {
+      "repo": "cli",
+      "path": "internal/harnesscli/mcp_authorization.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/harnesscli/mcp_authorization.go"
+    },
+    "cli:docs/mcp-support.md": {
+      "repo": "cli",
+      "path": "docs/mcp-support.md",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/docs/mcp-support.md"
+    },
+    "cli:cmd/mcp_relay.go": {
+      "repo": "cli",
+      "path": "cmd/mcp_relay.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/mcp_relay.go"
+    },
+    "cli:cmd/mcp_auth.go": {
+      "repo": "cli",
+      "path": "cmd/mcp_auth.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/mcp_auth.go"
+    },
+    "cli:internal/localmcp/registry.go": {
+      "repo": "cli",
+      "path": "internal/localmcp/registry.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/localmcp/registry.go"
+    },
+    "cli:internal/sandbox/local_mcp_policy.go": {
+      "repo": "cli",
+      "path": "internal/sandbox/local_mcp_policy.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/internal/sandbox/local_mcp_policy.go"
+    },
+    "cli:cmd/mcp_servers.go": {
+      "repo": "cli",
+      "path": "cmd/mcp_servers.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/cmd/mcp_servers.go"
+    },
+    "cli:docs/cli-protocol-spec.md": {
+      "repo": "cli",
+      "path": "docs/cli-protocol-spec.md",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/53dfa19d939fb5893ce228559fd4c3698693daef/docs/cli-protocol-spec.md"
     }
   }
 }
