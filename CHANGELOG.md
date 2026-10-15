@@ -1,0 +1,25 @@
+# Changelog
+
+Record notable NeMoCUA changes here. Release entries should correspond to published versions.
+
+## Unreleased
+
+### Added
+
+- GitHub issue and pull-request templates and community policies from the previous repository.
+- Apache License 2.0, a project notice, refreshed Go/npm dependency inventories, and upstream third-party license files.
+- GitHub Actions CI and release workflow templates.
+- A Dev Container and local `act` configuration and instructions.
+- A readiness checklist for the current GitHub migration.
+
+### Changed
+
+- Added SPDX headers to NVIDIA-authored source files while preserving third-party licenses.
+- Moved VM service-package discovery and downloads to GitHub Releases, including optional GitHub authentication and prerelease selection.
+- Retained mandatory signed-package verification, all service target platforms, cache locking, and the AWS/S3 path.
+- Removed obsolete service-package endpoint documentation and the signature verifier's dependency on a specific CI build provider.
+- Removed GitLab CI jobs and their CI-only Sonar configuration and historical plans; GitHub Actions provides CI and CLI release packaging.
+
+### Migration status
+
+Public agent-image access, installers, distribution-specific and image dependency reviews, and live release validation are still pending. VM service packages resolve from GitHub and require signed manifests. GitHub Actions provides CI and release packaging; the existing installer URLs and legacy image registries remain separate migration work.

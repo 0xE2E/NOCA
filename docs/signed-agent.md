@@ -1,0 +1,125 @@
+# Signed default agent
+
+## Image and trust key
+
+The default base image is:
+
+```text
+ghcr.io/nvidia/nemocua:latest
+```
+
+The CLI embeds [security/cosign.pub](../security/cosign.pub). This public key was
+copied from the agent's `cosign-container` worktree. No private key is included.
+The CLI does not load a verification key from the current directory or registry.
+Changing the trust key requires a reviewed CLI update.
+
+Before OpenShell builds or starts a new native-agent sandbox, the CLI:
+
+1. Applies the existing image pull policy and prepares registry credentials when needed.
+2. Reads the selected image's repository manifest digest from Docker. A Docker image ID is not a manifest digest.
+3. Runs Cosign with the embedded public key against `repository@sha256:...`.
+4. Checks the verified claims for the same digest and expected repository identity.
+5. Builds the sandbox with that exact immutable `FROM` reference and records it in `sandboxes.yaml`.
+
+A missing signature, unavailable verifier, bad signature, bad claims, or missing
+repository digest stops creation before OpenShell creates the sandbox. The check
+runs even with a cached image or `--pull-policy never`. There is no skip flag.
+Registry credentials use the existing temporary `DOCKER_CONFIG`; verification
+does not put a token in command arguments or progress output. The temporary
+configuration is removed on success and failure.
+
+The default signature repository is `<image-repository>/signatures`, as in the
+agent signing job.
+
+The agent release job signs the GHCR copy with this same key and stores its
+signatures in the GHCR `signatures` repository. `NEMOCUA_AGENT_SIGNATURE_REPOSITORY` can select another private
+signature repository. It does not change the trusted key or disable verification.
+
+## Cosign setup
+
+Install Cosign in `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`. These are
+fixed lookup locations; the CLI does not search `PATH` for the verifier.
+For a different installation, set its absolute path:
+
+```bash
+export NEMOCUA_COSIGN_BIN="$HOME/go/bin/cosign"
+nemocua sandbox create
+```
+
+The current private signing format is tested with Cosign **v3.1.3**. The CLI uses
+`--new-bundle-format=false` and `--insecure-ignore-tlog`, matching that signing job.
+The former is deprecated. The latter verifies the signature and digest claims
+but **does not verify a transparency log or provide its audit guarantee**. The
+private publishing policy must accept that limitation. Future bundle-format
+changes must update the publisher and verifier together.
+
+The `latest` tag must refer to an image signed with this key. Publishing a signed
+`dev-*` tag does not itself promote `latest`; that remains a release-job action.
+
+Cached images still need access to their signature repository. If the cache path
+does not create a temporary login, Cosign uses the operator's existing Docker
+registry credentials. Use `--pull-policy always` to obtain the temporary login
+from `NEMOCUA_REGISTRY_USERNAME`/`NEMOCUA_REGISTRY_TOKEN` when they are set. `never` is not a fully offline verification mode.
+
+## AWS
+
+With the default image, `AWS_ENV=1` skips registry login and image pulling. An explicit `--agent-image` retains the normal registry and pull-policy flow. The local
+alias must refer to a signed agent image pulled from ECR. Mirror both the image
+and its Cosign signature artifact without changing the signed manifest digest.
+The ECR signature repository must exist, and the instance must have registry
+credentials for it. A local Docker load with no ECR `RepoDigest` is insufficient.
+
+For example, after the signed image and signatures have been mirrored:
+
+```bash
+AWS_AGENT_REPO=729428182847.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent
+aws ecr get-login-password --region us-east-2 |
+  docker login --username AWS --password-stdin \
+    729428182847.dkr.ecr.us-east-2.amazonaws.com
+docker pull "$AWS_AGENT_REPO:latest"
+docker tag "$AWS_AGENT_REPO:latest" nemocua-agent:latest
+AWS_ENV=1 nemocua sandbox create
+```
+
+Cosign reads signatures from `$AWS_AGENT_REPO/signatures` by default. If the
+mirror uses another ECR repository, set `NEMOCUA_AGENT_SIGNATURE_REPOSITORY` to
+that repository. Mirrored signatures can retain the original GHCR repository
+identity, but their digest must match the selected ECR digest. There is no
+fallback to GHCR or to an unsigned local image.
+
+## Scope and compatibility
+
+The native agent implementation comes from the main branch. New default
+sandboxes record `agent_runtime: native` and use scoped `openshell sandbox exec`
+to run `python3 -m nemocua_agent`. See [Sandbox Modes](../README.md#sandbox-modes)
+for task and configuration behavior.
+
+Verification also applies to custom native images selected with `--agent-image`
+and to version tags selected with `--base-tag`. They must be signed with the
+embedded key. The pinned package retains `AgentRuntime: native`, so main's
+native configuration and CLI compatibility checks still run. The image must
+support the native `list` command and pass the packaged config check.
+
+Lite sandboxes use the native image and are verified the same way.
+Codex images are outside this agent-key check; their existing runtime and image
+selection are unchanged. Existing sandboxes are not
+retroactively verified or migrated. Create a replacement sandbox to use the
+signed native image.
+
+## Validation
+
+Run the Go tests and lint checks for the CLI. The opt-in Docker smoke test
+verifies the signature, builds the pinned derived image, checks its non-root
+user and native config, and exercises list/status/pause/stop/result/events.
+It does not call a model or deploy an OpenShell gateway. Its temporary image
+and container are removed after the test.
+
+The smoke test needs a current signed image compatible with main, Docker,
+private registry access, and Cosign:
+
+```bash
+NEMOCUA_RUN_SIGNED_AGENT_SMOKE=1 \
+NEMOCUA_COSIGN_BIN="$HOME/go/bin/cosign" \
+  go test ./internal/sandboxpkg \
+    -run '^TestLiveSignedAgentSandboxBuildAndNativeProtocol$' -v -count=1
+```

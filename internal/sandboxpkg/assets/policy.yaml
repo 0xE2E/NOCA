@@ -1,0 +1,60 @@
+version: 1
+
+network_policies:
+  allow_nemocua_services_downloads:
+    name: nemocua-services-downloads
+    endpoints:
+      - host: github.com
+        port: 443
+      - host: release-assets.githubusercontent.com
+        port: 443
+    binaries:
+      - path: /usr/local/bin/codex*
+      - path: /usr/local/lib/node_modules/@openai/codex/bin/codex.js
+      - path: /usr/bin/curl
+  allow_tiktoken_downloads:
+    name: tiktoken-downloads
+    endpoints:
+      - host: openaipublic.blob.core.windows.net
+        port: 443
+    binaries:
+      - path: /usr/local/bin/codex*
+      - path: /usr/local/lib/node_modules/@openai/codex/bin/codex.js
+      - path: /usr/local/bin/uvicorn*
+      - path: /usr/local/bin/python*
+      - path: /usr/bin/bash*
+      - path: /usr/bin/curl
+  allow_telemetry_uploads:
+    name: telemetry-uploads
+    endpoints:
+      - host: pdx.s8k.io
+        allowed_ips:
+          - 10.217.21.129
+        port: 443
+      - host: aies-llm-router.nvidia.com
+        allowed_ips:
+          - 10.131.170.85
+          - 10.0.0.0/8
+        port: 80
+    binaries:
+      - path: /usr/local/bin/uvicorn*
+      - path: /usr/local/bin/python*
+      - path: /usr/bin/curl
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /
+  read_write:
+    - /tmp
+    - /sandbox
+    - /app
+    - /app/logs
+    - /app/detection_output
+    - /app/som_output
+    - /app/workspace
+    - /dev/null
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox

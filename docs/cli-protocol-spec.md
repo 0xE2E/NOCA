@@ -1,0 +1,406 @@
+# NeMoCUA Managed Harness Task Execution
+
+> Date: 2026-04-23 | Status: Current implementation in this branch
+
+This document describes the task-execution path implemented by the `nemocua task` command group today.
+
+![Implemented NeMoCUA architecture](architecture.png)
+
+---
+
+## Table of Contents
+
+- [1. Overview](#1-overview)
+- [2. Implemented Commands](#2-implemented-commands)
+- [3. Transport](#3-transport)
+- [4. Task Launch](#4-task-launch)
+- [5. Task Control and Concurrency](#5-task-control-and-concurrency)
+- [6. State and Logs](#6-state-and-logs)
+- [7. Not Implemented](#7-not-implemented)
+
+---
+
+## 1. Overview
+
+### 1.1 Scope
+
+This document defines the current behavior of:
+
+- `nemocua sandbox create [--name <name>] [--codex] [--parser] [--lite] [--base-tag <tag>] [--agent-image <image>] [--pull-policy always|missing|never]`, including exact-name validation, registry login, and refresh behavior for the selected sandbox base image
+- `nemocua task start <target> --task-id <id> [--query "..."]`
+- `nemocua task session start|status|terminate`, `nemocua task view <target>`, and direct `nemocua task send <target> --service ... --method ... --path ...` Lite requests
+- `nemocua task list|status|result|events|logs|pause|stop|inject|respond|destroy`
+- `nemocua task feedback list|show`
+- `nemocua task plan list|show`
+- the local preflight that requires a sandbox-to-VM link for task starts
+- the sandbox parser flag stored locally and mirrored into the sandbox agent config
+- task metadata written to `~/.nemocua/sandboxes.yaml`
+- the in-sandbox harness and Codex log paths used by managed task launches
+
+This document does not define:
+
+- any stdin-driven JSON task protocol
+- any bridge process or control socket
+- direct in-container use of the agent's `lite-*` commands; callers should use the `nemocua task session` and lite request commands instead
+
+### 1.2 Terminology
+
+| Term | Definition |
+|---|---|
+| **CLI** | The `nemocua` binary. In the implemented managed task flow, it launches and controls persisted harness tasks inside a sandbox through `openshell sandbox exec`. |
+| **Managed sandbox** | An OpenShell-managed sandbox tracked in `~/.nemocua/sandboxes.yaml`. |
+
+## OpenShell gateway contract
+
+The public gateway surface is fixed to `start`, `status`, `info`, `select`, `stop`, and `destroy`. NeMoCUA accepts exactly OpenShell `v0.0.106`.
+
+`gateway start` creates or restarts the one gateway recorded in the managed manifest. With no manifest it creates an isolated `nemocua-<suffix>` user service with full mTLS, required client authentication, file-backed Ed25519 gateway JWT keys, `ttl_secs = 0` for the local single-user deployment, a pinned supervisor image, and the Docker daemon's absolute Unix endpoint in the service environment. The service binds all host interfaces for Docker sandbox callbacks through `host.openshell.internal`, but the CLI registration remains at loopback HTTPS and unauthenticated clients are disabled. No separate workspace is created.
+
+For a new gateway, `start` computes all deterministic artifact contents and hashes before atomically creating a `provisioning` manifest without replacement. It then creates or verifies each planned artifact. Rerunning `start` after interruption recreates missing artifacts, accepts exact hash matches, and refuses renderer or on-disk drift without overwriting it.
+
+The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NeMoCUA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Verified schema-1 NeMoCUA services are migrated to the deterministic identity while retaining their database and sandbox state. Status and info diagnose schema-1 or service drift without migrating it.
+
+Gateway ownership is always `owned`; other manifest values are invalid. `select` accepts only the exact managed name. Status, info, stop, and sandbox operations use the manifest binding instead of an arbitrary active OpenShell registration. `destroy` requires confirmation, inventories and deletes every sandbox individually across all workspaces, clears the local registry, and then removes the exact service, registration, and gateway state while retaining the pinned binary cache.
+
+Task commands, managed log reads, router probes, router-to-OpenShell settings/provider/inference mutations, and VM unlink cleanup also carry the exact manifest gateway and endpoint. Sandbox-specific calls additionally carry the record's workspace, defaulting to `default`. Legacy records with neither gateway field use the manifest without migration; one-sided or mismatched bindings fail before runtime resolution. Router startup is not coupled to gateway availability: a missing or invalid managed manifest skips OpenShell configuration and emits `warning: OpenShell configuration skipped: <reason>`.
+
+OpenShell release archives and their separate official checksum manifests use fixed `v0.0.106` URLs. Exact external binaries are linked into the NeMoCUA cache after a version probe; their targets are never overwritten or removed.
+| **Linked VM** | A VM record associated with a sandbox through `nemocua sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[tool_servers].base_host`. |
+| **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
+| **Harness task** | A persisted task managed by `/app/run_with_harness.py` inside the sandbox. |
+| **Active task ID** | The task identifier stored as `active_task_id` in `~/.nemocua/sandboxes.yaml`. |
+
+### 1.3 Design Summary
+
+| Property | Current behavior |
+|---|---|
+| Launch mechanism | `openshell sandbox exec -n <sandbox> --no-tty --timeout 5 -- sh -lc "<nohup command>"` |
+| In-sandbox entrypoint | `/app/run_with_harness.py` |
+| Input protocol | CLI flags only |
+| Output protocol | Human-readable stdout for command status; JSON payloads are pretty-printed for read commands |
+| Task tracking | Local sandbox metadata (`active_task_id`, `active_task_runs_dir`, `last_task_start_at`) plus harness state under the internal runs directory |
+| Concurrency model | One active harness task per sandbox target |
+| Stop mechanism | `nemocua task stop <target> --task-id <id>` delegates to the harness stop command |
+| VM requirement | `task start` requires the sandbox to be linked to a VM first |
+| Parser state | `nemocua sandbox create --parser` and `sandbox edit --parser/--no-parser` toggle only `[parser].enabled` in the sandbox agent config; parser has no runtime effect for `--codex` sandboxes |
+
+### 1.4 Sandbox Base Image Credentials
+
+`nemocua sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/nemocua:latest`, or `ghcr.io/nvidia/nemocua:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.0.2-codex`, cannot be combined with `--base-tag`, `--agent-image`, or `--lite`, and uses the same GHCR credential flow as the native image.
+
+When a pull is required for a `ghcr.io` image and both `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
+
+When `--pull-policy` is omitted, an untagged image or `:latest` is always refreshed, while a versioned tag or digest is pulled only if absent locally. Explicit `always` forces a pull, `missing` reuses a local hit and pulls on a miss, and `never` requires a local hit without logging in. The CLI passes a temporary `DOCKER_CONFIG` to OpenShell only when it authenticated to the registry, and removes that config after creation or failure; pulled layers remain in the local Docker cache. A rollback selects a previously validated version with `--base-tag <tag>` and creates a replacement sandbox; changing defaults does not mutate existing sandboxes. If `AWS_ENV=1`, registry login and pulling are skipped and default sandbox creation uses the already-present local image `nemocua-agent:latest`, including in Lite mode (Codex mode uses `nemocua/agent:latest`). Unset, `0`, and other AWS values retain the registry behavior.
+
+The same AWS switch applies to VM service-package resolution. With `AWS_ENV=1`, an exact service version must be supplied through `--service-tag` or `nemocua_services_version`. On a cache miss, the CLI invokes `aws s3 cp --only-show-errors` for `<service_package_s3_base_uri>/nemocua-services-<platform>-v<version>.<extension>`. The default base URI is `s3://nemocua-services-729428182847-us-east-2-an/services`. `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` can override the S3 base; the legacy environment and config settings remain supported. This path uses the AWS credential chain exposed to the AWS CLI, normally the EC2 instance profile, and does not contact the release API.
+
+### 1.5 VM Service Package Distribution and Authentication
+
+VM packages come from `NVIDIA/NemoCUA` GitHub Releases, under `services-v<version>` tags. An unset or `latest` version selects the newest compatible published release, including prereleases, with both the target archive and its signed `.manifest.json` asset. Explicit versions accept an optional leading `v`. A valid explicit-version cache hit skips GitHub.
+
+Public requests are anonymous. A `401`, `403`, or `404` from GitHub triggers at most one authenticated retry with `GH_TOKEN`, `GITHUB_TOKEN`, or a credential from `gh auth token --hostname github.com`. GitHub CLI is selected from known installation paths. Tokens are sent only to HTTPS `api.github.com` and `github.com` on the default HTTPS port and are stripped when a redirect leaves those origins. Asset API requests use `Accept: application/octet-stream`; compatible metadata without an API URL uses `browser_download_url`. The resolver checks an advertised GitHub `sha256:` digest when present. `service_release_api_url` or `SERVICE_RELEASE_API_URL` overrides the release API, without forwarding GitHub credentials to other hosts.
+
+Archives from GitHub or S3 require an adjacent signed `<archive-name>.manifest.json` file. The CLI verifies its Ed25519 signature with the embedded signing key, checks artifact identity, SHA-256, and byte size, and validates the HTTPS transport manifest before publishing the pair to its private cache. Cached pairs are verified on reuse and before deployment. Missing or invalid manifests stop deployment; there is no unsigned fallback. Mirrors must preserve the original signed files. Sandbox image registry authentication is separate from service-package resolution.
+
+
+### 1.6 Windows and Linux VM Service Lifecycle
+
+The CLI controls active Windows and Linux service-package bundles through:
+
+```bash
+nemocua vm services status <name>
+nemocua vm services start <name>
+nemocua vm services stop <name>
+nemocua vm services restart <name>
+```
+
+The bundle consists of Computer on port `8000`, Browser on `8001`, and Terminal on `8002`. The remote `active-stage.json` marker is authoritative for the package version and directory. On Windows, the scheduled task is only a launcher and is not treated as proof that detached service processes remain alive. Start registers a one-time trigger for one minute later and also calls `Start-ScheduledTask` immediately. This preserves one retry if an interactive desktop becomes available by that trigger time. Authenticated readiness success clears the pending trigger without replacing the running task. An already-running start also clears the trigger, and the retry acquires the VM lock and skips an already-live bundle. Stop unregisters the exact active-version task, canceling any pending retry before processes are terminated. Linux launches the active stage's existing `run_executables.sh` in detached background mode and has no lifecycle supervisor.
+
+Observation verifies each listener's executable path against the expected binary beneath the active stage, then performs authenticated HTTPS checks using the stage's existing CA and final token entry. Windows obtains paths from `Win32_Process.ExecutablePath`; Linux discovers listening PIDs with `lsof` and resolves paths through `/proc/<pid>/exe`. Aggregate states are `running`, `degraded`, `partial`, `stopped`, `conflict`, `unreachable`, and `error`. `unreachable` identifies SSH connection, authentication, and timeout failures; `error` identifies non-connectivity failures such as unsupported platforms, invalid stage markers, and remote inspection errors. Computer `/health/live` determines liveness while `/health/ready` determines readiness. Browser and Terminal `/health` determine both.
+
+Stop refuses any foreign listener, terminates only processes whose executable paths match the active bundle, and verifies that all three ports are free. Windows first stops, disables, and unregisters the exact active-version scheduled task if needed. Linux sends `SIGTERM` to exact stage binaries and escalates remaining processes to `SIGKILL` after a bounded wait. Start is idempotent when already running, refuses conflicts, reconciles an owned partial bundle, launches the exact active stage, waits for authenticated package verification, and observes the resulting processes again. Restart performs stop and start under one uninterrupted VM-side lock and does not start if stop fails. After forced Linux termination, stop waits for both owned processes and listeners to disappear. Launch assets are validated before stopping for start/restart.
+
+All mutating lifecycle commands, installation, and credential refresh acquire the same nonblocking VM-side OS lock. Competing operations return `another service operation is in progress`; status remains unlocked. A persistent remote owner holds the lock through commands and verification. Windows scheduled launchers join their active owner or acquire the lock independently for a retry, and a second launch gate prevents overlap if the owner is terminated. Older clients that do not participate in this protocol cannot be coordinated.
+
+Lifecycle operations never write `service-auth-token` or `service-tls`, never generate credentials, and never update the local credential registry. Existing linked sandboxes therefore keep the same authentication material. Supported service platforms are `windows`, `linux-x86_64`, and `linux-arm64`; other platforms fail explicitly before connecting.
+
+Every lifecycle failure returns a nonzero process exit code. Text output renders an available status before the error. JSON output always emits the structured lifecycle status first and includes an `error` field on failure, even though the command still exits nonzero.
+
+---
+
+## 2. Implemented Commands
+
+### 2.1 Start or Resume
+
+```bash
+nemocua task start <target> --task-id <id> [--query "..."]
+```
+
+Behavior:
+
+1. Resolves the fixed OpenShell `v0.0.106` runtime bound to the managed gateway manifest and the sandbox workspace.
+2. Verifies the target sandbox is linked to a VM.
+3. Rejects conflicting active tasks reported by the harness.
+4. Launches `/app/run_with_harness.py start --task-id <id> [--query ...]` in the sandbox.
+5. Waits briefly until the task is visible in harness status.
+6. Stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.nemocua/sandboxes.yaml`.
+7. Prints a human-readable success line.
+
+Use `--query` for a brand-new task. Omit `--query` when resuming an existing task with the same task ID.
+
+For a new native-agent task, `--approve-tools` pre-approves all available tools, without individual approval prompts. It defaults to false. Resume retains the saved policy, so passing this flag without `--query` is rejected. Other agent runtimes do not support this option.
+
+### 2.2 Read Commands
+
+```bash
+nemocua task list <target>
+nemocua task status <target> --task-id <id>
+nemocua task result <target> --task-id <id>
+nemocua task events <target> --task-id <id> [--limit N]
+nemocua task logs <target> --task-id <id> [--limit N]
+nemocua task feedback list <target> --task-id <id>
+nemocua task feedback show <target> --task-id <id> --request-id <id>
+nemocua task plan list <target> --task-id <id>
+nemocua task plan show <target> --task-id <id> (--latest | --version <v>)
+```
+
+These commands invoke `/app/run_with_harness.py` inside the sandbox and pretty-print the harness JSON response, except `task logs`, which reads raw log files. For Codex sandboxes, `task logs` adds the latest Codex stdout/stderr files referenced by the task manifest.
+
+### 2.3 Control Commands
+
+```bash
+nemocua task pause <target> --task-id <id>
+nemocua task stop <target> --task-id <id>
+nemocua task inject <target> --task-id <id> --message "..."
+nemocua task respond <target> --task-id <id> --request-id <id> --message "..."
+nemocua task destroy <target> --task-id <id>
+```
+
+`pause`, `inject`, and `respond` delegate to the harness and print a short confirmation or updated state. `stop` and `destroy` clear matching local active-task metadata after the harness command succeeds.
+
+### 2.4 Sandbox Runtime And Parser Flag
+
+```bash
+nemocua sandbox create --codex
+nemocua sandbox create --parser
+nemocua sandbox edit <sandbox> --parser
+nemocua sandbox edit <sandbox> --no-parser
+```
+
+Behavior:
+
+1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.0.2-codex` image, installs the embedded Codex config, configures Codex to use the `nemocua/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
+2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.nemocua/sandboxes.yaml`.
+3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
+4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.
+5. Parser has no runtime effect when `--codex` is passed, because Codex does not use the packaged NeMoCUA agent parser client.
+6. VM link/unlink is independent and changes the `[tool_servers]` VM connection settings—host, the required HTTPS schemes for Computer, Browser, and Terminal services, CA path, and service authentication—and the OpenShell network policy for the linked VM service endpoints and allow rules.
+
+### 2.5 Lite Entry Points
+
+```bash
+nemocua task session start <target> [--session-id <id>] [--force]
+nemocua task view <target>
+nemocua task send <target> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]
+nemocua task session status <target> [--session-id <id>] [--limit <n>]
+nemocua task session terminate <target> [--status succeeded|failed|interrupted]
+nemocua sandbox tools <target>
+```
+
+These are the Lite task entrypoints. The `task` commands require a local sandbox record with `lite: true`; all except `task session status` also require a linked VM. `sandbox tools` on a Lite sandbox returns the Lite route catalog. `sandbox create --lite` creates a native-agent sandbox (`agent_runtime: native` plus `lite: true`), so each command runs the matching `lite-*` command of the native agent through the same `openshell sandbox exec` path as other native commands:
+
+| CLI command | Agent command | Exec timeout |
+|---|---|---|
+| `task session start` | `lite-start [--session-id <id>] [--force]` | 30 s |
+| `task view` | `lite-view` | 90 s |
+| `task send` | `lite-request --service ... --method ... --path ... [--json ...] [--param ...]... [--timeout N]` | request timeout + 30 s |
+| `task session status` | `lite-status [--session-id <id>] [--limit <n>]` | 30 s |
+| `task session terminate` | `lite-terminate --status <status>` | 30 s |
+| `sandbox tools` | `lite-tools` | 30 s |
+
+The agent replies with its `{"ok","data","error"}` envelope. The CLI prints `data` as pretty-printed JSON, and an agent error surfaces as `nemocua-agent: <code>: <message>`. If the sandbox's agent image predates Lite, the CLI reports that the image does not support Lite mode and that the sandbox should be recreated with a newer agent image.
+
+`task session start` starts a Lite session; when `--session-id` is omitted, the agent generates the id. One session runs at a time: a start while a session is running fails with `session_running` unless `--force` is supplied, which ends the running session as `interrupted` first. Starting with an id that already exists fails with `session_exists`.
+
+`task view` captures a screenshot in the running session, saves the PNG in the sandbox at `<state_dir>/lite/<session>/screenshots/<seq>.png`, and returns `session_id`, `seq`, `path`, `width`, `height`, `state_id`, `media_type`, and the base64 `screenshot`. The `state_id` is required by the computer routes that act on the screen (`/actions`, `/mouse/*`, `/keyboard/*`).
+
+`task send` sends one service request in the running session. The CLI validates `--service`, `--method`, `--path`, JSON syntax, `--param key=value` syntax, and `--timeout` (1..600 seconds, default 60) before invoking OpenShell. The agent enforces a strict route allowlist: `--path` must be a route listed by `sandbox tools` for that service and method. Path parameters such as `/operation/{operation_id}` accept 1–128 letters, digits, `_`, `.`, `:`, or `-`. Queries go in `--param`; a path containing `?`, `#`, `%`, `\`, `//`, or `.`/`..` segments fails with `invalid_path`, and an unlisted route fails with `unknown_route`. The response is `session_id`, `seq`, `service`, `method`, `path`, `route`, `mutating`, `status_code`, `headers`, and `body`; HTTP error statuses are returned as data, not as command errors.
+
+`task session status` returns the running session, or the given or most recent session, with `request_count`, `error_count`, and its recent requests (default 20, maximum 1000).
+
+`task session terminate` ends the running session with `--status succeeded|failed|interrupted` (default `succeeded`).
+
+`sandbox tools` returns the allowed route catalog: `{"version":2,"tools":[{name,service,method,path,mutating,available,description}]}`.
+
+The agent stores Lite state in `<state_dir>/lite.sqlite3`, separate from `tasks.sqlite3`, with a `sessions` table and a `requests` table. Request bodies are redacted and truncated; response bodies are not stored.
+
+```bash
+# CLI call
+nemocua task send sbx_lite --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
+
+# OpenShell exec argv
+openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.nemocua/mcp/servers.yaml] --state-dir /app/.nemocua_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
+```
+
+Legacy Lite sandboxes, created before Lite moved to the native agent (`lite: true` without `agent_runtime`), are deprecated. For them, start, view, send, terminate, and tools still run `python3 /app/run_lite.py`; terminate passes run_lite's `success` spelling for `succeeded` and `--cleanup-policy preserve`. `task session status` is not supported for legacy sandboxes. Recreate them with `nemocua sandbox create --lite`.
+
+---
+
+## 3. Transport
+
+### 3.1 User to CLI
+
+| Channel | Direction | Format | Description |
+|---|---|---|---|
+| `argv` | User -> CLI | shell arguments | Command, sandbox target, task ID, and flags |
+| `stdin` | User -> CLI | not used | No stdin task protocol is implemented |
+| `stdout` | CLI -> User | plain text or pretty JSON | Status lines and harness read payloads |
+| `stderr` | CLI -> User | plain text | Errors and diagnostics |
+| `exit code` | CLI -> User | integer | Success/failure of the command |
+
+### 3.2 CLI to Sandbox
+
+| Channel | Direction | Format | Description |
+|---|---|---|---|
+| `openshell sandbox exec` argv | CLI -> OpenShell | shell arguments | Executes the harness entrypoint inside the sandbox |
+| sandbox stdout | Sandbox -> CLI | plain text / JSON | Harness responses |
+| sandbox stderr | Sandbox -> CLI | plain text | Diagnostics from the in-sandbox process |
+| process exit code | Sandbox/OpenShell -> CLI | integer | Indicates command success/failure |
+
+### 3.3 Harness Command Shape
+
+The CLI invokes the harness entrypoint with an internal runs directory:
+
+```sh
+python3 /app/run_with_harness.py --runs-dir /app/.nemocua_runs <command> ...
+```
+
+The `--runs-dir` value is an internal CLI implementation detail and is not exposed as a public NeMoCUA flag.
+
+---
+
+## 4. Task Launch
+
+### 4.1 Sequence
+
+```
+User / Harness             CLI                        Sandbox              Services VM
+  |                          |                           |                     |
+  | task start sbx --task-id |                           |                     |
+  | --query "..."            | ensure linked_vm exists   |                     |
+  |------------------------->|                           |                     |
+  |                          | list active harness tasks |                     |
+  |                          |-------------------------->|                     |
+  |                          | launch run_with_harness.py|                     |
+  |                          |-------------------------->| connect via config  |
+  |                          | wait for visible status   |                     |
+  |<-------------------------| store active_task_id      |                     |
+```
+
+### 4.2 Success Output
+
+On success, the CLI prints:
+
+```text
+Started harness task <task-id> in sandbox <target>
+```
+
+### 4.3 Failure Cases
+
+The launch fails if any of the following is true:
+
+- the sandbox record does not exist locally
+- no VM is linked to the sandbox
+- the harness reports a conflicting active task
+- `openshell sandbox exec` fails
+- the task does not become visible in harness status before timeout
+- writing updated sandbox metadata fails
+
+When the sandbox is not linked, the error message instructs the user to run:
+
+```text
+nemocua sandbox link <sandbox> <vm>
+```
+
+---
+
+## 5. Task Control and Concurrency
+
+### 5.1 Single Active Task Per Target
+
+The implemented concurrency rule is:
+
+- one active harness task per sandbox target
+- no CLI-side queueing
+- no multi-agent task-control protocol at the CLI boundary
+
+Before a start, the CLI asks the harness for active tasks on that target. If another task is already active, the new start is rejected. If the active task ID matches the requested task ID, the command is treated as a resume path.
+
+### 5.2 Stop and Destroy
+
+`nemocua task stop` and `nemocua task destroy` invoke the matching harness command. If the stopped or destroyed task matches `active_task_id`, the CLI clears `active_task_id` and `active_task_runs_dir` from local sandbox metadata.
+
+---
+
+## 6. State and Logs
+
+### 6.1 Local Sandbox Registry
+
+The managed task path stores local metadata in:
+
+```text
+~/.nemocua/sandboxes.yaml
+```
+
+Relevant sandbox fields include:
+
+| Field | Meaning |
+|---|---|
+| `id` | Sandbox name |
+| `state` | Last known sandbox state |
+| `linked_vm` | Linked VM ID |
+| `linked_vm_host` | Linked VM IP address |
+| `agent_runtime` | Optional sandbox runtime marker; `codex` means task logs include Codex stdout/stderr manifest refs |
+| `parser_enabled` | Whether the sandbox agent config should run screenshot parser |
+| `lite` | Whether the sandbox is persisted in Lite mode; new Lite sandboxes also record `agent_runtime: native`, while `lite: true` without `agent_runtime` marks a deprecated legacy `run_lite.py` sandbox |
+| `active_task_id` | Currently tracked harness task ID |
+| `active_task_runs_dir` | Internal harness runs directory for the active task |
+| `last_task_start_at` | Last time the CLI started or resumed a task |
+| `last_refresh_at` | Last local refresh/update time |
+
+Sandbox list, status, and info output derive an `interface` value from this metadata: `lite` when `lite` is true and `regular` otherwise. The same `interface` field is included in their JSON sandbox records and displayed in the full and simple TUI sandbox views. The internal lifecycle `mode` is not used for this distinction.
+
+### 6.2 In-Sandbox Logs
+
+Managed harness launches write stdout/stderr to:
+
+```text
+/sandbox/logs/run_with_harness.log
+```
+
+The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. `nemocua sandbox log <target> --tail N` prints the most recent N container log lines without starting the interactive viewer, which lets the main TUI ingest them into its contextual Logs tab. For Codex sandboxes, these commands also read the active task manifest and append the latest Codex stdout/stderr log paths when present.
+
+### 6.3 VM Link State
+
+VM linking is local-registry-backed and config-backed:
+
+- local metadata is stored in `~/.nemocua/sandboxes.yaml`
+- sandbox config is rewritten at `/app/config/config.toml`
+- `[tool_servers].base_host` points at either:
+  - `services-vm` when unlinked
+  - the linked VM IP when linked
+
+If the config rewrite fails during link or unlink, the CLI rolls back the local registry change instead of leaving partial local state behind.
+
+---
+
+## 7. Not Implemented
+
+The following surfaces exist but are not implemented as working behavior in this branch:
+
+- stdin-driven JSON task messages such as `start_task`
+- streaming bridge events such as `session_init`, `task_started`, `feedback_request`
+- a separate bridge process or SSH session API
+- cross-invocation task control through a Unix domain control socket
+
+If those features are implemented later, this document should be revised again rather than treated as a forward-looking protocol promise.
