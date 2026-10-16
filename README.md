@@ -1021,13 +1021,15 @@ nemocua sandbox skill upload my-sandbox ./skills/report-review
 ```
 
 File uploads use OpenShell's working-directory default when no destination is given.
-Directory uploads preserve the source basename and merge into existing directories,
-overwriting matching files and retaining unrelated files. Use `--no-git-ignore` to
+Use a trailing slash when specifying a destination directory for a file.
+Directory uploads preserve the source basename. Uploads reject existing destination
+files, directories, and symlinks before transfer; choose a new destination to avoid collisions. Use `--no-git-ignore` to
 include ignored files. Transfers target the agent sandbox, not the linked desktop VM.
 
 Skill uploads require a directory containing `SKILL.md` with YAML `name` and
 `description`; the name must match the directory. Scripts, references, assets, and
 ignored files are included. Symlinks and special files are rejected for skill bundles.
+The name `nemocua-runtime` is reserved for the built-in Codex skill and cannot be uploaded.
 Codex skills go to the writable `/app/.codex-home/skills/<name>` directory. Start a new Codex task to load uploaded skills.
 Native skills go to the installed `nemocua_agent.skill_library.SKILLS_DIR`, discovered
 inside the sandbox, or the package-adjacent `skills/` folder when no loader exists.

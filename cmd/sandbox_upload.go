@@ -23,7 +23,7 @@ import (
 )
 
 func init() {
-	upload := &cobra.Command{Use: "upload <target> <local-path> [destination]", Short: "Upload a file or directory through OpenShell", Long: "Upload a file or directory through OpenShell. For directory uploads, destination is the parent directory: the source directory name is appended. Existing files are overwritten; unrelated files remain.", Args: cobra.RangeArgs(2, 3), RunE: func(cmd *cobra.Command, args []string) error {
+	upload := &cobra.Command{Use: "upload <target> <local-path> [destination]", Short: "Upload a file or directory through OpenShell", Long: "Upload a file or directory through OpenShell. For directory uploads, destination is the parent directory: the source directory name is appended. Uploads are rejected if the destination already exists; directory contents are not merged.", Args: cobra.RangeArgs(2, 3), RunE: func(cmd *cobra.Command, args []string) error {
 		dest := ""
 		if len(args) == 3 {
 			dest = args[2]
@@ -32,7 +32,7 @@ func init() {
 	}}
 	upload.Flags().Bool("no-git-ignore", false, "Include files excluded by .gitignore")
 	skill := &cobra.Command{Use: "skill", Short: "Manage skills in a sandbox"}
-	skill.AddCommand(&cobra.Command{Use: "upload <target> <skill-directory>", Short: "Upload a skill and its resources to the agent's skill directory", Long: "Upload a directory containing SKILL.md and optional resources. Existing files are overwritten; unrelated files remain. Start a new agent task to load changes.", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
+	skill.AddCommand(&cobra.Command{Use: "upload <target> <skill-directory>", Short: "Upload a skill and its resources to the agent's skill directory", Long: "Upload a directory containing SKILL.md and optional resources. Uploads are rejected if the destination already exists; directory contents are not merged. Start a new agent task to load changes.", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
 		return runSandboxUpload(cmd.Context(), cmd.OutOrStdout(), args[0], args[1], "", true, true)
 	}})
 	sandboxCmd.AddCommand(upload, skill)
@@ -85,6 +85,9 @@ func runSandboxUpload(ctx context.Context, out io.Writer, target, source, destin
 		if err != nil {
 			return err
 		}
+	}
+	if err := checkUploadDestination(ctx, runtime, record.ID, source, destination, info.IsDir()); err != nil {
+		return err
 	}
 	args := sandboxUploadArgs(record.ID, source, destination, noGitIgnore)
 	if _, err := runtime.Run(ctx, args...); err != nil {
@@ -208,6 +211,9 @@ func validateUploadTarget(record sandbox.Record, source string, skill bool) erro
 	if record.Lite || (record.AgentRuntime != sandboxpkg.RuntimeNative && record.AgentRuntime != sandboxpkg.RuntimeCodex) {
 		return fmt.Errorf("skill uploads require a native or Codex sandbox")
 	}
+	if record.AgentRuntime == sandboxpkg.RuntimeCodex && filepath.Base(source) == "nemocua-runtime" {
+		return fmt.Errorf("skill name nemocua-runtime is reserved for the built-in Codex skill; choose a different name")
+	}
 	return validateUploadSkill(source, record.AgentRuntime == sandboxpkg.RuntimeNative)
 }
 
@@ -241,6 +247,32 @@ func validateSkillEntry(p string, d os.DirEntry, err error) error {
 	}
 	if !d.IsDir() && !d.Type().IsRegular() {
 		return fmt.Errorf("skill contains non-regular file %s", p)
+	}
+	return nil
+}
+
+// Match OpenShell v0.0.106 upload placement, including its top-level directory heuristic.
+// Reject the entire directory bundle rather than partially merging its contents.
+const uploadDestinationProbe = `import os
+import sys
+name, destination, directory = sys.argv[1:]
+p = destination or "."
+if directory == "true" or not destination or destination.endswith("/") or os.path.dirname(destination) == "/":
+    p = os.path.join(p, name)
+try:
+    os.lstat(p)
+except FileNotFoundError:
+    pass
+else:
+    raise SystemExit("Upload destination already exists: " + p + "; choose a different destination or skill name")`
+
+func checkUploadDestination(ctx context.Context, runtime gatewayCommandRunner, target, source, destination string, directory bool) error {
+	result, err := runtime.Run(ctx, "sandbox", "exec", "-n", target, "--no-tty", "--timeout", "20", "--", "python3", "-I", "-B", "-c", uploadDestinationProbe, filepath.Base(source), destination, fmt.Sprint(directory))
+	if err != nil {
+		if message := strings.TrimSpace(result.Stderr); strings.HasPrefix(message, "Upload destination already exists:") {
+			return fmt.Errorf("%s (no files transferred)", message)
+		}
+		return fmt.Errorf("check upload destination (no files transferred): %w", err)
 	}
 	return nil
 }

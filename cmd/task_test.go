@@ -75,6 +75,37 @@ func TestCodexExplicitApprovalFlagRejectedBeforeLinkOrExecution(t *testing.T) {
 	}
 }
 
+func TestCodexUnlinkedStartAndResumeDoNotExecute(t *testing.T) {
+	installTaskSandboxRecord(t, sandbox.Record{ID: "unlinked-codex", AgentRuntime: sandboxpkg.RuntimeCodex})
+	stubManagedGatewayManifest(t)
+	oldResolver, oldLinker := resolveGatewayRuntime, newSandboxLinker
+	t.Cleanup(func() { resolveGatewayRuntime = oldResolver; newSandboxLinker = oldLinker })
+	runtime := &fakeGatewayRuntime{}
+	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return runtime, nil }
+	newSandboxLinker = func() (sandboxLinker, error) {
+		return &fakeSandboxLinker{ensureErr: errors.New("sandbox is not linked to a VM")}, nil
+	}
+	for _, query := range []string{"new task", ""} {
+		command := &cobra.Command{}
+		command.Flags().String(taskIDFlagName, "test-task", "")
+		command.Flags().String("query", query, "")
+		command.Flags().Bool(approveToolsFlagName, false, "")
+		if err := runTaskStart(command, "unlinked-codex"); err == nil || !strings.Contains(err.Error(), "not linked") {
+			t.Fatalf("query=%q: expected rejection, got %v", query, err)
+		}
+	}
+	if len(runtime.argsHistory) != 0 {
+		t.Fatalf("unlinked sandbox executed commands: %v", runtime.argsHistory)
+	}
+	record, err := sandbox.NewStore(config.SandboxesPath()).GetSandbox("unlinked-codex")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.ActiveTaskID != "" {
+		t.Fatalf("unlinked sandbox recorded task %q", record.ActiveTaskID)
+	}
+}
+
 func TestTaskStartLaunchesHarnessCommand(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	stubManagedGatewayManifest(t)
