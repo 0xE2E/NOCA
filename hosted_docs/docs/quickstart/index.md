@@ -148,7 +148,7 @@ nemocua sandbox link <sandbox-name> <vm-name>
 
 The sandbox hosts the agent runtime on the operator machine. Linking connects that sandboxed agent to the target machine that hosts the computer, browser, and terminal services.
 
-To use the pinned `ghcr.io/nvidia/nemocua:v0.0.2-codex` image instead of the default NeMoCUA agent:
+To use the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image instead of the default NeMoCUA agent:
 
 ```sh
 nemocua sandbox create --codex

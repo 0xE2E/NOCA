@@ -1016,6 +1016,24 @@ func TestManagerCreateManagedWithParserRewriteFailureSavesParserDisabled(t *test
 	}
 }
 
+func TestManagerRequiresCodexForPublishedImage(t *testing.T) {
+	for _, opts := range []CreateOptions{
+		{AgentImage: sandboxpkg.CodexSandboxBaseImage},
+		{BaseTag: sandboxpkg.CodexSandboxImageTag},
+		{AgentImage: sandboxpkg.CodexSandboxImageRepo, BaseTag: sandboxpkg.CodexSandboxImageTag},
+	} {
+		manager := NewManager(NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml")), nil, fakePackages{}, io.Discard)
+		_, err := manager.CreateManaged(t.Context(), opts)
+		if err == nil || !strings.Contains(err.Error(), "requires --codex") {
+			t.Fatalf("opts=%+v: expected rejection before runtime initialization, got %v", opts, err)
+		}
+	}
+	const want = "ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1"
+	if got := selectedBaseImageForCreateOptions(CreateOptions{Codex: true}); got != want {
+		t.Fatalf("default Codex image = %q, want %q", got, want)
+	}
+}
+
 func TestManagerCreateManagedRecordsLiteMetadata(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeReadyRuntime{
@@ -2564,10 +2582,20 @@ func TestStoreReadsPreRenameLiteKey(t *testing.T) {
 	}
 }
 
-func TestManagerCreateManagedRejectsAgentImageWithCodex(t *testing.T) {
-	manager := NewManager(NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml")), &fakeRuntime{}, fakePackages{}, io.Discard)
-	_, err := manager.CreateManaged(context.Background(), CreateOptions{Codex: true, AgentImage: "registry.example/agent:v1"})
-	if err == nil || !strings.Contains(err.Error(), "--agent-image cannot be used with --codex") {
-		t.Fatalf("error = %v", err)
+func TestManagerCreateManagedAllowsAgentImageWithCodex(t *testing.T) {
+	var configs []sandboxpkg.PackageConfig
+	manager := NewManager(NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml")), &fakeRuntime{}, fakePackages{configs: &configs}, io.Discard)
+	view, err := manager.CreateManaged(t.Context(), CreateOptions{Codex: true, AgentImage: "registry.example/agent:v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(configs) != 1 {
+		t.Fatalf("package configs = %+v", configs)
+	}
+	if configs[0].BaseImage != "registry.example/agent:v1" || configs[0].AgentRuntime != sandboxpkg.RuntimeCodex {
+		t.Fatalf("custom Codex package config = %+v", configs[0])
+	}
+	if view.Record.AgentRuntime != sandboxpkg.RuntimeCodex {
+		t.Fatalf("runtime = %q", view.Record.AgentRuntime)
 	}
 }

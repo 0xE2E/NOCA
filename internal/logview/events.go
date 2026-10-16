@@ -48,10 +48,56 @@ func (e *ExecutionEvent) UnmarshalJSON(data []byte) error {
 	if e.Timestamp == "" {
 		e.Timestamp = payload.Timestamp
 	}
+	if e.Type == "audit" {
+		// Shared Store audit metadata lives inside data. Keep the complete
+		// payload for the details pane, but summarize it in the scrolling view.
+		if value, ok := e.Data["timestamp"].(string); ok && e.Timestamp == "" {
+			e.Timestamp = value
+		}
+		if value, ok := e.Data["source"].(string); ok && e.Source == "" {
+			e.Source = value
+		}
+		if value, ok := e.Data["event"].(string); ok {
+			e.RawType = value
+		}
+		if e.Message == "" {
+			e.Message = nativeAuditMessage(e.Data, e.RawType)
+		}
+	}
 	if strings.TrimSpace(e.Message) == "" {
 		e.Message = deriveExecutionEventMessage(*e)
 	}
 	return nil
+}
+
+func nativeAuditMessage(data map[string]any, kind string) string {
+	for _, key := range []string{"message", "text"} {
+		if value, ok := data[key].(string); ok && value != "" {
+			return value
+		}
+	}
+	if item, ok := data["item"].(map[string]any); ok {
+		if text, ok := item["text"].(string); ok {
+			return text
+		}
+		if command, ok := item["command"].(string); ok {
+			return fmt.Sprintf("%s: %s (exit %v)", item["status"], command, item["exit_code"])
+		}
+		if tool, ok := item["tool"].(string); ok {
+			return fmt.Sprintf("%s: %v", tool, item["status"])
+		}
+	}
+	if strings.HasPrefix(kind, "service_request") {
+		message := fmt.Sprintf("%v %v %v", data["service"], data["method"], data["path"])
+		if status := data["status_code"]; status != nil {
+			message += fmt.Sprintf(" -> %v", status)
+		}
+		return message
+	}
+	if kind != "" {
+		return kind
+	}
+	return "audit"
 }
 
 // LoadExecutionEventsFile reads newline-delimited JSON events from path.

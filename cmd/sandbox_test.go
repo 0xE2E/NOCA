@@ -823,6 +823,34 @@ func TestSandboxCreateRejectsBaseTagWithCodex(t *testing.T) {
 	}
 }
 
+func TestSandboxCreateRequiresCodexForPublishedImage(t *testing.T) {
+	for _, flags := range []sandboxCreateFlags{
+		{agentImage: sandboxpkg.CodexSandboxBaseImage},
+		{baseTag: sandboxpkg.CodexSandboxImageTag},
+		{agentImage: sandboxpkg.CodexSandboxImageRepo, baseTag: sandboxpkg.CodexSandboxImageTag},
+		{agentImage: "mirror.example/agent:" + sandboxpkg.CodexSandboxImageTag},
+		{agentImage: sandboxpkg.CodexSandboxBaseImage + "@sha256:abc"},
+		{baseTag: sandboxpkg.CodexSandboxImageTag, lite: true},
+		{agentImage: sandboxpkg.CodexSandboxBaseImage, parser: true},
+	} {
+		err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, flags)
+		if err == nil || !strings.Contains(err.Error(), "requires --codex") {
+			t.Fatalf("flags=%+v: expected explicit Codex selection, got %v", flags, err)
+		}
+	}
+	for _, flags := range []sandboxCreateFlags{
+		{codex: true},
+		{codex: true, agentImage: sandboxpkg.CodexSandboxBaseImage},
+		{codex: true, agentImage: "nemocua-codex:local"},
+		{agentImage: sandboxpkg.DefaultSandboxBaseImage},
+		{baseTag: "v0.1.0"},
+	} {
+		if err := validateSandboxCreateFlags(flags); err != nil {
+			t.Fatalf("flags=%+v: %v", flags, err)
+		}
+	}
+}
+
 func TestSandboxCreateRejectsLiteWithCodex(t *testing.T) {
 	oldFactory := newSandboxLifecycleManager
 	defer func() { newSandboxLifecycleManager = oldFactory }()
@@ -917,7 +945,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	if !strings.Contains(output, "sbx_1") || !strings.Contains(output, "vm-alpha") {
 		t.Fatalf("stdout = %q", output)
 	}
-	if !strings.Contains(output, "BASE_IMAGE") || !strings.Contains(output, "v0.0.1") || !strings.Contains(output, "v0.0.2-codex") {
+	if !strings.Contains(output, "BASE_IMAGE") || !strings.Contains(output, "v0.0.1") || !strings.Contains(output, sandboxpkg.CodexSandboxImageTag) {
 		t.Fatalf("stdout = %q", output)
 	}
 	if strings.Contains(output, "ghcr.io/nvidia/nemocua:v0.0.1") {
@@ -1088,12 +1116,25 @@ func TestSandboxCreatePrintsOpenShellOutputOnFailure(t *testing.T) {
 	}
 }
 
-func TestSandboxCreateAllowsAgentImageWithLite(t *testing.T) {
+func TestSandboxCreateAllowsAgentImageWithLiteAndCodex(t *testing.T) {
 	if err := validateSandboxCreateFlags(sandboxCreateFlags{lite: true, agentImage: "registry.example/agent:v1"}); err != nil {
 		t.Fatalf("validateSandboxCreateFlags() error = %v", err)
 	}
-	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: "registry.example/agent:v1"}); err == nil {
-		t.Fatal("--agent-image accepted with --codex")
+	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: "registry.example/agent:v1"}); err != nil {
+		t.Fatalf("custom Codex image rejected: %v", err)
+	}
+}
+
+func TestCodexParserFlagsRejectedBeforeExecution(t *testing.T) {
+	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, parser: true}); err == nil {
+		t.Fatal("Codex accepted parser at creation")
+	}
+	installTaskSandboxRecord(t, sandbox.Record{ID: "codex-parser", AgentRuntime: sandboxpkg.RuntimeCodex})
+	for _, enabled := range []bool{false, true} {
+		err := runSandboxEdit(t.Context(), io.Discard, "codex-parser", enabled, true)
+		if err == nil || !strings.Contains(err.Error(), "parser flags cannot be used") {
+			t.Fatalf("enabled=%v: %v", enabled, err)
+		}
 	}
 }
 

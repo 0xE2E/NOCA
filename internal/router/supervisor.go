@@ -211,11 +211,16 @@ func (s *Supervisor) Status() (StatusInfo, error) {
 	info.Healthy = true
 
 	var body struct {
+		PID       int    `json:"pid"`
 		Routes    int    `json:"routes"`
 		Providers int    `json:"providers"`
 		Uptime    string `json:"uptime"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err == nil {
+		// Foreground starts may have no PID file or one from an earlier daemon.
+		if body.PID > 0 {
+			info.PID = body.PID
+		}
 		info.RouteCount = body.Routes
 		info.Providers = body.Providers
 		info.Uptime = body.Uptime

@@ -65,26 +65,59 @@ func TestRegistryWithoutCredentialsUsesExistingDockerCredentials(t *testing.T) {
 
 func TestPackageRuntimeChoosesCorrectConfiguration(t *testing.T) {
 	for _, runtime := range []string{RuntimeNative, RuntimeLegacy, RuntimeCodex} {
-		files, err := EmbeddedFiles(PackageConfig{AgentRuntime: runtime})
-		if err != nil {
-			t.Fatal(err)
+		testPackageRuntimeConfiguration(t, runtime)
+	}
+}
+
+func TestCodexCustomImageKeepsRuntimeConfiguration(t *testing.T) {
+	files, err := EmbeddedFiles(PackageConfig{AgentRuntime: RuntimeCodex, BaseImage: "ghcr.io/example/test-codex@sha256:abc"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"ghcr.io/example/test-codex@sha256:abc", "mkdir -p /app/.codex-home", "chown -R sandbox:sandbox /app/.codex-home", "ENV NEMOCUA_AGENT_STATE_DIR=/app/.nemocua_runs"} {
+		if !strings.Contains(files["Dockerfile"], want) {
+			t.Fatalf("Dockerfile missing %q", want)
 		}
-		if strings.Contains(files["config.toml"], "[services]") != (runtime == RuntimeNative) {
-			t.Fatalf("wrong config for %s", runtime)
+	}
+	for _, want := range []string{`approval_policy = "never"`, `wire_api = "responses"`, `model_provider = "nemocua_proxy"`} {
+		if !strings.Contains(files[".codex/config.toml"], want) {
+			t.Fatalf("Codex config missing %q", want)
 		}
-		if strings.Contains(files["Dockerfile"], "RUN python3 /tmp/prepare_native_skills.py") != (runtime == RuntimeNative) {
-			t.Fatalf("wrong skills directory preparation for %s", runtime)
+	}
+	for _, stale := range []string{"profile =", "base_url =", "model ="} {
+		if strings.Contains(files[".codex/config.toml"], stale) {
+			t.Fatalf("Codex config overrides main configuration: %s", stale)
 		}
-		if strings.Contains(files["Dockerfile"], "nemocua_agent list --help") != (runtime == RuntimeNative) {
-			t.Fatalf("wrong compatibility check for %s", runtime)
+	}
+}
+
+func testPackageRuntimeConfiguration(t *testing.T, runtime string) {
+	t.Helper()
+	files, err := EmbeddedFiles(PackageConfig{AgentRuntime: runtime})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime == RuntimeCodex {
+		asset, err := embeddedAssets.ReadFile("assets/native-config.toml")
+		if err != nil || strings.TrimSpace(files["config.toml"]) != strings.TrimSpace(string(asset)) {
+			t.Fatalf("Codex harness configuration differs from asset: %v", err)
 		}
-		registryInit := strings.Index(files["Dockerfile"], "printf 'servers: {}\\n'")
-		if (registryInit >= 0) != (runtime == RuntimeNative) {
-			t.Fatalf("wrong MCP registry initialization for %s", runtime)
-		}
-		if runtime == RuntimeNative && registryInit > strings.Index(files["Dockerfile"], "config --check") {
-			t.Fatal("MCP registry must exist before the native configuration check")
-		}
+	}
+	if strings.Contains(files["config.toml"], "[services]") != (runtime == RuntimeNative || runtime == RuntimeCodex) {
+		t.Fatalf("wrong config for %s", runtime)
+	}
+	if strings.Contains(files["Dockerfile"], "RUN python3 /tmp/prepare_native_skills.py") != (runtime == RuntimeNative) {
+		t.Fatalf("wrong skills directory preparation for %s", runtime)
+	}
+	if strings.Contains(files["Dockerfile"], "nemocua_agent list --help") != (runtime == RuntimeNative) {
+		t.Fatalf("wrong compatibility check for %s", runtime)
+	}
+	registryInit := strings.Index(files["Dockerfile"], "printf 'servers: {}\\n'")
+	if (registryInit >= 0) != (runtime == RuntimeNative) {
+		t.Fatalf("wrong MCP registry initialization for %s", runtime)
+	}
+	if runtime == RuntimeNative && registryInit > strings.Index(files["Dockerfile"], "config --check") {
+		t.Fatal("MCP registry must exist before the native configuration check")
 	}
 }
 
@@ -126,12 +159,6 @@ func TestEmbeddedFilesIncludeRuntimeEnv(t *testing.T) {
 	}
 	if runtimeEnv == "" {
 		t.Fatal("runtime.env was empty")
-	}
-	if !strings.Contains(runtimeEnv, `export NEMOCUA_WORKTREE="/app"`) {
-		t.Fatalf("runtime.env = %q", runtimeEnv)
-	}
-	if !strings.Contains(runtimeEnv, `export NEMOCUA_TASK_LOG="/sandbox/logs/run_with_harness.log"`) {
-		t.Fatalf("runtime.env = %q", runtimeEnv)
 	}
 	if !strings.Contains(runtimeEnv, `export PYTHONPATH="/app:${PYTHONPATH:-}"`) {
 		t.Fatalf("runtime.env should prioritize the linked /app config package: %q", runtimeEnv)
@@ -274,10 +301,9 @@ func TestEmbeddedFilesIncludeCodexConfigWhenConfigured(t *testing.T) {
 
 	codexConfig := files[".codex/config.toml"]
 	for _, want := range []string{
-		`model = "nemocua/general"`,
-		`base_url = "https://inference.local/v1"`,
 		`env_key = "NEMOCUA_PROVIDER_API_KEY"`,
 		`sandbox_mode = "danger-full-access"`,
+		`model_context_window = 200000`,
 	} {
 		if !strings.Contains(codexConfig, want) {
 			t.Fatalf(".codex/config.toml missing %q:\n%s", want, codexConfig)
@@ -288,7 +314,7 @@ func TestEmbeddedFilesIncludeCodexConfigWhenConfigured(t *testing.T) {
 	}
 }
 
-func TestEmbeddedRuntimeEnvIncludesDummyProviderKeyForCodex(t *testing.T) {
+func TestCodexProviderKeyComesFromMainConfig(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
 	files, err := EmbeddedFiles(PackageConfig{BaseImage: CodexSandboxBaseImage})
@@ -297,8 +323,8 @@ func TestEmbeddedRuntimeEnvIncludesDummyProviderKeyForCodex(t *testing.T) {
 	}
 
 	runtimeEnv := files["runtime.env"]
-	if !strings.Contains(runtimeEnv, `export NEMOCUA_PROVIDER_API_KEY="dummy"`) {
-		t.Fatalf("runtime.env missing dummy provider key:\n%s", runtimeEnv)
+	if strings.Contains(runtimeEnv, `NEMOCUA_PROVIDER_API_KEY`) {
+		t.Fatalf("runtime.env must not override main-config credentials:\n%s", runtimeEnv)
 	}
 }
 

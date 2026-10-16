@@ -31,11 +31,12 @@ var taskCmd = &cobra.Command{
 var taskRunsDir = harnesscli.DefaultRunsDir
 
 const (
-	limitFlagName     = "limit"
-	listTargetUse     = "list <target>"
-	requestIDFlagName = "request-id"
-	sessionIDFlagName = "session-id"
-	taskIDFlagName    = "task-id"
+	approveToolsFlagName = "approve-tools"
+	limitFlagName        = "limit"
+	listTargetUse        = "list <target>"
+	requestIDFlagName    = "request-id"
+	sessionIDFlagName    = "session-id"
+	taskIDFlagName       = "task-id"
 )
 
 var taskListCmd = &cobra.Command{
@@ -245,7 +246,7 @@ var taskPlanShowCmd = &cobra.Command{
 func init() {
 	addTaskIDFlag(taskStartCmd, true)
 	taskStartCmd.Flags().String("query", "", "Task description for a brand-new task (required for new tasks, omit for resume)")
-	taskStartCmd.Flags().Bool("approve-tools", false, "Pre-approve all available tools for a new native task; resume retains the saved policy")
+	taskStartCmd.Flags().Bool(approveToolsFlagName, false, "Pre-approve tools for a new native-agent task; unavailable for Codex, which runs without approval prompts by default")
 
 	for _, command := range []*cobra.Command{
 		taskPauseCmd,
@@ -339,12 +340,15 @@ func runTaskStart(cmd *cobra.Command, target string) error {
 	if err != nil {
 		return err
 	}
+	if client.AgentRuntime == sandboxpkg.RuntimeCodex && cmd.Flags().Changed(approveToolsFlagName) {
+		return fmt.Errorf("--approve-tools cannot be used with a Codex sandbox: Codex tools are approved by default (no approval prompts); omit the flag")
+	}
 	if err := ensureLinkedTarget(target); err != nil {
 		return err
 	}
 	taskID := mustGetString(cmd, taskIDFlagName)
 	query := mustGetString(cmd, "query")
-	client.ApproveTools, _ = cmd.Flags().GetBool("approve-tools")
+	client.ApproveTools, _ = cmd.Flags().GetBool(approveToolsFlagName)
 	if client.AgentRuntime == sandboxpkg.RuntimeNative {
 		profiles, err := taskModelProfiles()
 		if err != nil {

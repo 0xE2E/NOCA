@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -44,8 +45,9 @@ func TestSandboxUploads(t *testing.T) {
 	for _, tc := range []sandboxUploadCase{
 		{"file", "native", "/app/workspace/input.txt", false, false},
 		{"directory default", "native", "", false, true},
+		{"directory explicit", "codex", "/app/workspace/uploads", false, false},
 		{"native skill", "native", "/app/skills", true, true},
-		{"codex skill", "codex", "/app/.agents/skills", true, true},
+		{"codex skill", "codex", "/app/.codex-home/skills", true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			testSandboxUpload(t, tc)
@@ -100,7 +102,8 @@ func TestSandboxUploadFailures(t *testing.T) {
 		{"bad probe", "native", "relative", nil, 1},
 		{"multiline probe", "native", "/app/skills\nnoise", nil, 1},
 		{"mkdir failure", "codex", "", []error{errors.New("permission denied")}, 1},
-		{"upload failure", "codex", "", []error{nil, errors.New("transfer failed")}, 2},
+		{"destination check failure", "codex", "", []error{nil, errors.New("destination exists")}, 2},
+		{"upload failure", "codex", "", []error{nil, nil, errors.New("transfer failed")}, 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			installTaskSandboxRecord(t, sandbox.Record{ID: "upload-test", Mode: "managed", AgentRuntime: tc.runtime})
@@ -141,7 +144,7 @@ func TestSandboxUploadJSONAndWorkspace(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got["destination"] != "/app/.agents/skills/test-skill" || got["skill"] != true {
+	if got["destination"] != "/app/.codex-home/skills/test-skill" || got["skill"] != true {
 		t.Fatal(got)
 	}
 	for _, args := range fake.argsHistory {
@@ -196,7 +199,7 @@ func testSandboxUpload(t *testing.T, tc sandboxUploadCase) {
 	if !reflect.DeepEqual(got, managedTaskArgs(want...)) {
 		t.Fatalf("got %v want %v", got, managedTaskArgs(want...))
 	}
-	if tc.skill && !strings.Contains(out.String(), tc.dest+"/test-skill") {
+	if tc.dest != "" && tc.name != "file" && !strings.Contains(out.String(), tc.dest+"/test-skill") {
 		t.Fatal(out.String())
 	}
 }
@@ -258,5 +261,105 @@ func testNativeSkillsProbeLayout(t *testing.T, python, layout string) {
 	}
 	if strings.TrimSpace(string(data)) != expected {
 		t.Fatalf("got %q want %q", data, expected)
+	}
+}
+
+func TestReservedCodexSkillRejectedBeforeRuntime(t *testing.T) {
+	installTaskSandboxRecord(t, sandbox.Record{ID: "upload-test", Mode: "managed", AgentRuntime: "codex"})
+	source := filepath.Join(t.TempDir(), "nemocua-runtime")
+	if err := os.Mkdir(source, 0755); err != nil {
+		t.Fatal(err)
+	}
+	old := resolveGatewayRuntime
+	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) {
+		t.Fatal("reserved skill must be rejected before contacting runtime")
+		return nil, errors.New("unexpected runtime resolution")
+	}
+	t.Cleanup(func() { resolveGatewayRuntime = old })
+	var out bytes.Buffer
+	err := runSandboxUpload(context.Background(), &out, "upload-test", source, "", true, true)
+	if err == nil || !strings.Contains(err.Error(), "reserved") || out.Len() != 0 {
+		t.Fatalf("error=%v output=%s", err, &out)
+	}
+}
+
+func TestUploadDestinationProbe(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 required")
+	}
+	for _, tc := range []struct {
+		name, destination, existing string
+		directory, blocked          bool
+	}{
+		{"new file", "new.txt", "", false, false},
+		{"existing file", "input.txt", "file", false, true},
+		{"default file", "", "file", false, true},
+		{"existing directory target", ".", "file", false, true},
+		{"directory target without matching child", ".", "", false, true},
+		{"trailing slash", "./", "file", false, true},
+		{"new bundle", ".", "", true, false},
+		{"existing bundle", ".", "directory", true, true},
+		{"dangling symlink", "input.txt", "symlink", false, true},
+		{"file versus bundle", ".", "file", true, true},
+		{"quoted path", "space ' $file.txt", "", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testUploadDestinationProbe(t, python, tc.destination, tc.existing, tc.directory, tc.blocked)
+		})
+	}
+}
+
+func testUploadDestinationProbe(t *testing.T, python, destination, existing string, directory, blocked bool) {
+	t.Helper()
+	root := t.TempDir()
+	p := filepath.Join(root, "input.txt")
+	var err error
+	switch existing {
+	case "file":
+		err = os.WriteFile(p, []byte("original"), 0644)
+	case "directory":
+		err = os.Mkdir(p, 0755)
+	case "symlink":
+		err = os.Symlink("missing", p)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(python, "-I", "-B", "-c", uploadDestinationProbe, "input.txt", destination, fmt.Sprint(directory))
+	c.Dir = root
+	data, err := c.CombinedOutput()
+	if (err != nil) != blocked {
+		t.Fatalf("error=%v output=%s", err, data)
+	}
+	if blocked && !strings.Contains(string(data), "already exists") {
+		t.Fatalf("output=%s", data)
+	}
+	if existing == "file" {
+		data, err := os.ReadFile(p)
+		if err != nil || string(data) != "original" {
+			t.Fatalf("probe changed file: %s %v", data, err)
+		}
+	}
+}
+
+func TestUploadCollisionErrorIsConcise(t *testing.T) {
+	fake := &fakeGatewayRuntime{result: openshell.Result{Stderr: "Upload destination already exists: /app/workspace/input.txt\n"}, err: errors.New("verbose command failure")}
+	err := checkUploadDestination(context.Background(), fake, "target", "input.txt", "/app/workspace/input.txt", false)
+	if err == nil || !strings.Contains(err.Error(), "no files transferred") || strings.Contains(err.Error(), "verbose command") {
+		t.Fatalf("error=%v", err)
+	}
+}
+
+func TestNativeSkillMayUseRuntimeName(t *testing.T) {
+	source := filepath.Join(t.TempDir(), "nemocua-runtime")
+	if err := os.Mkdir(source, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(source, "SKILL.md"), []byte("---\nname: nemocua-runtime\ndescription: Native skill\n---\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateUploadTarget(sandbox.Record{AgentRuntime: "native"}, source, true); err != nil {
+		t.Fatal(err)
 	}
 }

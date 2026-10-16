@@ -247,7 +247,7 @@ var sandboxInfoCmd = &cobra.Command{
 
 var sandboxToolsCmd = &cobra.Command{
 	Use:   "tools <target>",
-	Short: "List tools reported by the NeMoCUA agent runtime",
+	Short: "List tools reported by the sandbox runtime",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runSandboxTools(cmd.Context(), cmd.OutOrStdout(), args[0])
@@ -634,13 +634,8 @@ func runSandboxCreate(ctx context.Context, stdout, stderr io.Writer, flags sandb
 }
 
 func validateSandboxCreateFlags(flags sandboxCreateFlags) error {
-	if image := strings.TrimSpace(flags.agentImage); image != "" {
-		if flags.codex {
-			return errors.New("--agent-image cannot be used with --codex")
-		}
-		if sandboxpkg.ImageHasTag(image) && strings.TrimSpace(flags.baseTag) != "" {
-			return errors.New("--agent-image already contains a tag or digest; omit --base-tag")
-		}
+	if err := sandboxpkg.ValidateAgentImageOptions(flags.agentImage, flags.baseTag, flags.codex); err != nil {
+		return err
 	}
 	if flags.byovm != "" {
 		return errors.New("sandbox create --byovm is not implemented in this managed-lifecycle phase")
@@ -650,6 +645,9 @@ func validateSandboxCreateFlags(flags sandboxCreateFlags) error {
 	}
 	if flags.codex && flags.lite {
 		return errors.New("sandbox create --lite cannot be used with --codex")
+	}
+	if flags.codex && flags.parser {
+		return errors.New("sandbox create --parser cannot be used with --codex")
 	}
 	return nil
 }
@@ -728,6 +726,9 @@ func runSandboxEdit(ctx context.Context, stdout io.Writer, target string, parser
 	record, err := store.GetSandbox(target)
 	if err != nil {
 		return err
+	}
+	if record.AgentRuntime == "codex" {
+		return errors.New("sandbox edit parser flags cannot be used with a Codex sandbox")
 	}
 
 	runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)

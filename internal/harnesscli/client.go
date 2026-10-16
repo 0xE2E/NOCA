@@ -105,6 +105,9 @@ type statusResponse struct {
 
 func (c *Client) Start(ctx context.Context, target, taskID, query, runsDir string) error {
 	if c.ApproveTools {
+		if c.AgentRuntime == sandboxpkg.RuntimeCodex {
+			return fmt.Errorf("--approve-tools cannot be used with a Codex sandbox: Codex runs without approval prompts by default")
+		}
 		if c.AgentRuntime != sandboxpkg.RuntimeNative {
 			return fmt.Errorf("--approve-tools requires the native agent runtime")
 		}
@@ -112,7 +115,7 @@ func (c *Client) Start(ctx context.Context, target, taskID, query, runsDir strin
 			return fmt.Errorf("--approve-tools applies only to new tasks; omit it on resume to retain the saved approval policy")
 		}
 	}
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
+	if c.usesTaskStore() {
 		return c.nativeStart(ctx, target, taskID, query, runsDir)
 	}
 	runsDir = normalizeRunsDir(runsDir)
@@ -145,7 +148,7 @@ func (c *Client) Pause(ctx context.Context, target, taskID, runsDir string) erro
 
 func (c *Client) Stop(ctx context.Context, target, taskID, runsDir string) error {
 	_, err := c.execHarness(ctx, target, 30, runsDir, "stop", taskIDFlag, taskID)
-	if err == nil && c.AgentRuntime == sandboxpkg.RuntimeNative {
+	if err == nil && c.usesTaskStore() {
 		err = c.nativeWaitStopped(ctx, target, taskID, runsDir)
 	}
 	return err
@@ -171,7 +174,7 @@ func (c *Client) List(ctx context.Context, target, runsDir string) (json.RawMess
 	if err != nil {
 		return nil, err
 	}
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
+	if c.usesTaskStore() {
 		return raw, nil
 	}
 
@@ -211,7 +214,7 @@ func (c *Client) Result(ctx context.Context, target, taskID, runsDir string) (js
 }
 
 func (c *Client) Events(ctx context.Context, target, taskID string, limit int, runsDir string) (json.RawMessage, error) {
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
+	if c.usesTaskStore() {
 		return c.nativeEvents(ctx, target, taskID, limit, runsDir)
 	}
 	args := []string{"events", taskIDFlag, taskID}
@@ -222,11 +225,14 @@ func (c *Client) Events(ctx context.Context, target, taskID string, limit int, r
 }
 
 func (c *Client) Logs(ctx context.Context, target, taskID, runsDir, agentRuntime string, limit int) (string, error) {
-	command := buildLogsCommand(taskID, runsDir, agentRuntime)
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
-		logPath := shellQuote(nativeLogPath(taskID, runsDir))
-		command = "if [ -f " + logPath + " ]; then cat " + logPath + "; fi"
+	if c.usesTaskStore() {
+		raw, err := c.nativeEvents(ctx, target, taskID, limit, runsDir)
+		if err != nil {
+			return "", err
+		}
+		return string(raw), nil
 	}
+	command := buildLogsCommand(taskID, runsDir, agentRuntime)
 	result, err := c.execShell(ctx, target, 5, command)
 	if err != nil {
 		return "", err
@@ -317,6 +323,10 @@ func (c *Client) LiteSessionStatus(ctx context.Context, target string, opts Lite
 }
 
 func (c *Client) ToolCatalog(ctx context.Context, target string, lite bool) (json.RawMessage, error) {
+	if c.AgentRuntime == sandboxpkg.RuntimeCodex {
+		result, err := c.nativeExec(ctx, target, 60, "", "tools")
+		return json.RawMessage(result.Stdout), err
+	}
 	if c.AgentRuntime == sandboxpkg.RuntimeNative {
 		if !lite {
 			return nil, nativeUnsupported("tool catalog")
@@ -488,7 +498,7 @@ func (c *Client) readHarnessJSON(ctx context.Context, target, runsDir string, ha
 }
 
 func (c *Client) execHarness(ctx context.Context, target string, timeoutSeconds int, runsDir string, harnessArgs ...string) (openshell.Result, error) {
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
+	if c.usesTaskStore() {
 		return c.nativeCommand(ctx, target, timeoutSeconds, runsDir, harnessArgs...)
 	}
 	args := []string{
@@ -606,20 +616,7 @@ func buildLogsCommand(taskID, runsDir, agentRuntime string) string {
 		"emit_file() { label=\"$1\"; path=\"$2\"; if [ -f \"$path\" ]; then printf '===== %s =====\\n' \"$label\"; cat \"$path\"; printf '\\n'; fi; }",
 		"emit_file 'harness' " + shellQuote(DefaultLogPath),
 	}
-	if agentRuntime == "codex" {
-		manifestPath := path.Join(normalizeRunsDir(runsDir), taskID, "manifest.json")
-		python := strings.Join([]string{
-			"import json,sys",
-			"m=json.load(open(sys.argv[1]))",
-			"ref=m.get('latest_log_ref') or {}",
-			"pairs=(('codex stdout', ref.get('stdout_path')), ('codex stderr', ref.get('stderr_path')))",
-			"[print(label+'\\t'+path) for label,path in pairs if path]",
-		}, "; ")
-		parts = append(parts,
-			"manifest="+shellQuote(manifestPath),
-			"if [ -f \"$manifest\" ]; then python3 -c "+shellQuote(python)+" \"$manifest\" | while IFS=\"$(printf '\\t')\" read -r label path; do emit_file \"$label\" \"$path\"; done; fi",
-		)
-	}
+
 	return strings.Join(parts, "; ")
 }
 
@@ -636,4 +633,9 @@ func tailLines(output string, limit int) string {
 
 func shellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
+}
+
+// Both runtimes use nemocua-agent's SQLite schema and command envelope.
+func (c *Client) usesTaskStore() bool {
+	return c.AgentRuntime == sandboxpkg.RuntimeNative || c.AgentRuntime == sandboxpkg.RuntimeCodex
 }

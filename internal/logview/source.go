@@ -14,6 +14,7 @@ import (
 	"github.com/NVIDIA/NemoCUA/internal/harnesscli"
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 )
 
 // DatasetLoader loads a log dataset for display.
@@ -51,9 +52,15 @@ func (s *ManagedSandboxLogSource) Load() (Dataset, error) {
 
 	client := harnesscli.Client{Runtime: s.runtime, AgentRuntime: record.AgentRuntime}
 	ctx := context.Background()
-	output, err := client.Logs(ctx, s.target, record.ActiveTaskID, record.ActiveTaskRunsDir, record.AgentRuntime, 0)
-	if err != nil {
-		return Dataset{}, fmt.Errorf("load managed sandbox %q logs: %w", s.target, err)
+	sharedStore := record.AgentRuntime == sandboxpkg.RuntimeNative || record.AgentRuntime == sandboxpkg.RuntimeCodex
+	output := ""
+	// A stopped task clears the active pointer, but its SQLite events remain.
+	// Shared Store log queries require a task ID; load history below when idle.
+	if !sharedStore || strings.TrimSpace(record.ActiveTaskID) != "" {
+		output, err = client.Logs(ctx, s.target, record.ActiveTaskID, record.ActiveTaskRunsDir, record.AgentRuntime, 0)
+		if err != nil {
+			return Dataset{}, fmt.Errorf("load managed sandbox %q logs: %w", s.target, err)
+		}
 	}
 
 	executions, err := loadManagedExecutionRuns(ctx, client, s.target, record.ActiveTaskRunsDir)
@@ -61,17 +68,45 @@ func (s *ManagedSandboxLogSource) Load() (Dataset, error) {
 		return Dataset{}, fmt.Errorf("load managed sandbox %q executions: %w", s.target, err)
 	}
 
-	output = strings.TrimRight(output, "\n")
-	lines := []string{}
-	if output != "" {
-		lines = strings.Split(output, "\n")
-	}
-
 	return Dataset{
 		Target:         s.target,
-		ContainerLines: lines,
+		ContainerNote:  managedContainerNote(sharedStore, record.ActiveTaskID),
+		ContainerLines: managedContainerLines(output, executions, sharedStore && strings.TrimSpace(record.ActiveTaskID) == ""),
 		Executions:     executions,
 	}, nil
+}
+
+func managedContainerLines(output string, executions []ExecutionRun, allTasks bool) []string {
+	output = strings.TrimRight(output, "\n")
+	lines := []string{}
+	if allTasks {
+		for i := len(executions) - 1; i >= 0; i-- {
+			for _, event := range executions[i].Events {
+				lines = append(lines, FormatExecutionEventRow(event))
+			}
+		}
+	}
+	if output != "" {
+		if events, err := decodeManagedExecutionEvents(json.RawMessage(output)); err == nil {
+			for _, event := range events {
+				lines = append(lines, FormatExecutionEventRow(event))
+			}
+		} else {
+			lines = strings.Split(output, "\n")
+		}
+	}
+
+	return lines
+}
+
+func managedContainerNote(sharedStore bool, taskID string) string {
+	if !sharedStore {
+		return ""
+	}
+	if strings.TrimSpace(taskID) == "" {
+		return "No active task: showing events from all persisted tasks."
+	}
+	return "Showing events for task: " + taskID
 }
 
 func loadManagedExecutionRuns(ctx context.Context, client harnesscli.Client, target, runsDir string) ([]ExecutionRun, error) {
@@ -188,6 +223,7 @@ type ExecutionRun struct {
 // Dataset groups the container transcript and execution runs for one sandbox target.
 type Dataset struct {
 	Target         string
+	ContainerNote  string
 	ContainerLines []string
 	Executions     []ExecutionRun
 }

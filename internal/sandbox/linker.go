@@ -352,7 +352,7 @@ func (l *Linker) unlinkUnlocked(ctx context.Context, sandboxID string) (UnlinkRe
 func (l *Linker) setSandboxToolServers(ctx context.Context, runtime ConfigRuntime, sandboxID, host, authHeader, authToken string) error {
 	if record, err := l.Sandboxes.GetSandbox(sandboxID); err != nil {
 		return err
-	} else if record.AgentRuntime == sandboxpkg.RuntimeNative {
+	} else if record.AgentRuntime == sandboxpkg.RuntimeNative || record.AgentRuntime == sandboxpkg.RuntimeCodex {
 		caFile := ""
 		if authToken != "" {
 			caFile = sandboxcfg.ServiceTLSCAPath
@@ -377,7 +377,7 @@ func (l *Linker) setSandboxVMToolServers(ctx context.Context, runtime ConfigRunt
 	if err != nil {
 		return err
 	}
-	transport.NativeServices = sandboxRecord.AgentRuntime == sandboxpkg.RuntimeNative
+	transport.NativeServices = (sandboxRecord.AgentRuntime == sandboxpkg.RuntimeNative || sandboxRecord.AgentRuntime == sandboxpkg.RuntimeCodex)
 	localCAPath := vm.ServiceTLSCAPath(record.ID)
 	if _, err := runtime.Run(ctx, "sandbox", "upload", sandboxID, localCAPath, sandboxcfg.ServiceTLSCAPath); err != nil {
 		return fmt.Errorf("upload service TLS CA to sandbox %s: %w", sandboxID, err)
