@@ -19,7 +19,7 @@ import (
 
 func TestLinkerLinkUpdatesRegistriesAndRewritesConfig(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
@@ -90,7 +90,7 @@ func TestLinkerLinkUpdatesRegistriesAndRewritesConfig(t *testing.T) {
 func TestLinkerLinkUploadsCAAndConfiguresHTTPSForTLSVM(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `base_host = "10.0.0.20"`}}
 	runtime.runFunc = func(args ...string) (openshell.Result, error) {
 		if len(args) == 4 && args[0] == "policy" && args[1] == "get" && args[3] == "--base" {
@@ -199,7 +199,7 @@ func TestLinkerLinkPreservesOrBackfillsLinkedAtForExistingLink(t *testing.T) {
 func testExistingLinkTimestamp(t *testing.T, existingAt time.Time, wantSame bool) {
 	t.Helper()
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`}}
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LinkedAt: existingAt}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -224,7 +224,7 @@ func testExistingLinkTimestamp(t *testing.T, existingAt time.Time, wantSame bool
 
 func TestEnsureLinkedForTaskRepairsSandboxToolServersWithAuth(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
@@ -255,7 +255,7 @@ func TestEnsureLinkedForTaskRepairsSandboxToolServersWithAuth(t *testing.T) {
 
 func TestEnsureLinkedForTaskRejectsMissingVMRecord(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-missing", LinkedVMHost: "10.0.0.20"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -272,7 +272,7 @@ func TestEnsureLinkedForTaskRejectsMissingVMRecord(t *testing.T) {
 
 func TestLinkerLinkUpdatesLastRefreshAt(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
@@ -296,7 +296,7 @@ func TestLinkerLinkUpdatesLastRefreshAt(t *testing.T) {
 
 func TestLinkerSuggestVMReturnsFirstUnlinkedOnly(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-2", LinkedVM: "vm-b", LinkedVMHost: "10.0.0.20"}); err != nil {
 		t.Fatalf("sandbox UpsertSandbox() error = %v", err)
 	}
@@ -319,7 +319,7 @@ func TestLinkerSuggestVMReturnsFirstUnlinkedOnly(t *testing.T) {
 
 func TestLinkerSuggestVMReturnsErrorWhenAllVMsOccupied(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-a", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("sandbox UpsertSandbox() error = %v", err)
 	}
@@ -339,7 +339,7 @@ func TestLinkerSuggestVMReturnsErrorWhenAllVMsOccupied(t *testing.T) {
 
 func TestLinkerSuggestVMReturnsExpectedErrorWhenNoVMsRegistered(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 
 	linker := NewLinker(sandboxStore, vmStore, &fakeRuntime{})
 	_, err := linker.SuggestVM()
@@ -358,7 +358,7 @@ func TestLinkerSuggestVMReturnsVMRegistryReadError(t *testing.T) {
 	if err := os.Mkdir(vmRegistryDir, 0o755); err != nil {
 		t.Fatalf("Mkdir() error = %v", err)
 	}
-	vmStore := vm.NewStore(vmRegistryDir)
+	vmStore := vm.NewFileStore(vmRegistryDir)
 
 	linker := NewLinker(sandboxStore, vmStore, &fakeRuntime{})
 	_, err := linker.SuggestVM()
@@ -377,7 +377,7 @@ func TestLinkerSuggestVMReturnsVMRegistryDecodeError(t *testing.T) {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 
-	linker := NewLinker(sandboxStore, vm.NewStore(vmPath), &fakeRuntime{})
+	linker := NewLinker(sandboxStore, vm.NewFileStore(vmPath), &fakeRuntime{})
 	_, err := linker.SuggestVM()
 	if err == nil || !strings.Contains(err.Error(), "decode vm registry") {
 		t.Fatalf("err = %v, want decode vm registry failure", err)
@@ -395,7 +395,7 @@ func TestLinkerSuggestVMReturnsSandboxRegistryReadError(t *testing.T) {
 	}
 	sandboxStore := NewStore(sandboxRegistryDir)
 
-	vmStore := vm.NewStore(filepath.Join(tempDir, "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(tempDir, "vms.yaml"))
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-a", DisplayName: "vm-a", Address: "10.0.0.10"}); err != nil {
 		t.Fatalf("vm Upsert() error = %v", err)
 	}
@@ -416,7 +416,7 @@ func TestLinkerSuggestVMReturnsSandboxRegistryDecodeError(t *testing.T) {
 	if err := os.WriteFile(sandboxPath, []byte(":\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	vmStore := vm.NewStore(filepath.Join(tempDir, "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(tempDir, "vms.yaml"))
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-a", DisplayName: "vm-a", Address: "10.0.0.10"}); err != nil {
 		t.Fatalf("vm Upsert() error = %v", err)
 	}
@@ -433,7 +433,7 @@ func TestLinkerSuggestVMReturnsSandboxRegistryDecodeError(t *testing.T) {
 
 func TestLinkerLinkRejectsVMAlreadyLinkedToAnotherSandbox(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
@@ -468,7 +468,7 @@ func TestLinkerLinkRejectsVMAlreadyLinkedToAnotherSandbox(t *testing.T) {
 
 func TestLinkerLinkRejectsUnknownVMWithoutRuntimeCalls(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
@@ -487,7 +487,7 @@ func TestLinkerLinkRejectsUnknownVMWithoutRuntimeCalls(t *testing.T) {
 
 func TestLinkerLinkSameSandboxToSameVMIsIdempotent(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
@@ -541,7 +541,7 @@ func TestLinkerLinkSameSandboxToSameVMIsIdempotent(t *testing.T) {
 
 func TestLinkerLinkRelinksSandboxToDifferentFreeVM(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.20"`},
 	}
@@ -602,7 +602,7 @@ func TestLinkerLinkRelinksSandboxToDifferentFreeVM(t *testing.T) {
 
 func TestLinkerLinkRelinksLegacySandboxUsingPreviousVMAddress(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `base_host = "10.0.0.20"`}}
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha"}); err != nil {
 		t.Fatal(err)
@@ -628,7 +628,7 @@ func TestLinkerLinkRelinksLegacySandboxUsingPreviousVMAddress(t *testing.T) {
 
 func TestLinkerLinkRollsBackOnRewriteFailure(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runErr: context.DeadlineExceeded}
 
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
@@ -656,7 +656,7 @@ func TestLinkerLinkReportsRegistryRollbackFailure(t *testing.T) {
 	root := t.TempDir()
 	registryDir := filepath.Join(root, "registry")
 	sandboxStore := NewStore(filepath.Join(registryDir, "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	primaryErr := errors.New("rewrite failed")
 	runtime := &fakeRuntime{runFunc: func(...string) (openshell.Result, error) {
 		if err := os.RemoveAll(registryDir); err != nil {
@@ -681,7 +681,7 @@ func TestLinkerLinkReportsRegistryRollbackFailure(t *testing.T) {
 
 func TestLinkerLinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	policyErr := errors.New("policy update failed")
 	rollbackErr := errors.New("tool-server rollback failed")
 	runtime := &fakeRuntime{
@@ -726,7 +726,7 @@ func TestLinkerLinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 
 func TestLinkerRelinkRollsBackWhenOldPolicyRemovalFails(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
 	runtime := &fakeRuntime{}
 	runtime.runFunc = func(args ...string) (openshell.Result, error) {
@@ -819,7 +819,7 @@ func assertRelinkRollback(t *testing.T, sandboxStore *Store, runtime *fakeRuntim
 
 func TestLinkerUnlinkRejectsAlreadyUnlinkedWithoutRuntimeCalls(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
@@ -838,7 +838,7 @@ func TestLinkerUnlinkRejectsAlreadyUnlinkedWithoutRuntimeCalls(t *testing.T) {
 
 func TestLinkerUnlinkRejectsMissingLinkedVMWithoutRuntimeCalls(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 
 	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-missing", LinkedVMHost: "10.0.0.10"}); err != nil {
@@ -857,7 +857,7 @@ func TestLinkerUnlinkRejectsMissingLinkedVMWithoutRuntimeCalls(t *testing.T) {
 
 func TestLinkerUnlinkRestoresDefaultBaseHost(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "services-vm"`},
 	}
@@ -901,7 +901,7 @@ func TestLinkerUnlinkRestoresDefaultBaseHost(t *testing.T) {
 
 func TestLinkerUnlinkUpdatesLastRefreshAt(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{
 		runResult: openshell.Result{Stdout: `base_host = "services-vm"`},
 	}
@@ -925,7 +925,7 @@ func TestLinkerUnlinkUpdatesLastRefreshAt(t *testing.T) {
 
 func TestLinkerLinkRollbackRestoresLastRefreshAtOnRewriteFailure(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runErr: context.DeadlineExceeded}
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
 
@@ -952,7 +952,7 @@ func TestLinkerLinkRollbackRestoresLastRefreshAtOnRewriteFailure(t *testing.T) {
 
 func TestLinkerUnlinkRollbackRestoresLastRefreshAtOnRewriteFailure(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runErr: context.DeadlineExceeded}
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
 
@@ -979,7 +979,7 @@ func TestLinkerUnlinkRollbackRestoresLastRefreshAtOnRewriteFailure(t *testing.T)
 
 func TestLinkerUnlinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
 	runtime := &fakeRuntime{
 		runResults: []openshell.Result{
@@ -1026,7 +1026,7 @@ func TestLinkerUnlinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 func TestLinkerLinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	original := Record{ID: "sbx-serial-link"}
 	if err := sandboxStore.UpsertSandbox(original); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -1082,7 +1082,7 @@ func TestLinkerLinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 func TestLinkerUnlinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	original := Record{ID: "sbx-serial-unlink", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}
 	if err := sandboxStore.UpsertSandbox(original); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)

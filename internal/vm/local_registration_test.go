@@ -32,7 +32,7 @@ func (b *blockingLocalInstaller) Install(ctx context.Context, _ InstallOptions) 
 func TestConcurrentLocalRegistrationCannotProvisionTwice(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "vms.yaml")
 	installer := &blockingLocalInstaller{make(chan struct{}), make(chan struct{})}
-	manager := &Manager{Store: NewStore(path), PlatformDetector: &fakePlatformDetector{platform: "linux-x86_64"}, ServicePackages: &fakeServicePackages{}, ServiceInstaller: installer}
+	manager := &Manager{Store: NewFileStore(path), PlatformDetector: &fakePlatformDetector{platform: "linux-x86_64"}, ServicePackages: &fakeServicePackages{}, ServiceInstaller: installer}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	result := make(chan error, 1)
@@ -49,7 +49,7 @@ func TestConcurrentLocalRegistrationCannotProvisionTwice(t *testing.T) {
 	}
 	// Separate store and manager mimic a second CLI invocation. Missing service
 	// dependencies also ensure it cannot get as far as provisioning.
-	second := &Manager{Store: NewStore(path)}
+	second := &Manager{Store: NewFileStore(path)}
 	_, err := second.Add(ctx, AddOptions{Kind: KindLocal, DisplayName: "second", Address: "127.0.0.1"})
 	if err == nil || !strings.Contains(err.Error(), "registration is in progress") {
 		t.Fatalf("concurrent add: %v", err)
@@ -73,13 +73,13 @@ func TestConcurrentLocalRegistrationCannotProvisionTwice(t *testing.T) {
 }
 
 func TestLocalRegistrationReservationReleasedOnFailure(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	manager := &Manager{Store: store}
 	_, err := manager.Add(context.Background(), AddOptions{Kind: KindLocal, DisplayName: "local", Address: "127.0.0.1"})
 	if err == nil {
 		t.Fatal("expected missing dependencies")
 	}
-	release, err := NewStore(store.path).reserveLocalAdd(context.Background())
+	release, err := NewFileStore(store.path).reserveLocalAdd(context.Background())
 	if err != nil {
 		t.Fatalf("failed add retained reservation: %v", err)
 	}
@@ -97,7 +97,7 @@ func TestLocalRegistrationReservationAcrossProcesses(t *testing.T) {
 		return
 	}
 	path := filepath.Join(t.TempDir(), "vms.yaml")
-	release, err := NewStore(path).reserveLocalAdd(context.Background())
+	release, err := NewFileStore(path).reserveLocalAdd(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestLocalRegistrationReservationAcrossProcesses(t *testing.T) {
 
 func checkLocalReservationChild(t *testing.T, path string) {
 	t.Helper()
-	release, err := NewStore(path).reserveLocalAdd(context.Background())
+	release, err := NewFileStore(path).reserveLocalAdd(context.Background())
 	if os.Getenv("NEMOCUA_TEST_LOCAL_RESERVATION_BUSY") == "1" {
 		if err == nil {
 			release()

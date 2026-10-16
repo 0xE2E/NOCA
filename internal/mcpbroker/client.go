@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
 )
 
@@ -140,6 +141,7 @@ func (c *Client) Run(ctx context.Context, request map[string]any) (map[string]an
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	command := exec.CommandContext(ctx, c.AgentCommand, "--mcp-registry", c.Registry, "mcp-control")
+	command.Env = credentials.HostEnvironment()
 	command.Stdin = bytes.NewReader(data)
 	output, runErr := command.Output()
 	var envelope struct {

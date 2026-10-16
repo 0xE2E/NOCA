@@ -24,7 +24,7 @@ import (
 )
 
 func TestServerRejectsUnauthenticatedDashboardRequests(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
@@ -73,7 +73,7 @@ type authenticatedDashboardFixture struct {
 
 func newAuthenticatedDashboardFixture(t *testing.T) authenticatedDashboardFixture {
 	t.Helper()
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 14, 11, 0, 0, 0, time.UTC)
 	if err := store.Upsert(vm.Record{
 		ID:              "vm-alpha",
@@ -222,7 +222,7 @@ func dashboardGET(t *testing.T, client *http.Client, target, action string) (*ht
 }
 
 func TestServerSessionCookieIsSecureOnHTTPS(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 	ts := httptest.NewTLSServer(srv.Handler())
 	t.Cleanup(ts.Close)
@@ -249,7 +249,7 @@ func TestServerSessionCookieIsSecureOnHTTPS(t *testing.T) {
 }
 
 func TestServerSessionCookieSupportsLocalHTTP(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
@@ -276,7 +276,7 @@ func TestServerSessionCookieSupportsLocalHTTP(t *testing.T) {
 }
 
 func TestServerServesDashboardShell(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
@@ -304,7 +304,7 @@ func TestServerServesDashboardShell(t *testing.T) {
 }
 
 func TestServerServesDashboardStaticAssets(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
@@ -417,7 +417,7 @@ func TestDashboardAssetsIncludePlaceholderTileSupport(t *testing.T) {
 }
 
 func TestServerStartExposesLocalURLAndServesDashboardRoot(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 
 	if err := srv.Start(""); err != nil {
@@ -459,7 +459,7 @@ func TestServerStartExposesLocalURLAndServesDashboardRoot(t *testing.T) {
 }
 
 func TestServerStartRejectsNonLocalBindAddress(t *testing.T) {
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	srv := New(store, nil)
 
 	err := srv.Start(":0")

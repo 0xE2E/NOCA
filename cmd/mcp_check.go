@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/spf13/cobra"
 )
 
@@ -46,6 +47,7 @@ func (options *mcpCheckOptions) run(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(cmd.Context(), time.Duration(options.timeout)*time.Second)
 	defer cancel()
 	process := exec.CommandContext(ctx, options.agentCommand, "--mcp-registry", registry, "mcp-check", "--server", args[0])
+	process.Env = credentials.HostEnvironment()
 	data, runErr := process.Output()
 	if ctx.Err() != nil {
 		return fmt.Errorf("MCP connection check interrupted or timed out")

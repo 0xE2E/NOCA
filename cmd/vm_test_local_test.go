@@ -18,7 +18,7 @@ import (
 func TestVMTestLocalRequiresHealthyServices(t *testing.T) {
 	oldStore, oldManager, oldOutput, oldOut := newVMStore, newVMManager, output, vmTestCmd.OutOrStdout()
 	t.Cleanup(func() { newVMStore, newVMManager, output = oldStore, oldManager, oldOutput; vmTestCmd.SetOut(oldOut) })
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.Upsert(vm.Record{ID: "local", DisplayName: "local", Kind: vm.KindLocal}); err != nil {
 		t.Fatal(err)
 	}

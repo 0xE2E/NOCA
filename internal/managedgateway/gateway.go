@@ -28,6 +28,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 )
 
@@ -763,11 +764,25 @@ func (m *Manager) generateCertificates(ctx context.Context, value Manifest) erro
 		return err
 	}
 	bootstrap := filepath.Join(config.OpenShellGatewayDir(), ".credential-bootstrap")
+	secure := credentialStorageEnabled(credentials.DefaultRoot())
+	if secure {
+		root, err := credentials.RuntimeDirectory()
+		if err != nil {
+			return err
+		}
+		bootstrap = filepath.Join(root, credentials.RuntimeName("gateway-bootstrap:"+value.Name))
+	}
 	if err := os.RemoveAll(bootstrap); err != nil {
 		return err
 	}
 	args := []string{"generate-certs", "--output-dir", bootstrap, serverSANFlag, "host.openshell.internal", serverSANFlag, "localhost", serverSANFlag, "127.0.0.1"}
-	if _, err := m.RunCommand(ctx, value.GatewayBinary, args, nil); err != nil {
+	var environment []string
+	if secure {
+		// Upstream certgen also writes an auto-discovery client key. Contain
+		// that copy in the same memory-backed bootstrap directory.
+		environment = []string{"XDG_CONFIG_HOME=" + filepath.Join(bootstrap, "discovery")}
+	}
+	if _, err := m.RunCommand(ctx, value.GatewayBinary, args, environment); err != nil {
 		return fmt.Errorf("generate gateway mTLS/JWT credentials: %w", err)
 	}
 	generated := value
@@ -776,6 +791,13 @@ func (m *Manager) generateCertificates(ctx context.Context, value Manifest) erro
 	if err := validateCredentialSet(generated); err != nil {
 		return fmt.Errorf("validate generated gateway credentials: %w", err)
 	}
+	if secure {
+		return persistGeneratedCredentials(ctx, value, generated, credentials.Default())
+	}
+	return persistLegacyGeneratedCredentials(value, bootstrap)
+}
+
+func persistLegacyGeneratedCredentials(value Manifest, bootstrap string) error {
 	if err := os.RemoveAll(value.TLSDir); err != nil {
 		return err
 	}
@@ -819,6 +841,9 @@ func credentialsNeedGeneration(value Manifest) (bool, error) {
 }
 
 func validateCredentialSet(value Manifest) error {
+	if err := prepareSecureGateway(context.Background(), value); err != nil {
+		return err
+	}
 	privateFiles := map[string]bool{
 		filepath.Join(value.TLSDir, "server", tlsKeyFilename): true,
 		filepath.Join(value.TLSDir, "client", tlsKeyFilename): true,
@@ -1086,7 +1111,19 @@ func (m *Manager) renderServiceDefinition(value Manifest) (Manifest, []byte, err
 	if err != nil {
 		return Manifest{}, nil, fmt.Errorf("encode systemd environment file: %w", err)
 	}
-	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\nExecStart=%s\nRestart=always\nEnvironmentFile=%s\n\n[Install]\nWantedBy=default.target\n", execPath, envPath)
+	preStart := ""
+	if credentialStorageEnabled(credentials.DefaultRoot()) {
+		cli, err := quoteSystemdValue(value.CLIPath, true)
+		if err != nil {
+			return Manifest{}, nil, err
+		}
+		manifest, err := quoteSystemdValue(config.OpenShellGatewayManifestPath(), true)
+		if err != nil {
+			return Manifest{}, nil, err
+		}
+		preStart = "ExecStartPre=" + cli + " credentials prepare-gateway --manifest " + manifest + "\n"
+	}
+	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\n%sExecStart=%s\nRestart=always\nEnvironmentFile=%s\n\n[Install]\nWantedBy=default.target\n", preStart, execPath, envPath)
 	return value, []byte(data), nil
 }
 
@@ -1289,23 +1326,8 @@ func quoteSystemdEnvironmentValue(value string) (string, error) {
 }
 
 func (m *Manager) Start(ctx context.Context, v *Manifest) error {
-	m.defaults()
-	if err := validateStartLifecycle(v.Lifecycle); err != nil {
+	if err := m.prepareGatewayStart(ctx, v); err != nil {
 		return err
-	}
-	if err := m.adoptInterruptedStandalone(ctx, v); err != nil {
-		return err
-	}
-	if err := m.Prepare(ctx, v); err != nil {
-		return err
-	}
-	// Provisioning resumes from the manifest-first deterministic plan. Missing
-	// artifacts are recreated, while renderer or on-disk drift fails closed.
-	if err := m.resumeProvisioning(v); err != nil {
-		return err
-	}
-	if err := m.ensureCredentials(ctx, *v); err != nil {
-		return fmt.Errorf("validate managed gateway credentials: %w", err)
 	}
 	if v.Lifecycle != LifecycleRunning {
 		if err := m.recordStartTransition(v); err != nil {
@@ -1380,6 +1402,9 @@ func (m *Manager) StartForDestroy(ctx context.Context, v *Manifest) error {
 		return err
 	}
 	if err := m.Prepare(ctx, v); err != nil {
+		return err
+	}
+	if err := prepareSecureGateway(ctx, *v); err != nil {
 		return err
 	}
 	if err := m.ensureCredentials(ctx, *v); err != nil {
@@ -1631,6 +1656,9 @@ func (m *Manager) Stop(ctx context.Context, v *Manifest) error {
 	if err := m.VerifyStopped(ctx, *v); err != nil {
 		return err
 	}
+	if err := releaseSecureGateway(*v); err != nil {
+		return err
+	}
 	v.ProcessID = 0
 	v.Lifecycle = LifecycleStopped
 	return m.saveManifest(*v)
@@ -1722,6 +1750,31 @@ func (m *Manager) VerifyStopped(ctx context.Context, v Manifest) error {
 	}
 	if len(listeners) > 0 {
 		return fmt.Errorf("gateway port %d remains in use by PID(s) %s", v.Port, formatPIDs(listeners))
+	}
+	return nil
+}
+
+func (m *Manager) prepareGatewayStart(ctx context.Context, v *Manifest) error {
+	m.defaults()
+	if err := validateStartLifecycle(v.Lifecycle); err != nil {
+		return err
+	}
+	if err := m.adoptInterruptedStandalone(ctx, v); err != nil {
+		return err
+	}
+	if err := m.Prepare(ctx, v); err != nil {
+		return err
+	}
+	// Provisioning resumes from the manifest-first deterministic plan. Missing
+	// artifacts are recreated, while renderer or on-disk drift fails closed.
+	if err := m.resumeProvisioning(v); err != nil {
+		return err
+	}
+	if err := prepareSecureGateway(ctx, *v); err != nil {
+		return err
+	}
+	if err := m.ensureCredentials(ctx, *v); err != nil {
+		return fmt.Errorf("validate managed gateway credentials: %w", err)
 	}
 	return nil
 }

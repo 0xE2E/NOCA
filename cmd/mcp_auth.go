@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
 	"github.com/spf13/cobra"
 )
@@ -133,6 +134,7 @@ func safeAuthorizationURL(value string) bool {
 
 func runMCPAuthAgent(ctx context.Context, cmd *cobra.Command, agentCommand string, args []string) error {
 	process := exec.CommandContext(ctx, agentCommand, args...)
+	process.Env = credentials.HostEnvironment()
 	stdout, err := process.StdoutPipe()
 	if err != nil {
 		return fmt.Errorf("cannot read MCP authentication response")

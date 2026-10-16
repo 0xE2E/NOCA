@@ -160,6 +160,7 @@ func TestSetupRejectsOtherPythonVersions(t *testing.T) {
 }
 
 func installFakeDocker(t *testing.T) string {
+	t.Cleanup(SetCredentialStorageForTesting(false))
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("fake Docker server lifecycle uses Unix signals")
@@ -212,6 +213,7 @@ func TestConfigRejectsNVIDIAHostWithoutV1(t *testing.T) {
 }
 
 func TestSetupFilesAndSavedKeyStayPrivate(t *testing.T) {
+	t.Cleanup(SetCredentialStorageForTesting(false))
 	t.Setenv("NVIDIA_API_KEY", "")
 	m := Manager{Root: filepath.Join(t.TempDir(), "guardrails")}
 	if err := m.installPolicy(); err != nil {

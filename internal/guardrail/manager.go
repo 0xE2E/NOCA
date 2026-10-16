@@ -22,11 +22,21 @@ import (
 	"time"
 
 	guardrailassets "github.com/NVIDIA/NemoCUA/examples/guardrails"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
 )
 
 var dockerExecutablePath = systemcmd.DockerPath
 var hostUserIDs = func() (int, int) { return os.Getuid(), os.Getgid() }
+var credentialStorageEnabled = credentials.Enabled
+
+// SetCredentialStorageForTesting selects the explicit legacy adapter for tests
+// that exercise existing file and fake-Docker behavior on every host platform.
+func SetCredentialStorageForTesting(enabled bool) func() {
+	previous := credentialStorageEnabled
+	credentialStorageEnabled = func(string) bool { return enabled }
+	return func() { credentialStorageEnabled = previous }
+}
 
 // SetDockerPathForTesting replaces Docker resolution for tests and returns a
 // function that restores the production resolver. Tests must not call it in parallel.
@@ -148,21 +158,35 @@ func (m Manager) installPolicy() error {
 func (m Manager) SaveKey(reader io.Reader) error {
 	data, err := io.ReadAll(io.LimitReader(reader, 8193))
 	if err != nil {
-		return fmt.Errorf("read API key: %w", err)
+		return errors.New("read API key failed")
 	}
 	key := strings.TrimSpace(string(data))
 	if key == "" || len(data) > 8192 || strings.ContainsAny(key, "\r\n") {
 		return errors.New("API key must be a nonempty single line of at most 8192 bytes")
 	}
+	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+		ref, err := (&credentials.Store{Root: filepath.Dir(m.Root)}).Create(context.Background(), "guardrail", "api-key", []byte(key))
+		if err != nil {
+			return err
+		}
+		return credentials.WritePrivate(filepath.Join(m.Root, "api-key-ref"), []byte(ref))
+	}
 	return writePrivateFile(m.keyPath(), []byte(key))
 }
 
 func (m Manager) apiKey(cfg Config) (string, error) {
+	if cfg.CredentialSource == "store" {
+		raw, err := (&credentials.Store{Root: filepath.Dir(m.Root)}).Read(context.Background(), cfg.CredentialRef)
+		return string(raw), err
+	}
 	if cfg.CredentialSource != "file" {
 		if key := strings.TrimSpace(os.Getenv(cfg.APIKeyEnv)); key != "" {
 			return key, nil
 		}
 		return "", fmt.Errorf("API key unavailable: set %s or use guardrail configure --api-key-stdin", cfg.APIKeyEnv)
+	}
+	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+		return "", errors.New("guardrail credential migration required: run nemocua credentials migrate")
 	}
 	data, err := os.ReadFile(m.keyPath())
 	if err != nil {
@@ -364,7 +388,14 @@ func (m Manager) Start(ctx context.Context) (bool, error) {
 		imageName, "server", "--config", containerPolicy,
 		"--port", containerPort, "--disable-chat-ui",
 	}
-	if _, err := dockerOutput(ctx, []string{"NVIDIA_API_KEY=" + key}, args...); err != nil {
+	args, secretEnvironment, runtimePrepared, err := m.credentialArguments(key, args)
+	if err != nil {
+		return false, err
+	}
+	started := false
+	defer func() { releaseFailedRuntimeCredential(runtimePrepared, started) }()
+
+	if _, err := dockerOutput(ctx, secretEnvironment, args...); err != nil {
 		return false, fmt.Errorf("start Guardrails container: %w", err)
 	}
 	if err := m.waitReady(ctx, cfg); err != nil {
@@ -372,6 +403,7 @@ func (m Manager) Start(ctx context.Context) (bool, error) {
 		// Retain the stopped container so its logs are available for diagnosis.
 		return false, err
 	}
+	started = true
 	return true, nil
 }
 
@@ -464,16 +496,84 @@ func (m Manager) Stop(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if container == nil {
-		return false, nil
+		return false, m.releaseRuntimeCredential()
 	}
 	if !container.owned() {
 		return false, fmt.Errorf("refusing to stop container %s: it is not managed by NeMoCUA", containerName)
 	}
 	if !container.State.Running {
-		return false, nil
+		return false, m.releaseRuntimeCredential()
 	}
 	if _, err := dockerOutput(ctx, nil, "container", "stop", "--time", "10", containerName); err != nil {
 		return false, fmt.Errorf("stop Guardrails container: %w", err)
 	}
-	return true, nil
+	return true, m.releaseStoppedRuntimeCredential(ctx)
+}
+
+func releaseFailedRuntimeCredential(prepared, started bool) {
+	if !prepared || started {
+		return
+	}
+	container, err := inspectContainer(context.Background())
+	if err == nil && (container == nil || (container.owned() && !container.State.Running)) {
+		_ = credentials.ReleaseRuntime("guardrail-api-key")
+	}
+}
+func (m Manager) credentialArguments(key string, args []string) ([]string, []string, bool, error) {
+	if !credentialStorageEnabled(filepath.Dir(m.Root)) {
+		return args, []string{"NVIDIA_API_KEY=" + key}, false, nil
+	}
+	file, err := credentials.Materialize("guardrail-api-key", []byte(key))
+	if err != nil {
+		return nil, nil, false, err
+	}
+	return secureGuardrailArguments(args, file), nil, true, nil
+}
+func secureGuardrailArguments(args []string, file string) []string {
+	filtered := []string{}
+	for n := 0; n < len(args); n++ {
+		if args[n] == "--env" && n+1 < len(args) && args[n+1] == "NVIDIA_API_KEY" {
+			n++
+			continue
+		}
+		filtered = append(filtered, args[n])
+	}
+	args = filtered
+	imageIndex := 0
+	for n, arg := range args {
+		if arg == imageName {
+			imageIndex = n
+			break
+		}
+	}
+	options := []string{"--mount", "type=bind,src=" + file + ",dst=/run/nemocua-api-key,readonly", "--entrypoint", "python"}
+	prefix := append([]string{}, args[:imageIndex]...)
+	prefix = append(prefix, options...)
+	wrapper := "import os,pathlib;os.environ['NVIDIA_API_KEY']=pathlib.Path('/run/nemocua-api-key').read_text();os.execvp('nemoguardrails',['nemoguardrails',*__import__('sys').argv[1:]])"
+	prefix = append(prefix, imageName, "-c", wrapper)
+	args = append(prefix, args[imageIndex+1:]...)
+	return args
+}
+
+func (m Manager) releaseStoppedRuntimeCredential(ctx context.Context) error {
+	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+		observed, err := inspectContainer(ctx)
+		if err != nil {
+			return err
+		}
+		if observed != nil && observed.State.Running {
+			return errors.New("guardrails container is still running; runtime credential retained")
+		}
+		if err := credentials.ReleaseRuntime("guardrail-api-key"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m Manager) releaseRuntimeCredential() error {
+	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+		return credentials.ReleaseRuntime("guardrail-api-key")
+	}
+	return nil
 }

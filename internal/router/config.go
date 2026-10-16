@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -45,9 +46,13 @@ type Route struct {
 
 // Provider describes a backend AI provider.
 type Provider struct {
-	Type      string `yaml:"type"`
-	BaseURL   string `yaml:"base_url,omitempty"`
-	APIKeyEnv string `yaml:"api_key_env"`
+	Type             string `yaml:"type"`
+	BaseURL          string `yaml:"base_url,omitempty"`
+	APIKeyEnv        string `yaml:"api_key_env,omitempty"`
+	APIKeyRef        string `yaml:"api_key_ref,omitempty"`
+	resolvedAPIKey   string
+	credentialLoaded bool
+	credentialError  error
 }
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
@@ -183,13 +188,8 @@ func (c *Config) Validate() error {
 		}
 	}
 
-	for name, p := range c.Providers {
-		if !validProviderTypes[p.Type] {
-			return fmt.Errorf("provider %q has unknown type %q: must be one of %s", name, p.Type, validProviderTypesString())
-		}
-		if p.Type == "local" && p.BaseURL == "" {
-			return fmt.Errorf("provider %q has type \"local\" but base_url is not set", name)
-		}
+	if err := validateProviders(c.Providers); err != nil {
+		return err
 	}
 
 	return c.Guardrails.validate()
@@ -317,6 +317,7 @@ func (c *Config) UpdateProvider(name, providerType, baseURL, apiKeyEnv string) e
 	}
 	if apiKeyEnv != "" {
 		p.APIKeyEnv = apiKeyEnv
+		p.APIKeyRef = ""
 	}
 	c.Providers[name] = p
 	return nil
@@ -334,5 +335,21 @@ func (c *Config) RemoveProvider(name string) error {
 		}
 	}
 	delete(c.Providers, name)
+	return nil
+}
+
+func validateProviders(providers map[string]Provider) error {
+	for name, p := range providers {
+		if p.APIKeyRef != "" && (p.APIKeyEnv != "" || !credentials.ValidReference(p.APIKeyRef)) {
+			return fmt.Errorf("provider %q has conflicting or invalid credential sources", name)
+		}
+		if !validProviderTypes[p.Type] {
+			return fmt.Errorf("provider %q has unknown type %q: must be one of %s", name, p.Type, validProviderTypesString())
+		}
+		if p.Type == "local" && p.BaseURL == "" {
+			return fmt.Errorf("provider %q has type \"local\" but base_url is not set", name)
+		}
+	}
+
 	return nil
 }

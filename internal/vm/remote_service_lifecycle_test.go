@@ -273,7 +273,7 @@ func TestObserveLinuxServicesReportsOwnedAuthenticatedHealth(t *testing.T) {
 		t.Fatalf("services = %#v", status.Services)
 	}
 	joined := strings.Join(commands, "\n")
-	for _, want := range []string{"lsof -tiTCP", "/proc/$pid/exe", "/health/live", "/health/ready", "Authorization: Bearer $auth_token", "--cacert"} {
+	for _, want := range []string{"lsof -tiTCP", "/proc/$pid/exe", "/health/live", "/health/ready", "Authorization: Bearer %s", "curl --config -", "--cacert"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("Linux observation command missing %q:\n%s", want, joined)
 		}

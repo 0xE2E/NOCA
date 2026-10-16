@@ -14,10 +14,11 @@ import (
 )
 
 type mcpAddOptions struct {
-	server              localmcp.RegistryServer
-	headerRefs, envRefs []string
-	replace, oauth      bool
-	oauthConfig         localmcp.OAuthConfig
+	server                            localmcp.RegistryServer
+	headerRefs, envRefs               []string
+	headerCredentials, envCredentials []string
+	replace, oauth                    bool
+	oauthConfig                       localmcp.OAuthConfig
 }
 
 func newMCPAddCommand() *cobra.Command {
@@ -35,6 +36,9 @@ func newMCPAddCommand() *cobra.Command {
 	command.Flags().StringVar(&options.server.ExecutionHost, "execution-host", "auto", "Execution location: auto keeps credentials/loopback servers on host; host or agent overrides")
 	command.Flags().StringArrayVar(&options.headerRefs, "header-env", nil, "HTTP HEADER=ENV_VAR reference; repeatable")
 	command.Flags().StringArrayVar(&options.envRefs, "env-var", nil, "Stdio KEY=ENV_VAR reference; repeatable")
+	command.Flags().StringVar(&options.server.AuthorizationRef, "authorization-ref", "", "Saved complete Authorization header reference; resolved only on the host")
+	command.Flags().StringArrayVar(&options.headerCredentials, "header-ref", nil, "HTTP HEADER=CREDENTIAL_REFERENCE; repeatable")
+	command.Flags().StringArrayVar(&options.envCredentials, "env-ref", nil, "Stdio KEY=CREDENTIAL_REFERENCE; repeatable")
 	command.Flags().BoolVar(&options.replace, "replace", false, "Replace an existing registration")
 	command.Flags().BoolVar(&options.oauth, "oauth", false, "Use MCP OAuth authentication (login runs on this host)")
 	command.Flags().StringVar(&options.oauthConfig.ClientID, "oauth-client-id", "", "Approved pre-registered OAuth client ID; otherwise use dynamic registration")
@@ -55,6 +59,14 @@ func (options *mcpAddOptions) run(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	options.server.EnvVars, err = mcpReferences(options.envRefs)
+	if err != nil {
+		return err
+	}
+	options.server.HeadersRef, err = mcpReferences(options.headerCredentials)
+	if err != nil {
+		return err
+	}
+	options.server.EnvRef, err = mcpReferences(options.envCredentials)
 	if err != nil {
 		return err
 	}
@@ -85,10 +97,10 @@ func mcpReferences(values []string) (map[string]string, error) {
 	for _, value := range values {
 		key, variable, ok := strings.Cut(value, "=")
 		if !ok || key == "" || variable == "" {
-			return nil, fmt.Errorf("expected KEY=ENV_VAR reference")
+			return nil, fmt.Errorf("expected KEY=REFERENCE")
 		}
 		if _, exists := result[key]; exists {
-			return nil, fmt.Errorf("duplicate environment reference key")
+			return nil, fmt.Errorf("duplicate reference key")
 		}
 		result[key] = variable
 	}

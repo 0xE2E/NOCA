@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gofrs/flock"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -35,6 +35,8 @@ type vmCredentials struct {
 type Store struct {
 	path            string
 	credentialsPath string
+	Secrets         *credentials.Store
+	migrating       bool // Set only while the explicit migration holds the registry lock.
 }
 
 var (
@@ -70,10 +72,17 @@ func (g *pathGate) release() {
 }
 
 func NewStore(path string) *Store {
-	return &Store{
-		path:            path,
-		credentialsPath: filepath.Join(filepath.Dir(path), "credentials.json"),
+	s := NewFileStore(path)
+	if credentials.Enabled(filepath.Dir(path)) {
+		s.Secrets = &credentials.Store{Root: filepath.Dir(path)}
 	}
+	return s
+}
+
+// NewFileStore is the explicit legacy adapter for migration and isolated tests.
+// Production constructors use NewStore, which selects secure storage on Linux.
+func NewFileStore(path string) *Store {
+	return &Store{path: path, credentialsPath: filepath.Join(filepath.Dir(path), "credentials.json")}
 }
 
 func (s *Store) Load() ([]Record, error) {
@@ -104,6 +113,13 @@ func (s *Store) Save(records []Record) error {
 }
 
 func (s *Store) saveLocked(records []Record) error {
+	if s.Secrets != nil {
+		return s.saveSecureLocked(records)
+	}
+	return s.saveLegacyLocked(records)
+}
+
+func (s *Store) saveLegacyLocked(records []Record) error {
 	dir := filepath.Dir(s.path)
 	if err := ensurePrivateDirectory(dir); err != nil {
 		return fmt.Errorf("create vm registry directory: %w", err)
@@ -155,13 +171,10 @@ func (s *Store) saveLocked(records []Record) error {
 }
 
 func (s *Store) loadLocked() ([]Record, bool, error) {
-	if err := os.Chmod(s.path, 0o600); os.IsNotExist(err) {
+	data, err := credentials.ReadPrivate(s.path, true)
+	if os.IsNotExist(err) {
 		return nil, false, nil
-	} else if err != nil {
-		return nil, false, fmt.Errorf("restrict vm registry permissions: %w", err)
 	}
-
-	data, err := os.ReadFile(s.path)
 	if err != nil {
 		return nil, false, fmt.Errorf("read vm registry: %w", err)
 	}
@@ -169,6 +182,12 @@ func (s *Store) loadLocked() ([]Record, bool, error) {
 	var file registryFile
 	if err := yaml.Unmarshal(data, &file); err != nil {
 		return nil, false, fmt.Errorf("decode vm registry: %w", err)
+	}
+	if s.Secrets != nil {
+		for i := range file.VMs {
+			clearRecordCredentials(&file.VMs[i])
+		}
+		return file.VMs, false, nil
 	}
 	credentials, err := s.readCredentialFileLocked()
 	if err != nil {
@@ -189,13 +208,10 @@ func (s *Store) loadLocked() ([]Record, bool, error) {
 }
 
 func (s *Store) readCredentialFileLocked() (credentialFile, error) {
-	if err := os.Chmod(s.credentialsPath, 0o600); os.IsNotExist(err) {
+	data, err := credentials.ReadPrivate(s.credentialsPath, true)
+	if os.IsNotExist(err) {
 		return credentialFile{VMs: make(map[string]vmCredentials)}, nil
-	} else if err != nil {
-		return credentialFile{}, fmt.Errorf("restrict vm credentials permissions: %w", err)
 	}
-
-	data, err := os.ReadFile(s.credentialsPath)
 	if err != nil {
 		return credentialFile{}, fmt.Errorf("read vm credentials: %w", err)
 	}
@@ -278,10 +294,7 @@ func writeAtomicPrivateFile(path string, data []byte, label string) error {
 }
 
 func ensurePrivateDirectory(dir string) error {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	return os.Chmod(dir, 0o700)
+	return credentials.EnsureDirectory(dir)
 }
 
 func (s *Store) List() ([]Record, error) {
@@ -295,7 +308,7 @@ func (s *Store) Get(id string) (Record, error) {
 	}
 	for _, record := range records {
 		if record.ID == id {
-			return record, nil
+			return s.ResolveCredentials(record)
 		}
 	}
 	var matched *Record
@@ -309,7 +322,7 @@ func (s *Store) Get(id string) (Record, error) {
 		matched = &records[i]
 	}
 	if matched != nil {
-		return *matched, nil
+		return s.ResolveCredentials(*matched)
 	}
 	return Record{}, errVMNotFound(id)
 }
@@ -426,7 +439,10 @@ func (s *Store) withLock(fn func() error) error {
 	}
 	defer gate.release()
 
-	lock := flock.New(lockPath, flock.SetPermissions(0o600))
+	lock, err := credentials.NewLock(lockPath)
+	if err != nil {
+		return err
+	}
 	locked, err := lock.TryLockContext(ctx, lockPollInterval)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {

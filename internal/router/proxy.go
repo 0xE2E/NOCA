@@ -25,17 +25,20 @@ const (
 // Proxy is an http.Handler that routes incoming inference requests to upstream
 // providers based on the loaded Config.
 type Proxy struct {
-	mu        sync.RWMutex
-	config    Config
-	client    *http.Client
-	startTime time.Time
-	tel       *telemetry
+	mu              sync.RWMutex
+	config          Config
+	client          *http.Client
+	startTime       time.Time
+	tel             *telemetry
+	credentialError error
 }
 
 // NewProxy creates a Proxy with the given initial config.
 func NewProxy(cfg Config) *Proxy {
+	cfg, credentialError := prepareCredentials(cfg)
 	return &Proxy{
-		config: cfg,
+		credentialError: credentialError,
+		config:          cfg,
 		client: &http.Client{
 			Transport: &http.Transport{
 				MaxIdleConnsPerHost: 10,
@@ -49,9 +52,13 @@ func NewProxy(cfg Config) *Proxy {
 
 // ReloadConfig atomically replaces the running config.
 func (p *Proxy) ReloadConfig(cfg Config) {
+	prepared, err := prepareCredentials(cfg)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.config = cfg
+	p.credentialError = err
+	if err == nil {
+		p.config = prepared
+	}
 }
 
 // ServeHTTP dispatches to health, parser, or inference handlers.
@@ -77,12 +84,19 @@ func (p *Proxy) handleHealth(w http.ResponseWriter) {
 	p.mu.RLock()
 	routes := len(p.config.Routes)
 	providers := len(p.config.Providers)
+	credentialError := p.credentialError
 	p.mu.RUnlock()
 
 	w.Header().Set(contentTypeHeader, jsonContentType)
-	w.WriteHeader(http.StatusOK)
+	status := "ok"
+	if credentialError != nil {
+		status = "credential_unavailable"
+		w.WriteHeader(http.StatusServiceUnavailable)
+	} else {
+		w.WriteHeader(http.StatusOK)
+	}
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"status":    "ok",
+		"status":    status,
 		"routes":    routes,
 		"providers": providers,
 		"uptime":    time.Since(p.startTime).Truncate(time.Second).String(),

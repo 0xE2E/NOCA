@@ -16,6 +16,7 @@ import (
 	"github.com/gofrs/flock"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/managedgateway"
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
@@ -161,21 +162,36 @@ func renderGatewayStart(stdout io.Writer, m managedgateway.Manifest) error {
 }
 
 func ensureRegistration(ctx context.Context, rt managedRuntime, m *managedgateway.Manifest) error {
+	secure := managedgateway.RegistrationProtected(*m)
+	store := credentials.Default()
+	if secure {
+		if err := managedgateway.PrepareRegistration(ctx, *m, store, false); err != nil {
+			return err
+		}
+	}
 	regs, err := listGatewayRegistrations(ctx, rt)
 	if err != nil {
 		return err
 	}
-	for _, reg := range regs {
-		if reg.Name == m.Name {
-			if reg.Endpoint != m.Endpoint {
-				return fmt.Errorf("gateway registration %q points to %s, want %s", m.Name, reg.Endpoint, m.Endpoint)
-			}
-			_, err = rt.Run(ctx, "gateway", "select", m.Name)
+	if found, err := selectExistingRegistration(ctx, rt, *m, regs); found || err != nil {
+		return err
+	}
+
+	environment := map[string]string{"OPENSHELL_LOCAL_TLS_DIR": m.TLSDir}
+	if secure {
+		root, err := managedgateway.RegistrationConfigDirectory(*m)
+		if err != nil {
 			return err
 		}
+		environment["XDG_CONFIG_HOME"] = root
 	}
-	if _, err = rt.RunWithEnv(ctx, map[string]string{"OPENSHELL_LOCAL_TLS_DIR": m.TLSDir}, "gateway", "add", m.Endpoint, "--local", "--name", m.Name); err != nil {
+	if _, err = rt.RunWithEnv(ctx, environment, "gateway", "add", m.Endpoint, "--local", "--name", m.Name); err != nil {
 		return err
+	}
+	if secure {
+		if err := managedgateway.PersistRegistration(ctx, *m, store); err != nil {
+			return err
+		}
 	}
 	m.RegistrationCreated = true
 	if err := saveGatewayManifest(*m); err != nil {
@@ -668,6 +684,11 @@ func (p *gatewayDestroyPlan) destroyState(ctx context.Context) error {
 	if err := saveGatewayDestroyOperation(p.manifest); err != nil {
 		return fmt.Errorf("record final gateway destruction intent: %w", err)
 	}
+	if managedgateway.RegistrationProtected(p.manifest) {
+		if err := managedgateway.RetireCredentials(ctx, p.manifest, credentials.Default()); err != nil {
+			return err
+		}
+	}
 	if err := removeGatewayState(config.OpenShellGatewayDir()); err != nil {
 		return err
 	}
@@ -801,4 +822,17 @@ func parseLiveSandboxes(raw string) ([]liveSandboxIdentity, error) {
 		seen[key] = struct{}{}
 	}
 	return items, nil
+}
+
+func selectExistingRegistration(ctx context.Context, rt managedRuntime, m managedgateway.Manifest, regs []gatewayRegistration) (bool, error) {
+	for _, reg := range regs {
+		if reg.Name == m.Name {
+			if reg.Endpoint != m.Endpoint {
+				return true, fmt.Errorf("gateway registration %q points to %s, want %s", m.Name, reg.Endpoint, m.Endpoint)
+			}
+			_, err := rt.Run(ctx, "gateway", "select", m.Name)
+			return true, err
+		}
+	}
+	return false, nil
 }

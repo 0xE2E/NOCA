@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -23,18 +24,21 @@ type Registry struct {
 }
 
 type RegistryServer struct {
-	ExecutionHost string            `yaml:"execution_host,omitempty"`
-	URL           string            `yaml:"url,omitempty"`
-	Authorization string            `yaml:"authorization,omitempty"`
-	OAuth         *OAuthConfig      `yaml:"oauth,omitempty"`
-	Summary       string            `yaml:"summary,omitempty"`
-	Command       string            `yaml:"command,omitempty"`
-	Relay         *RelayRoute       `yaml:"relay,omitempty"`
-	Args          []string          `yaml:"args,omitempty"`
-	Cwd           string            `yaml:"cwd,omitempty"`
-	HeadersEnv    map[string]string `yaml:"headers_env,omitempty"`
-	EnvVars       map[string]string `yaml:"env_vars,omitempty"`
-	ToolUsage     map[string]string `yaml:"tool_usage,omitempty"`
+	ExecutionHost    string            `yaml:"execution_host,omitempty"`
+	URL              string            `yaml:"url,omitempty"`
+	AuthorizationRef string            `yaml:"authorization_ref,omitempty"`
+	HeadersRef       map[string]string `yaml:"headers_ref,omitempty"`
+	EnvRef           map[string]string `yaml:"env_ref,omitempty"`
+	Authorization    string            `yaml:"authorization,omitempty"`
+	OAuth            *OAuthConfig      `yaml:"oauth,omitempty"`
+	Summary          string            `yaml:"summary,omitempty"`
+	Command          string            `yaml:"command,omitempty"`
+	Relay            *RelayRoute       `yaml:"relay,omitempty"`
+	Args             []string          `yaml:"args,omitempty"`
+	Cwd              string            `yaml:"cwd,omitempty"`
+	HeadersEnv       map[string]string `yaml:"headers_env,omitempty"`
+	EnvVars          map[string]string `yaml:"env_vars,omitempty"`
+	ToolUsage        map[string]string `yaml:"tool_usage,omitempty"`
 }
 
 // RelayRoute is public routing metadata, never a credential or permission.
@@ -93,6 +97,13 @@ func NetworkEndpoints(reg Registry) ([]NetworkEndpoint, error) {
 }
 
 func ValidateServer(name string, server RegistryServer) error {
+	if err := validateHeaderCredentialReferences(server); err != nil {
+		return err
+	}
+	if err := validateEnvironmentCredentialReferences(server); err != nil {
+		return err
+	}
+
 	fail := func(message string) error { return fmt.Errorf("MCP server %q: %s", name, message) }
 	if !serverNamePattern.MatchString(name) {
 		return fail("invalid server name")
@@ -110,7 +121,7 @@ func ValidateServer(name string, server RegistryServer) error {
 		if err := validateHTTPServer(server); err != nil {
 			return fail(err.Error())
 		}
-	} else if server.Authorization != "" || len(server.HeadersEnv) > 0 {
+	} else if server.Authorization != "" || server.AuthorizationRef != "" || len(server.HeadersRef) > 0 || len(server.HeadersEnv) > 0 {
 		return fail("HTTP headers require a URL")
 	}
 	if err := validateServerReferences(server); err != nil {
@@ -130,7 +141,7 @@ func validateServerTransport(name string, server RegistryServer) error {
 		return errors.New("configure exactly one of url, command or relay")
 	}
 	if server.Relay != nil && (server.Relay.Socket != SandboxRelaySocket || server.Relay.Server != name ||
-		server.Authorization != "" || server.OAuth != nil || len(server.HeadersEnv) != 0 ||
+		(server.Authorization != "" || server.AuthorizationRef != "" || len(server.HeadersRef) > 0 || len(server.EnvRef) > 0) || server.OAuth != nil || len(server.HeadersEnv) != 0 ||
 		len(server.EnvVars) != 0 || len(server.Args) != 0 || server.Cwd != "") {
 		return errors.New("relay routes contain only public connection metadata")
 	}
@@ -146,7 +157,7 @@ func HostExecution(server RegistryServer) bool {
 		return false
 	}
 	// Legacy literal credentials must never be serialized into a sandbox.
-	if server.Authorization != "" {
+	if server.Authorization != "" || server.AuthorizationRef != "" || len(server.HeadersRef) > 0 || len(server.EnvRef) > 0 {
 		return true
 	}
 	if server.ExecutionHost == "agent" {
@@ -242,10 +253,19 @@ func validateServerOAuth(server RegistryServer) error {
 	if parsed.Scheme != "https" && !loopback {
 		return errors.New("OAuth requires HTTPS or a loopback HTTP endpoint")
 	}
-	if server.Authorization != "" {
+	if server.Authorization != "" || server.AuthorizationRef != "" || hasAuthorizationHeader(server.HeadersRef) {
 		return errors.New("OAuth cannot be combined with an Authorization header")
 	}
 	return validateOAuthConfig(*server.OAuth)
+}
+
+func hasAuthorizationHeader(headers map[string]string) bool {
+	for name := range headers {
+		if strings.EqualFold(name, "Authorization") {
+			return true
+		}
+	}
+	return false
 }
 
 func validateOAuthConfig(oauth OAuthConfig) error {
@@ -337,5 +357,46 @@ func WriteYAML0600(path string, v any) error {
 		return fmt.Errorf("rename temporary YAML %q to %q: %w", tmpPath, path, err)
 	}
 	cleanup = false
+	return nil
+}
+
+func validateHeaderCredentialReferences(server RegistryServer) error {
+	seenHeaders := map[string]bool{}
+	if server.Authorization != "" || server.AuthorizationRef != "" {
+		seenHeaders["authorization"] = true
+	}
+	for key := range server.HeadersEnv {
+		folded := strings.ToLower(key)
+		if seenHeaders[folded] {
+			return errors.New("conflicting MCP authorization sources")
+		}
+		seenHeaders[folded] = true
+	}
+	if server.AuthorizationRef != "" && (!credentials.ValidReference(server.AuthorizationRef) || server.Authorization != "") {
+		return errors.New("invalid or conflicting MCP credential sources")
+	}
+	for key, ref := range server.HeadersRef {
+		if seenHeaders[strings.ToLower(key)] {
+			return errors.New("conflicting MCP header credential sources")
+		}
+		seenHeaders[strings.ToLower(key)] = true
+		if !headerNamePattern.MatchString(key) || !credentials.ValidReference(ref) || server.HeadersEnv[key] != "" {
+			return errors.New("invalid MCP header credential reference")
+		}
+	}
+
+	return nil
+}
+
+func validateEnvironmentCredentialReferences(server RegistryServer) error {
+	if server.URL != "" && len(server.EnvRef) > 0 {
+		return errors.New("environment credential references require a stdio command")
+	}
+	for key, ref := range server.EnvRef {
+		if !envNamePattern.MatchString(key) || !credentials.ValidReference(ref) || server.EnvVars[key] != "" {
+			return errors.New("invalid MCP environment credential reference")
+		}
+	}
+
 	return nil
 }

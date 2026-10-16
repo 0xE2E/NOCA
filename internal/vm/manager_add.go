@@ -210,11 +210,12 @@ func (w *vmAddWorkflow) refreshActiveServices(ctx context.Context, connection SS
 		return false, true, fmt.Errorf("service installer does not support refreshing NeMoCUA service auth")
 	}
 	err = refresher.RefreshServiceAuth(ctx, ServiceAuthOptions{
-		Connection:       connection,
-		Platform:         platform,
-		ServiceAuthToken: serviceAuthToken,
-		ServiceTLS:       serviceTLS,
-		Progress:         w.serviceProgress(),
+		SecureCredentials: w.manager.Store.Secrets != nil,
+		Connection:        connection,
+		Platform:          platform,
+		ServiceAuthToken:  serviceAuthToken,
+		ServiceTLS:        serviceTLS,
+		Progress:          w.serviceProgress(),
 	})
 	return err == nil, true, err
 }
@@ -232,11 +233,12 @@ func (w *vmAddWorkflow) deployServices(ctx context.Context, connection SSHConnec
 	w.reportResolvedServicePackage(ref, statusChecked)
 	w.reportServiceInstallStart(ref, statusChecked)
 	if err := w.manager.ServiceInstaller.Install(ctx, InstallOptions{
-		Connection:       connection,
-		Package:          ref,
-		ServiceAuthToken: serviceAuthToken,
-		ServiceTLS:       serviceTLS,
-		Progress:         w.serviceProgress(),
+		SecureCredentials: w.manager.Store.Secrets != nil,
+		Connection:        connection,
+		Package:           ref,
+		ServiceAuthToken:  serviceAuthToken,
+		ServiceTLS:        serviceTLS,
+		Progress:          w.serviceProgress(),
 	}); err != nil {
 		return Record{}, err
 	}

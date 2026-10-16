@@ -25,6 +25,7 @@ type InstallOptions struct {
 	Package           ServicePackageRef
 	WindowsPythonPath string
 	ServiceAuthToken  string
+	SecureCredentials bool
 	ServiceTLS        *ServiceTLSMaterial
 	Progress          RemoteInstallProgressFunc
 }
@@ -35,16 +36,19 @@ type ServiceStatusOptions struct {
 }
 
 type ServiceAuthOptions struct {
-	Connection       SSHConnectionInfo
-	Platform         string
-	ServiceAuthToken string
-	ServiceTLS       *ServiceTLSMaterial
-	Progress         RemoteInstallProgressFunc
+	Connection        SSHConnectionInfo
+	Platform          string
+	ServiceAuthToken  string
+	SecureCredentials bool
+	ServiceTLS        *ServiceTLSMaterial
+	Progress          RemoteInstallProgressFunc
 }
 
 type ServiceLifecycleOptions struct {
-	Connection SSHConnectionInfo
-	Platform   string
+	ServiceAuthToken  string
+	SecureCredentials bool
+	Connection        SSHConnectionInfo
+	Platform          string
 }
 
 type RemoteInstallProgressFunc func(string)
@@ -69,6 +73,7 @@ type activeServiceStage struct {
 }
 
 type RemoteServiceInstaller struct {
+	RunInput      func(context.Context, sshClient, string, []byte) error
 	local         bool
 	verifyPackage func(context.Context, ServicePackageRef) error
 	LockServices  func(context.Context, sshClient, string, RemoteServiceInstaller) (RemoteServiceInstaller, func(), error)
@@ -140,6 +145,9 @@ func (i RemoteServiceInstaller) RefreshServiceAuth(ctx context.Context, opts Ser
 	stageDir, err := i.existingServiceStage(ctx, client, opts.Platform)
 	if err != nil {
 		return err
+	}
+	if opts.SecureCredentials && strings.HasPrefix(opts.Platform, "linux-") {
+		return i.refreshSecureLinuxAuth(ctx, client, opts, stageDir, token)
 	}
 	if err := i.installServiceTLS(ctx, client, opts.Platform, stageDir, *opts.ServiceTLS); err != nil {
 		return err
@@ -279,6 +287,12 @@ func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client
 		return fmt.Errorf("extract service package in %s: %w", plan.stageDir, err)
 	}
 	remoteInstallProgress(opts.Progress, "Installing NeMoCUA services TLS certificate")
+	if opts.SecureCredentials && strings.HasPrefix(opts.Package.Platform, "linux-") {
+		if err := i.installSecureLinuxCredentials(ctx, client, opts, plan.stageDir); err != nil {
+			return err
+		}
+		return nil
+	}
 	if err := i.installServiceTLS(ctx, client, opts.Package.Platform, plan.stageDir, *opts.ServiceTLS); err != nil {
 		return err
 	}
@@ -302,6 +316,16 @@ func (i RemoteServiceInstaller) runRemoteHostSetup(ctx context.Context, client s
 }
 
 func (i RemoteServiceInstaller) launchRemoteServices(ctx context.Context, client sshClient, opts InstallOptions, plan remoteInstallPlan) (string, error) {
+	if opts.SecureCredentials && strings.HasPrefix(opts.Package.Platform, "linux-") {
+		if _, err := i.runCommand()(ctx, client, secureLinuxLaunchCommand(plan.stageDir)); err != nil {
+			return "", err
+		}
+		if err := i.verifySecureLinuxServices(ctx, client, plan.stageDir, opts.ServiceAuthToken); err != nil {
+			return "", err
+		}
+		return "NEMOCUA_SECURE_SERVICES_READY", nil
+	}
+
 	remoteInstallProgress(opts.Progress, "Starting NeMoCUA services")
 	if strings.TrimSpace(opts.Package.Platform) == "windows" {
 		taskName := windowsScheduledTaskName(opts.Package.Version)
@@ -318,6 +342,9 @@ func (i RemoteServiceInstaller) launchRemoteServices(ctx context.Context, client
 }
 
 func (i RemoteServiceInstaller) verifyRemoteServices(ctx context.Context, client sshClient, opts InstallOptions, plan remoteInstallPlan, launchOutput string) error {
+	if opts.SecureCredentials && strings.HasPrefix(opts.Package.Platform, "linux-") {
+		return nil
+	}
 	if plan.verifyCmd == "" {
 		return nil
 	}
@@ -458,25 +485,7 @@ func (i RemoteServiceInstaller) buildPlan(ctx context.Context, client sshClient,
 	case macOSARM64ServicePlatform, macOSX8664ServicePlatform:
 		return i.buildMacOSPlan(ctx, client, opts)
 	case linuxX8664ServicePlatform, linuxARM64ServicePlatform:
-		stageDir := path.Join(linuxServiceInstallRoot, version)
-		remoteArchive := path.Join(stageDir, fileName)
-		createCmd := fmt.Sprintf(
-			"sudo install -d -m 0755 -o \"$(id -u)\" -g \"$(id -g)\" %s %s",
-			shellQuote(linuxServiceInstallRoot),
-			shellQuote(stageDir),
-		)
-		if i.local {
-			createCmd = strings.Replace(createCmd, "sudo install", "sudo -n install", 1)
-		}
-		extractCmd := fmt.Sprintf("tar -xzf %s -C %s", shellQuote(remoteArchive), shellQuote(stageDir))
-		authCmd := linuxServiceAuthTokenCommand(stageDir, opts.ServiceAuthToken)
-		hostSetupCmd := linuxHostSetupCommand(stageDir, opts.Connection.Password)
-		if i.local {
-			hostSetupCmd = localLinuxHostSetupCommand(stageDir)
-		}
-		launchCmd := linuxServiceLaunchCommand(stageDir)
-		verifyCmd := linuxServiceVerifyCommand(stageDir, opts.ServiceAuthToken)
-		return stageDir, remoteArchive, createCmd, extractCmd, authCmd, hostSetupCmd, launchCmd, verifyCmd, nil
+		return i.buildLinuxPlan(opts, version, fileName)
 	case "windows":
 		tempDirOutput, err := i.runCommand()(ctx, client, windowsTempDirCommand())
 		if err != nil {
@@ -1520,4 +1529,42 @@ func windowsJoinPath(parts ...string) string {
 		}
 	}
 	return strings.Join(cleaned, "/")
+}
+
+func (i RemoteServiceInstaller) refreshSecureLinuxAuth(ctx context.Context, client sshClient, opts ServiceAuthOptions, stageDir, token string) error {
+
+	install := InstallOptions{Connection: opts.Connection, ServiceAuthToken: token, ServiceTLS: opts.ServiceTLS, SecureCredentials: true}
+	if err := i.installSecureLinuxCredentials(ctx, client, install, stageDir); err != nil {
+		return err
+	}
+	if _, err := i.runCommand()(ctx, client, "sudo -n systemctl restart "+shellQuote(secureLinuxUnit(stageDir))); err != nil {
+		return err
+	}
+	return i.verifySecureLinuxServices(ctx, client, stageDir, token)
+}
+
+func (i RemoteServiceInstaller) buildLinuxPlan(opts InstallOptions, version, fileName string) (string, string, string, string, string, string, string, string, error) {
+
+	stageDir := path.Join(linuxServiceInstallRoot, version)
+	remoteArchive := path.Join(stageDir, fileName)
+	createCmd := fmt.Sprintf(
+		"sudo install -d -m 0755 -o \"$(id -u)\" -g \"$(id -g)\" %s %s",
+		shellQuote(linuxServiceInstallRoot),
+		shellQuote(stageDir),
+	)
+	if i.local || opts.SecureCredentials {
+		createCmd = strings.Replace(createCmd, "sudo install", "sudo -n install", 1)
+	}
+	extractCmd := fmt.Sprintf("tar -xzf %s -C %s", shellQuote(remoteArchive), shellQuote(stageDir))
+	authCmd := linuxServiceAuthTokenCommand(stageDir, opts.ServiceAuthToken)
+	hostSetupCmd := linuxHostSetupCommand(stageDir, opts.Connection.Password)
+	if i.local || opts.SecureCredentials {
+		hostSetupCmd = localLinuxHostSetupCommand(stageDir)
+	}
+	launchCmd := linuxServiceLaunchCommand(stageDir)
+	if opts.SecureCredentials {
+		launchCmd = secureLinuxLaunchCommand(stageDir)
+	}
+	verifyCmd := linuxServiceVerifyCommand(stageDir, opts.ServiceAuthToken)
+	return stageDir, remoteArchive, createCmd, extractCmd, authCmd, hostSetupCmd, launchCmd, verifyCmd, nil
 }

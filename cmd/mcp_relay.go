@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
 	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
@@ -85,6 +86,7 @@ func runMCPRelayProcess(cmd *cobra.Command, agentCommand string, args []string) 
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	process := exec.CommandContext(ctx, agentCommand, args...)
+	process.Env = credentials.HostEnvironment()
 	process.Stdout, process.Stderr = cmd.OutOrStdout(), cmd.ErrOrStderr()
 	// Let Python close upstream sessions and its managed SSH child before the
 	// fallback kill. Signal cancellation also lets Go's temporary-file defers run.

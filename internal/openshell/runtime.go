@@ -544,6 +544,28 @@ func (r *Runtime) Run(ctx context.Context, args ...string) (Result, error) {
 	return runner(ctx, binaryPath, args...)
 }
 
+// RunWithInput carries secret-bearing payloads on stdin, with diagnostics withheld.
+func (r *Runtime) RunWithInput(ctx context.Context, input io.Reader, args ...string) (Result, error) {
+	binary, err := r.EnsureBinary(ctx)
+	if err != nil {
+		return Result{}, err
+	}
+	command := exec.CommandContext(ctx, binary, args...)
+	command.Stdin = input
+	var stdout bytes.Buffer
+	command.Stdout = &stdout
+	command.Stderr = io.Discard
+	err = command.Run()
+	result := Result{Stdout: stdout.String()}
+	if command.ProcessState != nil {
+		result.ExitCode = command.ProcessState.ExitCode()
+	}
+	if err != nil {
+		return Result{}, errors.New("OpenShell stdin operation failed (diagnostics withheld)")
+	}
+	return result, nil
+}
+
 // RunWithEnv executes the pinned CLI with narrowly scoped environment
 // overrides, used when importing an existing local mTLS bundle.
 func (r *Runtime) RunWithEnv(ctx context.Context, env map[string]string, args ...string) (Result, error) {

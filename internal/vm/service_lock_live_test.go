@@ -36,7 +36,7 @@ func TestLiveServiceLifecycle(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	opts := ServiceLifecycleOptions{Connection: SSHConnectionInfo{Host: v.Address, Port: v.Port, Username: v.Username, Password: v.Password}, Platform: v.ServicePlatform}
+	opts := ServiceLifecycleOptions{ServiceAuthToken: v.ServiceAuthToken, SecureCredentials: store.Secrets != nil, Connection: SSHConnectionInfo{Host: v.Address, Port: v.Port, Username: v.Username, Password: v.Password}, Platform: v.ServicePlatform}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 	i := NewRemoteServiceInstaller()

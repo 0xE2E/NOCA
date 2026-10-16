@@ -4,8 +4,12 @@
 package router
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"strings"
+
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 )
 
 var defaultBaseURLs = map[string]string{
@@ -34,6 +38,19 @@ func ResolveBaseURL(p Provider) (string, error) {
 }
 
 func ResolveAPIKey(p Provider) (string, error) {
+	if p.APIKeyRef != "" {
+		if p.APIKeyEnv != "" {
+			return "", credentials.ErrConflict
+		}
+		if p.credentialLoaded {
+			return p.resolvedAPIKey, p.credentialError
+		}
+		value, err := credentials.Default().Read(context.Background(), p.APIKeyRef)
+		if err == nil && strings.ContainsAny(string(value), "\r\n\x00") {
+			return "", credentials.ErrCorrupt
+		}
+		return string(value), err
+	}
 	if p.APIKeyEnv == "" {
 		return "", nil // no key needed (e.g. local providers)
 	}
@@ -51,4 +68,25 @@ type ErrCredentialsMissing struct {
 
 func (e *ErrCredentialsMissing) Error() string {
 	return fmt.Sprintf("environment variable %q is not set", e.EnvVar)
+}
+
+// prepareCredentials resolves saved references once per runtime snapshot.
+func prepareCredentials(cfg Config) (Config, error) {
+	providers := make(map[string]Provider, len(cfg.Providers))
+	var first error
+	for name, p := range cfg.Providers {
+		if p.APIKeyRef != "" {
+			p.credentialLoaded = false
+			p.resolvedAPIKey = ""
+			p.credentialError = nil
+			p.resolvedAPIKey, p.credentialError = ResolveAPIKey(p)
+			p.credentialLoaded = true
+			if p.credentialError != nil && first == nil {
+				first = p.credentialError
+			}
+		}
+		providers[name] = p
+	}
+	cfg.Providers = providers
+	return cfg, first
 }

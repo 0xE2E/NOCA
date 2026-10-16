@@ -13,7 +13,7 @@ import (
 )
 
 func TestManagerServicesStatusUsesStoredConnectionAndPreservesCredentials(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	record := Record{
 		ID: "vm-alpha", DisplayName: "windows-ax", Address: "10.0.0.30", Port: 2222,
 		Username: "user", Password: "ssh-secret", ServiceAuthToken: "service-token",
@@ -45,7 +45,7 @@ func TestManagerServicesStatusUsesStoredConnectionAndPreservesCredentials(t *tes
 }
 
 func TestManagerServicesRestartUsesAtomicControllerAndPreservesToken(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.Upsert(Record{
 		ID: "windows-ax", DisplayName: "windows-ax", Address: "10.0.0.30", Port: 22,
 		Username: "user", Password: "ssh-secret", ServiceAuthToken: "service-token", ServicePlatform: "windows",
@@ -72,7 +72,7 @@ func TestManagerServicesRestartUsesAtomicControllerAndPreservesToken(t *testing.
 }
 
 func TestManagerServicesRestartDoesNotStartAfterStopFailure(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.Upsert(Record{ID: "vm-alpha", Address: "10.0.0.30", Username: "user", Password: "secret", ServicePlatform: "windows"}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
@@ -98,7 +98,7 @@ func TestManagerServicesRestartDoesNotStartAfterStopFailure(t *testing.T) {
 }
 
 func TestManagerServicesRequiresRecordedPlatform(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.Upsert(Record{ID: "vm-alpha", Address: "10.0.0.30", Username: "user", Password: "secret"}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
@@ -110,7 +110,7 @@ func TestManagerServicesRequiresRecordedPlatform(t *testing.T) {
 }
 
 func TestManagerServicesNormalizesControllerFailureWithoutStatus(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.Upsert(Record{ID: "vm-alpha", DisplayName: "alpha", Address: "10.0.0.30", Username: "user", Password: "secret", ServicePlatform: "linux-arm64"}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}

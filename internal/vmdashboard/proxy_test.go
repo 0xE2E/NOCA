@@ -267,7 +267,7 @@ func assertProxyTunnelClosed(t *testing.T, ws *websocket.Conn, peerConn net.Conn
 func proxyTestStore(t *testing.T, record vm.Record) *vm.Store {
 	t.Helper()
 
-	store := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.Upsert(record); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}

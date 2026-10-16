@@ -1162,7 +1162,7 @@ func TestVMCredentialsPrintsStoredCredentials(t *testing.T) {
 	defer func() { newVMStore = oldVMStoreFactory }()
 
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{
 		ID:               "vm-alpha",
 		Kind:             vm.KindMultipass,
@@ -1180,7 +1180,7 @@ func TestVMCredentialsPrintsStoredCredentials(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmCredentialsCmd.OutOrStdout()
@@ -1212,7 +1212,7 @@ func TestVMCredentialsRendersMissingDesktopMetadataAsDash(t *testing.T) {
 	defer func() { newVMStore = oldVMStoreFactory }()
 
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{
 		ID:          "vm-alpha",
 		Kind:        vm.KindBYOVM,
@@ -1224,7 +1224,7 @@ func TestVMCredentialsRendersMissingDesktopMetadataAsDash(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmCredentialsCmd.OutOrStdout()
@@ -1271,7 +1271,7 @@ func TestVMCredentialsReturnsNotFound(t *testing.T) {
 	defer func() { newVMStore = oldVMStoreFactory }()
 
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	err := vmCredentialsCmd.RunE(vmCredentialsCmd, []string{"missing"})
 	if err == nil {
@@ -1300,11 +1300,11 @@ func TestVMRemoveDelegatesToManager(t *testing.T) {
 		}
 	}
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.20", Port: 22}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmRemoveCmd.OutOrStdout()
@@ -1340,11 +1340,11 @@ func TestVMDestroyDelegatesToManager(t *testing.T) {
 		}
 	}
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.20", Port: 22}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmDestroyCmd.OutOrStdout()
