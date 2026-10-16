@@ -4,7 +4,6 @@
 package vm
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -16,7 +15,6 @@ import (
 )
 
 const (
-	macOSKeychainExecutable = "/usr/bin/security"
 	macOSKeychainService    = "com.nvidia.NemoCUA.vm-credentials.v1"
 	macOSKeychainDataPrefix = "nemocua-vm-credentials-v1:"
 	macOSKeychainMaxCommand = 4096
@@ -41,24 +39,8 @@ type macOSKeychainCredentialStore struct {
 	keychain   keychainClient
 }
 
-func newMacOSKeychainClient() *macOSKeychainClient {
-	return &macOSKeychainClient{run: runSecurityCommand}
-}
-
 func newMacOSKeychainCredentialStore(legacyPath string, keychain keychainClient) *macOSKeychainCredentialStore {
 	return &macOSKeychainCredentialStore{legacyPath: legacyPath, keychain: keychain}
-}
-
-func runSecurityCommand(args []string, input string) ([]byte, error) {
-	command := exec.Command(macOSKeychainExecutable, args...)
-	command.Stdin = strings.NewReader(input)
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
-	output, err := command.Output()
-	if err != nil {
-		return stderr.Bytes(), err
-	}
-	return output, nil
 }
 
 func (c *macOSKeychainClient) Get(vmID string) (vmCredentials, error) {
