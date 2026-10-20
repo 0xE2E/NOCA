@@ -4,6 +4,7 @@
 package ciconfig_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -36,6 +37,7 @@ type actionsJob struct {
 
 type actionsStep struct {
 	Name string `yaml:"name"`
+	If   string `yaml:"if"`
 	Uses string `yaml:"uses"`
 	Run  string `yaml:"run"`
 }
@@ -79,14 +81,41 @@ func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 	}
 }
 
+func TestGitHubCIRunsNativeMacOSChecksForTrustedEvents(t *testing.T) {
+	workflow := readActionsWorkflow(t, "ci.yml")
+	job := workflow.Jobs["macos"]
+	if !reflect.DeepEqual(job.RunsOn, []any{"self-hosted", "macOS", "ARM64"}) {
+		t.Fatalf("macOS runner labels = %#v", job.RunsOn)
+	}
+	const trustedEvents = "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"
+	if job.If != trustedEvents {
+		t.Fatal("self-hosted macOS checks must exclude fork pull requests")
+	}
+	assertWorkflowFragments(t, actionsJobScript(t, workflow, "macos"), []string{
+		"go test ./...", "go vet ./...", "go build -trimpath",
+		`"${RUNNER_TEMP}/nemocua-macos" version`, `"${RUNNER_TEMP}/nemocua-macos" --help`,
+	})
+}
+
 func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 	workflow := readActionsWorkflow(t, "release.yml")
 	build := workflow.Jobs["build"]
 	targets := make(map[string]bool)
 	for _, target := range build.Strategy.Matrix.Include {
 		targets[target.GOOS+"/"+target.GOARCH] = true
-		if !strings.Contains(target.Runner, "self-hosted") {
-			t.Fatalf("runner for %+v is not self-hosted", target)
+		var labels []string
+		if err := json.Unmarshal([]byte(target.Runner), &labels); err != nil {
+			t.Fatalf("invalid runner labels for %+v: %v", target, err)
+		}
+		want := []string{"self-hosted", "macOS", "ARM64"}
+		if target.GOOS == "linux" {
+			want = []string{"self-hosted", "Linux", "ARM64"}
+			if target.GOARCH == "amd64" {
+				want = []string{"self-hosted", "Linux", "X64", "amd64"}
+			}
+		}
+		if !reflect.DeepEqual(labels, want) {
+			t.Fatalf("runner labels for %s/%s = %v, want %v", target.GOOS, target.GOARCH, labels, want)
 		}
 	}
 	expected := map[string]bool{"linux/amd64": true, "linux/arm64": true, "darwin/amd64": true, "darwin/arm64": true}
@@ -99,6 +128,23 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 		"LICENSE NOTICE THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
 		"THIRD_PARTY_NPM_DEPENDENCIES.csv", "cp -R third_party", "tar -C package -czf",
 	})
+}
+
+func TestGitHubReleaseChecksOnlyNativeMacOSBinary(t *testing.T) {
+	workflow := readActionsWorkflow(t, "release.yml")
+	for _, step := range workflow.Jobs["build"].Steps {
+		if !strings.Contains(step.Run, "./package/nemocua version") {
+			continue
+		}
+		if step.If != "matrix.goos == 'darwin' && matrix.goarch == 'arm64'" {
+			t.Fatal("macOS startup check must run only on the native ARM64 target")
+		}
+		if !strings.Contains(step.Run, "./package/nemocua --help") {
+			t.Fatal("macOS startup check must include --help")
+		}
+		return
+	}
+	t.Fatal("release workflow must check the native macOS binary")
 }
 
 func TestGitHubReleasePublishesAssetsAfterAllBuilds(t *testing.T) {
