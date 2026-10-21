@@ -16,7 +16,7 @@ This checklist applies to the current GitHub migration branch. Completed items d
 - [ ] Confirm outbound licensing and complete NVIDIA legal review.
 - [ ] Add or review SPDX identifiers and sidecars for NVIDIA-authored files.
 - [x] Refresh Go and npm dependency inventories from the current source and lock files; include missing separately installed components.
-- [x] Collect upstream notices for the configured Go 1.26.7 release toolchain, declared Go modules, and vendored browser code.
+- [x] Collect upstream notices for the configured Go 1.26.10 release toolchain, declared Go modules, and vendored browser code.
 - [ ] Resolve and review distribution-specific license entries, OS image packages, and transitive Python dependencies for each shipped image.
 - [x] Include legal files, dependency inventories, and the collected license tree in GitHub release packaging; validate the generated archives before publication.
 - [ ] Review binary assets, video, Git LFS use, development images, and container features for redistribution.

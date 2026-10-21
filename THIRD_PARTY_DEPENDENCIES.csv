@@ -1,5 +1,5 @@
 Name,Version,License
-Go runtime and standard library,1.26.9,BSD-3-Clause AND additional permissive notices
+Go runtime and standard library,1.26.10,BSD-3-Clause AND additional permissive notices
 charm.land/bubbles/v2,2.1.0,MIT
 charm.land/bubbletea/v2,2.0.6,MIT
 charm.land/lipgloss/v2,2.0.3,MIT
