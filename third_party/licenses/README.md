@@ -4,7 +4,7 @@ This directory contains license, notice, attribution, and patent files for third
 
 | Path | Content |
 | --- | --- |
-| [`go-stdlib/go1.26.9/`](go-stdlib/go1.26.9/) | Go 1.26.9 runtime and standard-library license, patent grant, and applicable third-party notices for the Linux and macOS release targets. |
+| [`go-stdlib/go1.26.10/`](go-stdlib/go1.26.10/) | Go 1.26.10 runtime and standard-library license, patent grant, and applicable third-party notices for the Linux and macOS release targets. |
 | [`go/`](go/) | Verbatim license, notice, and patent files for modules declared in the current `go.mod`. Paths include the module name and pinned version. The Windows-only `go-localereader` module declares MIT in its retained README rather than a separate license file. |
 | [`vendor/noVNC/`](vendor/noVNC/) | noVNC attribution plus MPL-2.0 and applicable BSD and pako MIT license texts. |
 | [`vendor/regenerator-runtime/`](vendor/regenerator-runtime/) | MIT license for regenerator-runtime code present in generated noVNC bundles. |
