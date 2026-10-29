@@ -169,3 +169,16 @@ xfwm4,Unpinned (distribution-managed),Distribution-specific; see THIRD_PARTY_NOT
 xorg-xauth,Unpinned (distribution-managed),Distribution-specific; see THIRD_PARTY_NOTICES.md
 xterm,Unpinned (distribution-managed),Distribution-specific; see THIRD_PARTY_NOTICES.md
 BusyBox (Docker host DNS probe),1.38.0-glibc,GPL-2.0-only
+Bzip2 (services v0.1.0 libbz2),1.0.8,bzip2-1.0.6
+D-Bus (services v0.1.0 libdbus-1),1.12.20,AFL-2.1 OR GPL-2.0-or-later
+GCC runtime (services v0.1.0 libstdc++),11.5.0,GPL-3.0-or-later WITH GCC-exception-3.1
+google-api-core (services v0.1.0 browser service),2.43.2,Apache-2.0
+libgcrypt (services v0.1.0 library),1.10.0,LGPL-2.1-or-later; additional upstream LICENSES notices
+libgpg-error (services v0.1.0 library),1.42,LGPL-2.1-or-later
+lz4 (services v0.1.0 library),1.9.3,BSD-2-Clause
+ncurses (services v0.1.0 libtinfo),6.2.20210508,X11-distribute-modifications-variant
+util-linux (services v0.1.0 libblkid),2.41.6,LGPL-2.1-or-later
+util-linux (services v0.1.0 libmount),2.37.4,LGPL-2.1-or-later
+XZ Utils (services v0.1.0 liblzma),5.8.4,0BSD
+Services embedded components (separate release inventory),0.1.0,Per-component terms; see third_party/licenses/services/RELEASE_DEPENDENCIES.csv
+Agent image components (separate image inventory),v0.0.3,Per-component terms; see third_party/licenses/agent_image/DEPENDENCIES.csv

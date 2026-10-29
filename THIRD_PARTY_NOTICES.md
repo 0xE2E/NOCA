@@ -2,7 +2,7 @@
 
 NeMoCUA includes and uses third-party open-source software. Each component retains its own license terms; the NeMoCUA Apache License does not replace them.
 
-The inventories cover the current source manifests. Components installed from unpinned OS packages or container images require a separate inventory of the resolved release environment; this collection does not replace that review.
+The Go and npm inventories cover the current source manifests. Separate service and agent image collections describe the inspected release artifacts. Components installed from unpinned OS packages or container images require an inventory of the resolved release environment for each shipped build.
 
 ## Go runtime and modules
 
@@ -33,6 +33,24 @@ NeMo Guardrails is pinned to `nemoguardrails[server]==0.24.1` in `examples/guard
 For unpinned Linux packages, `Distribution-specific` means the exact license set must be read from the selected distribution's package metadata and installed copyright/license files, such as `/usr/share/doc/<package>/copyright` on Debian/Ubuntu. Meta-packages and desktop groups select multiple components with different licenses. Distribution aliases are listed separately where the provisioning script uses different package names. Do not substitute a single guessed license for a desktop group.
 
 The OS base images, unpinned `httpx`/`websockets` installations, and Guardrails transitive Python dependencies need a resolved package inventory and notices for each shipped image. Agent images and signed service archives are separate NVIDIA products; their embedded dependencies and notices belong to their own release inventories. User-selected MCP servers and model providers also require their own dependency and terms review.
+
+## Agent image v0.0.3
+
+[third_party/licenses/agent_image/README.md](third_party/licenses/agent_image/README.md) records licenses and attributions for both Linux AMD64 and ARM64 images under `ghcr.io/nvidia/nemocua:v0.0.3`, pinned to image index `sha256:3a2f722881d25b443e6e1db3bb88225001f6df330b18c068e11e7c57d41f6dea`. Each platform has 100 Debian packages and 65 third-party Python distributions. The collection also retains pip vendoring notices, incorporated-code notices, publisher SBOMs, Rust source references, and the JPEG/FreeType acknowledgments.
+
+The [package inventory](third_party/licenses/agent_image/DEPENDENCIES.csv) links each package to its notices. Copyright files, author lists, license and permission texts, and disclaimers are copied without changes. Three missing distribution license files are supplied from their exact upstream release tags. Publisher SBOM and source-lock records remain separate from installed-package evidence because they can include optional or build dependencies. Source delivery, applicable relinking conditions, and release approvals remain review tasks. The first-party agent application's outbound terms are not inferred from the CLI license.
+
+## Services v0.1.0 binaries
+
+[The full service package review](third_party/licenses/services/FULL_RELEASE_REVIEW.md) inventories the packages identified in all nine executables from the Linux ARM64, Linux x86-64, and Windows archives. [RELEASE_DEPENDENCIES.csv](third_party/licenses/services/RELEASE_DEPENDENCIES.csv) records 257 component/version entries. The retained collection includes Python and vendored package notices, native libraries, Rust components, compiler and packager runtimes, Unicode data, and Microsoft runtime terms. Supplemental Rust source-lock dependencies are listed separately from artifact-derived components.
+
+Archive member hashes and module classification cover all inspected executable contents. Missing version metadata is recorded as `UNRESOLVED`, with a separate notice reference version. Open items include the SDK's absent license text, conflicting PyMsgBox license declarations, the Windows liblzma version/license, exact build and distribution-source records, and applicable source/relinking and redistribution conditions. This collection does not establish a fully verified build SBOM or release approval.
+
+[third_party/licenses/services/README.md](third_party/licenses/services/README.md) records a targeted review of ten reported findings in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives. It includes retained upstream notices, source provenance, archive and embedded-file hashes, proposed component/license corrections, and open review items. Service-scoped rows in the main dependency inventory describe these separate executables; they are not libraries linked into the Go CLI.
+
+The inspected Google package is `google-api-core` 2.43.2 under Apache-2.0; the reported 2.43.1 wheel is also Apache-2.0. The observed native components include GCC's `libstdc++` runtime with its Runtime Library Exception, BSD-2-Clause LZ4, LGPL util-linux libraries at two different versions, and 0BSD `liblzma`. See the service record for the full component table and the limits of these corrections.
+
+This collection does not establish OSRB approval or complete service compliance. The nine required OSRB bug IDs, exact distribution sources and patches, applicable source delivery and LGPL replacement/relinking rights, complete service SBOMs, and inclusion of notices in service archives remain open. Published service archives were not changed. Any changed service archive must pass the release checksum and signing process.
 
 ## Release packaging
 
