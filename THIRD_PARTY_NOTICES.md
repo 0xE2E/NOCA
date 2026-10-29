@@ -34,6 +34,14 @@ For unpinned Linux packages, `Distribution-specific` means the exact license set
 
 The OS base images, unpinned `httpx`/`websockets` installations, and Guardrails transitive Python dependencies need a resolved package inventory and notices for each shipped image. Agent images and signed service archives are separate NVIDIA products; their embedded dependencies and notices belong to their own release inventories. User-selected MCP servers and model providers also require their own dependency and terms review.
 
+## Services v0.1.0 license findings
+
+[third_party/licenses/services/README.md](third_party/licenses/services/README.md) records a targeted review of ten reported findings in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives. It includes retained upstream notices, source provenance, archive and embedded-file hashes, proposed component/license corrections, and open review items. Service-scoped rows in the main dependency inventory describe these separate executables; they are not libraries linked into the Go CLI.
+
+The inspected Google package is `google-api-core` 2.43.2 under Apache-2.0; the reported 2.43.1 wheel is also Apache-2.0. The observed native components include GCC's `libstdc++` runtime with its Runtime Library Exception, BSD-2-Clause LZ4, LGPL util-linux libraries at two different versions, and 0BSD `liblzma`. See the service record for the full component table and the limits of these corrections.
+
+This collection does not establish OSRB approval or complete service compliance. The nine required OSRB bug IDs, exact distribution sources and patches, applicable source delivery and LGPL replacement/relinking rights, complete service SBOMs, and inclusion of notices in service archives remain open. Published service archives were not changed. Any changed service archive must pass the release checksum and signing process.
+
 ## Release packaging
 
 The GitHub release workflow and GoReleaser template include `LICENSE`, `NOTICE`, this notice, both dependency inventories, their license sidecars, and the collected `third_party/licenses/` tree. Validate these files against the actual toolchain and built artifacts before publishing. NVIDIA's legal review and the separate image/service inventories remain required.

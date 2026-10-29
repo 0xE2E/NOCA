@@ -17,6 +17,10 @@ This checklist applies to the current GitHub migration branch. Completed items d
 - [ ] Add or review SPDX identifiers and sidecars for NVIDIA-authored files.
 - [x] Refresh Go and npm dependency inventories from the current source and lock files; include missing separately installed components.
 - [x] Collect upstream notices for the configured Go 1.26.10 release toolchain, declared Go modules, and vendored browser code.
+- [x] Collect upstream notices and artifact evidence for the ten reported services v0.1.0 license findings; document component and license corrections in `third_party/licenses/services/README.md`.
+- [ ] Record the nine required services OSRB bug IDs and decisions; confirm the Google SBOM correction against the scanner's exact artifact.
+- [ ] Obtain matching distribution sources, patches, and notices for service libraries; verify applicable source delivery, LGPL replacement/relinking rights, and GCC Runtime Library Exception conditions.
+- [ ] Complete service SBOMs, repeat license scans, and include notices and source information in service release archives; regenerate checksums and signed manifests for changed archives.
 - [ ] Resolve and review distribution-specific license entries, OS image packages, and transitive Python dependencies for each shipped image.
 - [x] Include legal files, dependency inventories, and the collected license tree in GitHub release packaging; validate the generated archives before publication.
 - [ ] Review binary assets, video, Git LFS use, development images, and container features for redistribution.
