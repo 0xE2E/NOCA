@@ -1,5 +1,11 @@
 # NeMoCUA services license review
 
+The expanded [Services v0.1.0 package collection](FULL_RELEASE_REVIEW.md) covers
+all packages identified by static inspection of the three release archives.
+Use [RELEASE_DEPENDENCIES.csv](RELEASE_DEPENDENCIES.csv) for the full inventory.
+The review below preserves the evidence and open items for the original ten
+reported findings.
+
 This collection covers the ten reported license findings for NeMoCUA Services
 v0.1.0. It contains upstream license texts, attribution files, and evidence from
 the service archives. It is a targeted review, not a complete service SBOM or an
