@@ -2,7 +2,7 @@
 
 NeMoCUA includes and uses third-party open-source software. Each component retains its own license terms; the NeMoCUA Apache License does not replace them.
 
-The inventories cover the current source manifests. Components installed from unpinned OS packages or container images require a separate inventory of the resolved release environment; this collection does not replace that review.
+The Go and npm inventories cover the current source manifests. Separate service and agent image collections describe the inspected release artifacts. Components installed from unpinned OS packages or container images require an inventory of the resolved release environment for each shipped build.
 
 ## Go runtime and modules
 
@@ -33,6 +33,12 @@ NeMo Guardrails is pinned to `nemoguardrails[server]==0.24.1` in `examples/guard
 For unpinned Linux packages, `Distribution-specific` means the exact license set must be read from the selected distribution's package metadata and installed copyright/license files, such as `/usr/share/doc/<package>/copyright` on Debian/Ubuntu. Meta-packages and desktop groups select multiple components with different licenses. Distribution aliases are listed separately where the provisioning script uses different package names. Do not substitute a single guessed license for a desktop group.
 
 The OS base images, unpinned `httpx`/`websockets` installations, and Guardrails transitive Python dependencies need a resolved package inventory and notices for each shipped image. Agent images and signed service archives are separate NVIDIA products; their embedded dependencies and notices belong to their own release inventories. User-selected MCP servers and model providers also require their own dependency and terms review.
+
+## Agent image v0.0.3
+
+[third_party/licenses/agent_image/README.md](third_party/licenses/agent_image/README.md) records licenses and attributions for both Linux AMD64 and ARM64 images under `ghcr.io/nvidia/nemocua:v0.0.3`, pinned to image index `sha256:3a2f722881d25b443e6e1db3bb88225001f6df330b18c068e11e7c57d41f6dea`. Each platform has 100 Debian packages and 65 third-party Python distributions. The collection also retains pip vendoring notices, incorporated-code notices, publisher SBOMs, Rust source references, and the JPEG/FreeType acknowledgments.
+
+The [package inventory](third_party/licenses/agent_image/DEPENDENCIES.csv) links each package to its notices. Copyright files, author lists, license and permission texts, and disclaimers are copied without changes. Three missing distribution license files are supplied from their exact upstream release tags. Publisher SBOM and source-lock records remain separate from installed-package evidence because they can include optional or build dependencies. Source delivery, applicable relinking conditions, and release approvals remain review tasks. The first-party agent application's outbound terms are not inferred from the CLI license.
 
 ## Services v0.1.0 binaries
 
