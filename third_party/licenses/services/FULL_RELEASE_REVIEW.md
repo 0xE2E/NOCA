@@ -10,12 +10,18 @@ The original 59-file collection is also retained.
 
 | Record | Purpose |
 | --- | --- |
+| [SUMMARY.csv](SUMMARY.csv) | Combined summary of all 521 component and source-reference records: package, version, licenses, license file locations, and evidence scope. |
 | [RELEASE_DEPENDENCIES.csv](RELEASE_DEPENDENCIES.csv) | Package names, binary versions, notice reference versions, license declarations, notice paths, and open review notes. |
 | [RELEASE_PACKAGES.json](RELEASE_PACKAGES.json) | Component occurrences, version evidence, source comparisons, retained license files, and supplemental source references. |
 | [RELEASE_CONTENTS.json](RELEASE_CONTENTS.json) | Archive and executable hashes, every CArchive member and its hash, embedded metadata, and PYZ module names. Windows paths are also normalized to forward slashes. |
 | [RELEASE_COVERAGE.json](RELEASE_COVERAGE.json) | Classification counts for each executable and the result of the coverage check. |
 | [RELEASE_LICENSE_SOURCES.json](RELEASE_LICENSE_SOURCES.json) | Public source URLs, source hashes, source members, retained-file hashes, and declared text transformations. |
 | [RUST_REFERENCE_DEPENDENCIES.csv](RUST_REFERENCE_DEPENDENCIES.csv) | Supplemental dependencies from the matching Rust standard-library and extension source locks. These include optional, test, and build dependencies; they are not claims that every listed crate ships. |
+
+Summary file locations are relative to the repository root. Multiple paths use
+semicolon separators. If only a license declaration or metadata is retained,
+the `Scope` column identifies that limit. Unresolved versions stay unresolved;
+their notice reference versions appear in `Scope`.
 
 The retained upstream material is under `python/`, `native/`, `rust/`, and
 `embedded/`. The original versioned notice directories remain at this directory's

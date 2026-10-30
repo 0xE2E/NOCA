@@ -23,6 +23,7 @@ filesystem export. No container process or package build/install code was run.
 
 | Record | Content |
 | --- | --- |
+| [SUMMARY.csv](SUMMARY.csv) | Combined summary of 189 package records and 283 Rust records: package, version, licenses, license file locations, and evidence scope. |
 | [DEPENDENCIES.csv](DEPENDENCIES.csv) | 189 package/version and supplemental notice records, with platforms and notice paths. |
 | [PACKAGES.json](PACKAGES.json) | Installed versions, metadata evidence, per-file Debian declarations, vendored-package identities, notice paths, and first-party scope. |
 | [BUNDLED_COMPONENTS.json](BUNDLED_COMPONENTS.json) | Original publisher SBOM declarations, linked parent notices, Rust component evidence, and separate source references. |
@@ -30,6 +31,11 @@ filesystem export. No container process or package build/install code was run.
 | [COVERAGE.json](COVERAGE.json) | Package counts, native-object ownership and hashes, and the ensurepip wheel identities. |
 | [LICENSE_SOURCES.json](LICENSE_SOURCES.json) | Provenance and hashes for 1,168 retained license, attribution, manifest, and evidence files. |
 | [ATTRIBUTIONS.md](ATTRIBUTIONS.md) | Attribution guidance and the JPEG/FreeType acknowledgments. |
+
+Summary file locations are relative to the repository root. Multiple paths use
+semicolon separators. The `Scope` column marks source references and any
+declaration-only evidence. Debian license labels retain their per-file scope.
+Publisher-only optional component declarations remain in `BUNDLED_COMPONENTS.json`.
 
 Each platform contains 100 installed Debian packages and 66 installed Python
 distributions. One Python distribution is the NVIDIA application; the other 65
