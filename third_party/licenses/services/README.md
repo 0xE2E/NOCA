@@ -3,6 +3,9 @@
 The expanded [Services v0.1.0 package collection](FULL_RELEASE_REVIEW.md) covers
 all packages identified by static inspection of the three release archives.
 Use [RELEASE_DEPENDENCIES.csv](RELEASE_DEPENDENCIES.csv) for the full inventory.
+Use [SUMMARY.csv](SUMMARY.csv) for a combined package, version, license, and
+license-file-location summary. Its `Scope` column distinguishes component
+records from source references and identifies unresolved versions or notices.
 The review below preserves the evidence and open items for the original ten
 reported findings.
 
