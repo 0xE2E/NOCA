@@ -25,14 +25,7 @@ func TestFirstLinkedTaskCreatesPrivateLaunchLock(t *testing.T) {
 	broker.VerifyRuntime = func(context.Context) error { return nil }
 	bound := false
 	broker.Control = func(_ context.Context, _ string, request map[string]any) (map[string]any, error) {
-		contender := flock.New(registry + ".launch.lock")
-		locked, err := contender.TryLock()
-		if locked {
-			_ = contender.Unlock()
-		}
-		if err != nil || locked {
-			t.Fatalf("launch must remain locked through binding: locked=%v err=%v", locked, err)
-		}
+		assertLaunchLockHeld(t, registry+".launch.lock")
 		bound = bound || request["op"] == "bind"
 		return map[string]any{"scope": "scope", "broker_key": "public"}, nil
 	}
@@ -56,6 +49,18 @@ func TestFirstLinkedTaskCreatesPrivateLaunchLock(t *testing.T) {
 	}
 	if _, err := os.Stat(registry); !os.IsNotExist(err) {
 		t.Fatalf("launch unexpectedly created a registry: %v", err)
+	}
+}
+
+func assertLaunchLockHeld(t *testing.T, path string) {
+	t.Helper()
+	contender := flock.New(path)
+	locked, err := contender.TryLock()
+	if locked {
+		_ = contender.Unlock()
+	}
+	if err != nil || locked {
+		t.Fatalf("launch must remain locked through binding: locked=%v err=%v", locked, err)
 	}
 }
 

@@ -45,7 +45,7 @@ func TestCodexLinkAndUnlinkUseSharedServicesConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: "base_host = \"10.0.0.20\"\nbase_host = \"services-vm\""}}
-	linker := NewLinker(store, vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml")), runtime)
+	linker := NewLinker(store, vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml")), runtime)
 	record := vm.Record{ID: "vm", Address: "10.0.0.20", ServiceTransport: vm.ServiceTransportHTTPS, ServiceAuthToken: "token"}
 	if err := linker.setSandboxVMToolServers(t.Context(), runtime, "codex", record); err != nil {
 		t.Fatal(err)
