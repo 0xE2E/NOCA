@@ -122,3 +122,50 @@ func TestFailedGuardrailStartReleasesOnlyUnusedRuntimeKey(t *testing.T) {
 		})
 	}
 }
+
+func TestGuardrailRequiresMigrationBeforeReplacingLegacyKey(t *testing.T) {
+	t.Cleanup(SetCredentialStorageForTesting(true))
+	backend := &guardrailBackend{}
+	store := &credentials.Store{Root: t.TempDir(), Backend: backend}
+	manager := Manager{Root: filepath.Join(store.Root, "guardrails"), Secrets: store}
+	if err := credentials.WritePrivate(manager.keyPath(), []byte("legacy-key")); err != nil {
+		t.Fatal(err)
+	}
+	ref, err := manager.SaveKey(context.Background(), strings.NewReader("replacement-key"))
+	if !errors.Is(err, ErrCredentialMigrationRequired) || ref != "" {
+		t.Fatal("legacy transition was not blocked", err)
+	}
+	if len(backend.value) != 0 {
+		t.Fatal("created replacement before migration")
+	}
+	if value, err := os.ReadFile(manager.keyPath()); err != nil || string(value) != "legacy-key" {
+		t.Fatal("legacy key lost before configuration commit", err)
+	}
+	if _, err := os.Stat(filepath.Join(manager.Root, "api-key-ref")); !os.IsNotExist(err) {
+		t.Fatal("replacement reference persisted", err)
+	}
+	assertGuardrailMigrationAllowsReplacement(t, manager, store)
+}
+
+func assertGuardrailMigrationAllowsReplacement(t *testing.T, manager Manager, store *credentials.Store) {
+	t.Helper()
+	cfg := DefaultConfig()
+	cfg.CredentialSource = "file"
+	if err := Save(manager.configPath(), cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := credentials.MigrateOwned(context.Background(), store, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(manager.keyPath()); !os.IsNotExist(err) {
+		t.Fatal("migration retained plaintext key", err)
+	}
+	migrated, err := Load(manager.configPath())
+	if err != nil || migrated.CredentialSource != "store" {
+		t.Fatal("migration did not commit store configuration", err)
+	}
+	ref, err := manager.SaveKey(context.Background(), strings.NewReader("replacement-key"))
+	if err != nil || !credentials.ValidReference(ref) {
+		t.Fatal("replacement after migration failed", err)
+	}
+}

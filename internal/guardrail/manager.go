@@ -30,6 +30,8 @@ var dockerExecutablePath = systemcmd.DockerPath
 var hostUserIDs = func() (int, int) { return os.Getuid(), os.Getgid() }
 var credentialStorageEnabled = credentials.Enabled
 
+var ErrCredentialMigrationRequired = errors.New("guardrail credential migration required: run nemocua credentials migrate")
+
 // SetCredentialStorageForTesting selects the explicit legacy adapter for tests
 // that exercise existing file and fake-Docker behavior on every host platform.
 func SetCredentialStorageForTesting(enabled bool) func() {
@@ -173,6 +175,9 @@ func (m Manager) SaveKey(ctx context.Context, reader io.Reader) (string, error) 
 		return "", errors.New("API key must be a nonempty single line of at most 8192 bytes")
 	}
 	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+		if err := m.requireLegacyKeyMigration(); err != nil {
+			return "", err
+		}
 		ref, err := m.credentialStore().Create(ctx, "guardrail", "api-key", []byte(key))
 		if err != nil {
 			return "", err
@@ -180,6 +185,19 @@ func (m Manager) SaveKey(ctx context.Context, reader io.Reader) (string, error) 
 		return ref, credentials.WritePrivate(filepath.Join(m.Root, "api-key-ref"), []byte(ref))
 	}
 	return "", writePrivateFile(m.keyPath(), []byte(key))
+}
+
+// Migration commits the store-backed configuration before removing the old key.
+// SaveKey cannot safely remove it because its caller has not saved that config.
+func (m Manager) requireLegacyKeyMigration() error {
+	_, err := os.Lstat(m.keyPath())
+	if err == nil {
+		return ErrCredentialMigrationRequired
+	}
+	if !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 func (m Manager) apiKey(ctx context.Context, cfg Config) (string, error) {
@@ -194,7 +212,7 @@ func (m Manager) apiKey(ctx context.Context, cfg Config) (string, error) {
 		return "", fmt.Errorf("API key unavailable: set %s or use guardrail configure --api-key-stdin", cfg.APIKeyEnv)
 	}
 	if credentialStorageEnabled(filepath.Dir(m.Root)) {
-		return "", errors.New("guardrail credential migration required: run nemocua credentials migrate")
+		return "", ErrCredentialMigrationRequired
 	}
 	data, err := os.ReadFile(m.keyPath())
 	if err != nil {

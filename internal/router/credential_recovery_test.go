@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"sync"
 	"testing"
+	"time"
 )
 
 type credentialRecoveryBackend struct {
@@ -87,12 +88,17 @@ func TestCredentialRecoveryKeepsOldSnapshotUntilReloadReady(t *testing.T) {
 	if proxy.config.Providers["test"].BaseURL != "http://old.invalid" {
 		t.Fatal("failed reload replaced working configuration")
 	}
+	health := getHealth(proxy)
+	if health.Code != http.StatusOK || decodeBody(t, health)["credential_reload_pending"] != true {
+		t.Fatal("failed reload made a working snapshot unhealthy")
+	}
 	backend.set("new-key", nil)
 	var group sync.WaitGroup
 	for range 12 {
 		group.Go(func() { getHealth(proxy) })
 	}
 	group.Wait()
+	waitForRecoveredCredential(t, proxy, "new-key")
 	if getHealth(proxy).Code != http.StatusOK {
 		t.Fatal("reload did not recover")
 	}
@@ -103,5 +109,62 @@ func TestCredentialRecoveryKeepsOldSnapshotUntilReloadReady(t *testing.T) {
 	proxy.ReloadConfig(recoveryConfig("http://new.invalid", "new"))
 	if proxy.config.Providers["test"].resolvedAPIKey != "rotated-key" {
 		t.Fatal("explicit rotation not applied")
+	}
+}
+
+func waitForRecoveredCredential(t *testing.T, proxy *Proxy, key string) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		getHealth(proxy)
+		proxy.mu.RLock()
+		ready := proxy.config.Providers["test"].resolvedAPIKey == key && proxy.pendingCredentialError == nil
+		proxy.mu.RUnlock()
+		if ready {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("credential retry did not complete")
+}
+
+func TestFailedReloadDoesNotBlockHealthyRequests(t *testing.T) {
+	backend := installRecoveryBackend(t)
+	backend.set("old-key", nil)
+	proxy := NewProxy(recoveryConfig("http://old.invalid", "old"))
+	backend.set("", credentials.ErrLocked)
+	proxy.ReloadConfig(recoveryConfig("http://new.invalid", "new"))
+	started, release := make(chan struct{}), make(chan struct{})
+	readProviderCredential = func(ctx context.Context, _ string) ([]byte, error) {
+		close(started)
+		select {
+		case <-release:
+			return []byte("new-key"), nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	t.Cleanup(func() {
+		close(release)
+		proxy.credentialMu.Lock()
+		defer proxy.credentialMu.Unlock()
+		if proxy.pendingCredentialError != nil {
+			t.Error("released backend did not complete the pending reload")
+		}
+	})
+	response := make(chan *httptest.ResponseRecorder, 1)
+	go func() { response <- getHealth(proxy) }()
+	select {
+	case health := <-response:
+		if health.Code != http.StatusOK {
+			t.Fatal("working router reported unhealthy")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("credential backend blocked active router health")
+	}
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("pending credentials were not retried")
 	}
 }
