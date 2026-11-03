@@ -38,8 +38,9 @@ ENV PYTHONUNBUFFERED=1
 ENV OPENSHELL=true
 ENV HOME=/sandbox
 ENV NEMOCUA_SKILLS_DIR=/app/skills
+ENV NEMOCUA_AGENT_STATE_DIR=/app/.nemocua_runs
 
-RUN mkdir -p /sandbox /app/config /app/logs /app/workspace \
+RUN mkdir -p /sandbox /app/config /app/workspace \
     && if ! getent group sandbox >/dev/null; then groupadd sandbox; fi \
     && if ! id -u sandbox >/dev/null 2>&1; then \
         useradd --gid sandbox --home-dir /sandbox --shell /bin/bash sandbox; \
@@ -68,7 +69,7 @@ RUN mkdir -p /app/.nemocua_runs /app/.codex /sandbox/.nemocua /sandbox/logs /san
     && chmod 644 /sandbox/.bashrc /sandbox/.profile \
     && chown root:sandbox /app/runtime.env \
     && chmod 640 /app/runtime.env \
-    && chown -R sandbox:sandbox /app/config /app/logs /app/workspace /app/.nemocua_runs /app/.codex \
+    && chown -R sandbox:sandbox /app/config /app/workspace /app/.nemocua_runs /app/.codex \
         /sandbox/.nemocua /sandbox/logs /sandbox/workspace
 
 USER sandbox

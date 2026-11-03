@@ -36,35 +36,45 @@ func nativeTestCommand(args []string) (string, []string) {
 }
 
 func TestNativeStartApproveToolsIsOptIn(t *testing.T) {
-	for _, approve := range []bool{false, true} {
-		t.Run(fmt.Sprint(approve), func(t *testing.T) {
-			client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, ApproveTools: approve,
-				Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
-					command, _ := nativeTestCommand(args)
-					if command != "status" {
-						t.Fatalf("unexpected command %v", args)
-					}
-					return openshell.Result{Stdout: `{"ok":false,"error":{"code":"task_not_found"}}`}, errors.New("missing")
-				})}
-			args, _, err := client.nativeStartArgs(t.Context(), "sbx", "t1", "write a file", "")
-			if err != nil {
-				t.Fatal(err)
+	for _, runtime := range []string{sandboxpkg.RuntimeNative, sandboxpkg.RuntimeCodex} {
+		for _, approve := range []bool{false, true} {
+			t.Run(fmt.Sprint(approve), func(t *testing.T) {
+				testStartApprovalArgs(t, runtime, approve)
+			})
+		}
+	}
+
+}
+
+func testStartApprovalArgs(t *testing.T, runtime string, approve bool) {
+	t.Helper()
+	client := &Client{AgentRuntime: runtime, ApproveTools: approve,
+		Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+			command, _ := nativeTestCommand(args)
+			if command != "status" {
+				t.Fatalf("unexpected command %v", args)
 			}
-			found := false
-			for _, arg := range args {
-				found = found || arg == "--approve-tools"
-			}
-			if found != approve {
-				t.Fatalf("approve=%v, args=%v", approve, args)
-			}
-		})
+			return openshell.Result{Stdout: `{"ok":false,"error":{"code":"task_not_found"}}`}, errors.New("missing")
+		})}
+	args, _, err := client.nativeStartArgs(t.Context(), "sbx", "t1", "write a file", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, arg := range args {
+		found = found || arg == "--approve-tools"
+	}
+	if found != (approve && runtime == sandboxpkg.RuntimeNative) {
+		t.Fatalf("approve=%v, args=%v", approve, args)
 	}
 }
 
 func TestApproveToolsRejectsResumeAndOtherRuntimesBeforeExecution(t *testing.T) {
 	for _, tc := range []struct{ runtime, query, message string }{
 		{sandboxpkg.RuntimeNative, "", "only to new tasks"},
-		{"codex", "write a file", "native agent runtime"},
+		{sandboxpkg.RuntimeCodex, "", "cannot be used with a Codex sandbox"},
+		{sandboxpkg.RuntimeCodex, "write a file", "cannot be used with a Codex sandbox"},
+		{"unsupported", "write a file", "native agent runtime"},
 	} {
 		client := &Client{AgentRuntime: tc.runtime, ApproveTools: true,
 			Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
@@ -77,9 +87,18 @@ func TestApproveToolsRejectsResumeAndOtherRuntimesBeforeExecution(t *testing.T) 
 	}
 }
 
-func TestNativeProtocolAndControlTranslation(t *testing.T) {
+func TestSharedStoreProtocolAndControlTranslation(t *testing.T) {
+	for _, agentRuntime := range []string{sandboxpkg.RuntimeNative, sandboxpkg.RuntimeCodex} {
+		t.Run(agentRuntime, func(t *testing.T) {
+			testSharedStoreProtocol(t, agentRuntime)
+		})
+	}
+}
+
+func testSharedStoreProtocol(t *testing.T, agentRuntime string) {
+	t.Helper()
 	var calls []string
-	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+	client := &Client{AgentRuntime: agentRuntime, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
 		command, rest := nativeTestCommand(args)
 		calls = append(calls, strings.Join(append([]string{command}, rest...), " "))
 		if command == "status" {
@@ -164,25 +183,23 @@ func TestNativeStartRejectsExistingTaskBeforeLaunching(t *testing.T) {
 }
 
 func TestNativeStartRequiresAcknowledgmentFromLaunchedProcess(t *testing.T) {
-	for _, legacy := range []bool{false, true} {
-		for _, dead := range []bool{false, true} {
-			t.Run(fmt.Sprintf("legacy=%t/dead=%t", legacy, dead), func(t *testing.T) {
-				testNativeStartAcknowledgment(t, dead, legacy)
-			})
-		}
+	for _, dead := range []bool{false, true} {
+		t.Run(fmt.Sprintf("dead=%t", dead), func(t *testing.T) {
+			testNativeStartAcknowledgment(t, dead)
+		})
 	}
 }
 
 type nativeStartupTestRunner struct {
 	t          *testing.T
 	dead       bool
-	legacy     bool
+	codex      bool
 	eventReads int
 }
 
 func (r *nativeStartupTestRunner) Run(_ context.Context, args ...string) (openshell.Result, error) {
 	if nativeHelpProbe(args) {
-		return openshell.Result{Stdout: nativeAgentHelp(!r.legacy)}, nil
+		return openshell.Result{Stdout: nativeAgentHelp(true)}, nil
 	}
 	command, rest := nativeTestCommand(args)
 	switch command {
@@ -192,7 +209,7 @@ func (r *nativeStartupTestRunner) Run(_ context.Context, args ...string) (opensh
 		return openshell.Result{Stdout: `{"ok":false,"error":{"code":"task_not_found"}}`}, errors.New("exit 4")
 	case "shell":
 		if strings.Contains(rest[0], "nohup") {
-			if strings.Contains(rest[0], "'--mcp-registry'") == r.legacy {
+			if strings.Contains(rest[0], "'--mcp-registry'") == r.codex {
 				r.t.Fatal("launcher arguments do not match deployed agent support")
 			}
 			if !strings.Contains(rest[0], "'run' '--task-id' 't1' '--query' 'query' '--mode' 'sequential'") {
@@ -216,9 +233,9 @@ func (r *nativeStartupTestRunner) Run(_ context.Context, args ...string) (opensh
 	return openshell.Result{}, nil
 }
 
-func testNativeStartAcknowledgment(t *testing.T, dead, legacy bool) {
+func testNativeStartAcknowledgment(t *testing.T, dead bool) {
 	t.Helper()
-	runner := &nativeStartupTestRunner{t: t, dead: dead, legacy: legacy}
+	runner := &nativeStartupTestRunner{t: t, dead: dead}
 	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, Runtime: runner}
 	err := client.Start(t.Context(), "sbx", "t1", "query", "")
 	if dead {
@@ -277,11 +294,28 @@ func TestNativeUnsupportedCommandsLeaveStateIntact(t *testing.T) {
 	if err := client.Destroy(t.Context(), "sbx", "t1", ""); err == nil {
 		t.Fatal("destroy succeeded")
 	}
-	if _, err := client.PlanList(t.Context(), "sbx", "t1", ""); err == nil {
-		t.Fatal("plan list succeeded")
-	}
 	if _, err := client.ToolCatalog(t.Context(), "sbx", false); err == nil {
 		t.Fatal("tool catalog succeeded")
+	}
+}
+
+func TestSharedStorePlanInspectionUnsupported(t *testing.T) {
+	for _, runtime := range []string{sandboxpkg.RuntimeNative, sandboxpkg.RuntimeCodex} {
+		t.Run(runtime, func(t *testing.T) {
+			client := &Client{AgentRuntime: runtime, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+				t.Fatalf("plan inspection must not execute: %v", args)
+				return openshell.Result{}, nil
+			})}
+			if _, err := client.PlanList(t.Context(), "sbx", "t1", ""); err == nil {
+				t.Fatal("plan list succeeded")
+			}
+			if _, err := client.PlanShowLatest(t.Context(), "sbx", "t1", ""); err == nil {
+				t.Fatal("latest plan succeeded")
+			}
+			if _, err := client.PlanShowVersion(t.Context(), "sbx", "t1", "1", ""); err == nil {
+				t.Fatal("plan version succeeded")
+			}
+		})
 	}
 }
 
@@ -440,7 +474,7 @@ func (f *profileSyncFixture) run(args []string) (openshell.Result, error) {
 		if f.failSync == "read" {
 			return openshell.Result{}, errors.New("read denied")
 		}
-		config := "[models.default]\nmodel='route'\nbase_url='https://inference.local/v1'\n"
+		config := "[models.default]\nmodel='route'\nbase_url='http://host.openshell.internal:8090/v1'\n"
 		if f.failSync == "api" {
 			f.client.ModelProfiles["route"] = "anthropic:claude-sonnet-5-5"
 			config += "api='responses'\n"
@@ -471,4 +505,33 @@ func (f *profileSyncFixture) run(args []string) (openshell.Result, error) {
 	}
 	f.t.Fatalf("unexpected command %v", args)
 	return openshell.Result{}, nil
+}
+
+func TestCodexLiteCommandsDoNotExecuteLegacyRuntime(t *testing.T) {
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeCodex, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+		t.Fatalf("Codex must not execute Lite commands: %v", args)
+		return openshell.Result{}, nil
+	})}
+	steps := map[string]func() (json.RawMessage, error){
+		"request": func() (json.RawMessage, error) {
+			return client.LiteRequest(t.Context(), "sbx", LiteRequest{Service: "terminal", Method: "GET", Path: "/status"})
+		},
+		"view": func() (json.RawMessage, error) { return client.LiteView(t.Context(), "sbx") },
+		"start": func() (json.RawMessage, error) {
+			return client.LiteSessionStart(t.Context(), "sbx", LiteSessionStartOptions{})
+		},
+		"terminate": func() (json.RawMessage, error) {
+			return client.LiteSessionTerminate(t.Context(), "sbx", LiteSessionTerminateOptions{Status: "succeeded"})
+		},
+		"status": func() (json.RawMessage, error) {
+			return client.LiteSessionStatus(t.Context(), "sbx", LiteSessionStatusOptions{})
+		},
+	}
+	for name, run := range steps {
+		t.Run(name, func(t *testing.T) {
+			if _, err := run(); err == nil {
+				t.Fatal("expected unsupported Lite command")
+			}
+		})
+	}
 }

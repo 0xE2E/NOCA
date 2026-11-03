@@ -33,7 +33,7 @@ act --list
 # Validate planning without running containers.
 act pull_request --dryrun
 
-# Run all pull-request jobs.
+# Run the Linux pull-request jobs (macOS requires a native runner).
 act pull_request
 
 # Run one job.
@@ -65,15 +65,22 @@ act pull_request --secret-file .act.secrets
 
 Local `act` success is a fast compatibility check, not a replacement for GitHub's required status checks.
 
+## Native macOS checks
+
+The `macos` CI job uses the self-hosted runner labeled `[self-hosted, macOS, ARM64]`. It runs the Go unit tests and vet checks, builds the native ARM64 CLI, and checks its `version` and `--help` commands. It runs on main pushes, manual dispatches, and pull requests from this repository. Fork pull requests skip this job so untrusted code cannot run on the self-hosted machine; their Linux checks still run.
+
+Docker-based `act` cannot run this native macOS job. Use `--job go` and `--job docs` for local Linux checks. macOS GUI/service integration tests that need packaged services or desktop permissions still require their documented opt-in setup.
+
 ## Release builds
 
 Release packaging is defined in `.github/workflows/release.yml` and runs only on GitHub when a release is published. CLI tags must match `vX.Y.Z` or `vX.Y.Z-dev-vN`; service release tags such as `services-v0.0.66-dev-v35` skip the CLI build jobs.
 
-Configure GitHub self-hosted Linux runners with the labels required by the build matrix:
+Configure GitHub self-hosted runners with the labels required by the build matrix:
 
-- amd64 targets use `[self-hosted, Linux, X64, amd64]`;
-- arm64 targets use `[self-hosted, Linux, ARM64]`.
+- Linux amd64 uses `[self-hosted, Linux, X64, amd64]`;
+- Linux arm64 uses `[self-hosted, Linux, ARM64]`;
+- both macOS targets use `[self-hosted, macOS, ARM64]`.
 
-Each native architecture runner builds both its Linux and macOS target with `CGO_ENABLED=0`. The workflow uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and a shared `checksums.txt` to the published GitHub Release. The self-hosted release workflow is intentionally outside `.actrc`; local `act` remains scoped to the non-publishing CI workflow.
+The Linux runners build their native architecture. The macOS ARM64 runner builds both Darwin architectures with `CGO_ENABLED=0` and checks the ARM64 CLI's `version` and `--help` commands before upload. The Intel binary is cross-compiled and is not executed on the ARM64 runner; no Rosetta installation is required. The publishing job remains on Ubuntu and uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and a shared `checksums.txt` to the published GitHub Release. The self-hosted release workflow is intentionally outside `.actrc`; local `act` remains scoped to the non-publishing CI workflow.
 
 The release workflow and GoReleaser template include the refreshed dependency inventories and collected `third_party/licenses/` tree. Complete the remaining distribution-specific licensing and artifact validation items in [the readiness checklist](../OPEN_SOURCE_CHECKLIST.md) before publishing a release.

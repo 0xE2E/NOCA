@@ -30,12 +30,9 @@ func nativeUnsupported(command string) error {
 	return fmt.Errorf("%s is not supported by nemocua-agent", command)
 }
 
-func nativeArgv(runsDir string, supportsMCP bool) []string {
-	argv := []string{"python3", "-m", "nemocua_agent", "--config", sandboxcfg.ConfigPath}
-	if supportsMCP {
-		argv = append(argv, "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml")
-	}
-	return append(argv, "--state-dir", normalizeRunsDir(runsDir))
+func nativeArgv(runsDir string) []string {
+	return []string{"python3", "-m", "nemocua_agent", "--config", sandboxcfg.ConfigPath,
+		"--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir)}
 }
 
 func (c *Client) nativeSupportsMCP(ctx context.Context, target string) (bool, error) {
@@ -54,16 +51,25 @@ func (c *Client) nativeSupportsMCP(ctx context.Context, target string) (bool, er
 		return false, errors.New("could not inspect deployed nemocua-agent capabilities")
 	}
 	supported := slices.Contains(strings.Fields(result.Stdout), "--mcp-registry")
-	cache.Store(target, supported)
-	return supported, nil
+	if !supported {
+		return false, errors.New("deployed nemocua-agent does not support --mcp-registry; recreate the sandbox with the current agent image")
+	}
+	cache.Store(target, true)
+	return true, nil
 }
 
 func (c *Client) nativeAgentArgv(ctx context.Context, target, runsDir string) ([]string, error) {
-	supported, err := c.nativeSupportsMCP(ctx, target)
+	if err := c.validateRuntime(); err != nil {
+		return nil, err
+	}
+	if c.AgentRuntime == sandboxpkg.RuntimeCodex {
+		return []string{"python3", "/app/run_with_harness.py", "--config", sandboxcfg.ConfigPath, "--state-dir", normalizeRunsDir(runsDir)}, nil
+	}
+	_, err := c.nativeSupportsMCP(ctx, target)
 	if err != nil {
 		return nil, err
 	}
-	return nativeArgv(runsDir, supported), nil
+	return nativeArgv(runsDir), nil
 }
 
 // CheckMCP checks one configured MCP server without creating a task or model request.
@@ -71,12 +77,9 @@ func (c *Client) CheckMCP(ctx context.Context, target, server string, timeout in
 	if c.AgentRuntime != sandboxpkg.RuntimeNative {
 		return nil, fmt.Errorf("MCP connection checks require a native-agent sandbox")
 	}
-	supported, err := c.nativeSupportsMCP(ctx, target)
+	_, err := c.nativeSupportsMCP(ctx, target)
 	if err != nil {
 		return nil, err
-	}
-	if !supported {
-		return nil, errors.New("deployed nemocua-agent does not support MCP; update the sandbox agent image")
 	}
 	if c.MCPBroker != nil {
 		if _, protected := c.MCPBroker.Servers[server]; protected {
@@ -143,6 +146,9 @@ func normalizeNativeTask(task map[string]any) {
 }
 
 func (c *Client) nativeCommand(ctx context.Context, target string, timeout int, runsDir string, args ...string) (openshell.Result, error) {
+	if err := c.validateRuntime(); err != nil {
+		return openshell.Result{}, err
+	}
 	command := args[0]
 	if command == "stop" && c.MCPBroker != nil {
 		if _, err := c.MCPBroker.Run(ctx, map[string]any{"op": "revoke", "target": target, "task": nativeFlagValue(args, taskIDFlag)}); err != nil {
@@ -157,7 +163,7 @@ func (c *Client) nativeCommand(ctx context.Context, target string, timeout int, 
 		return result, err
 	}
 	var data map[string]any
-	if err := json.Unmarshal([]byte(result.Stdout), &data); err != nil || data == nil {
+	if err := decodeNativeJSON([]byte(result.Stdout), &data); err != nil || data == nil {
 		return result, fmt.Errorf("invalid nemocua-agent %s data", command)
 	}
 	data, err = c.nativeCommandData(ctx, target, args, data)
@@ -329,7 +335,7 @@ func (c *Client) nativeStartArgs(ctx context.Context, target, taskID, query, run
 	}
 	if query != "" {
 		argv = append(argv, "run", taskIDFlag, taskID, "--query", query, "--mode", "sequential")
-		if c.ApproveTools {
+		if c.AgentRuntime == sandboxpkg.RuntimeNative && c.ApproveTools {
 			argv = append(argv, "--approve-tools")
 		}
 		return argv, 0, nil
@@ -464,8 +470,8 @@ func (c *Client) nativeWaitStopped(ctx context.Context, target, taskID, runsDir 
 }
 
 func (c *Client) RespondDecision(ctx context.Context, target, taskID, requestID, decision, runsDir string) error {
-	if c.AgentRuntime != sandboxpkg.RuntimeNative {
-		return errors.New("--decision requires a nemocua-agent sandbox")
+	if err := c.validateRuntime(); err != nil {
+		return errors.New("--decision requires a native or Codex task-store sandbox")
 	}
 	if c.MCPBroker != nil {
 		if err := c.approveMCP(ctx, target, taskID, requestID, decision, runsDir); err != nil {

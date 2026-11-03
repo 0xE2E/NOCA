@@ -1,0 +1,45 @@
+{
+  "image": "ghcr.io/nvidia/nemocua:v0.0.3",
+  "index_digest": "sha256:3a2f722881d25b443e6e1db3bb88225001f6df330b18c068e11e7c57d41f6dea",
+  "platform_images": [
+    {
+      "image": "ghcr.io/nvidia/nemocua:v0.0.3",
+      "platform": "linux/amd64",
+      "manifest_digest": "sha256:00331e96bb5bb4e9b6661a0c630e700330f5514b353f7f08a454b33e6104da81",
+      "image_config_digest": "sha256:7e11d7c05756ea90c6c248cd06050935ec18038d129ac58d6b555f30cb1d1506",
+      "rootfs_diff_ids": [
+        "sha256:a70f6272827f64e1427d048ced77491aab5d64ab95725e56920802ff391197d7",
+        "sha256:33d3a946838548b1885b1068b960a88e41537b6996342c8fc2c767a6879e62f4",
+        "sha256:500ecb68a701ad0437ae759f35178f2ddbc48e10a0bc6dc345548054f737df6a",
+        "sha256:93881a54803b57e0039f40fd78de98b41b69b55d025c431544788fd84f0904cd",
+        "sha256:affad13858c04785552c7b8325c05f7bd2c3daa2221c7b05077315ae83b207bf",
+        "sha256:27dd0307831eb6cf19acb8fa66195d13beb392622f2d5e51974aa2b75c8e85bf",
+        "sha256:4b4d78440697fa0c57216837369c26854d02ae175c3f1e67cf3a6a260744b125",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "created": "2026-10-26T22:47:22.715979168Z",
+      "size": 307948653,
+      "export_bytes": 286285824
+    },
+    {
+      "image": "ghcr.io/nvidia/nemocua:v0.0.3",
+      "platform": "linux/arm64",
+      "manifest_digest": "sha256:c00a5eab7257df9a7a6f6d6b1ff6d40751d1ae21f6fa680ce122cbbf831895c5",
+      "image_config_digest": "sha256:82a325f746dd1f3dba4a0a36c64c79d2e7c32e9b4872226f12d62c992c22b0ad",
+      "rootfs_diff_ids": [
+        "sha256:e5593b7179d10a64cfe451e886e3ab13ccd476f906dc670865322ae1dbdf969f",
+        "sha256:51845050c33a3b243e4f3a49123a4fe0bef0d1deb2d49147e3baec3f40aab666",
+        "sha256:16ee41ffc3d9037abbd088c94fff9bda90929c827b0199392a35f79d6060bbcb",
+        "sha256:3b70d47819cb20692c6880c6320fdf1d2f2a69147dd1ac9930d8f8dbb5c3bae6",
+        "sha256:62c8385039daa33f1cc740842f56a88c6eb4727d1b448ccd8b4567534f598df2",
+        "sha256:19c35bc53d03fab8c6d2b9d7c653fcc92df977f94eb0382a319b659d52e1d0cd",
+        "sha256:5e8fab69093d9bb3a22bd8b5238a7be0f9272ba1b9d1daeef83be6c686e978e0",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "created": "2026-10-26T22:51:51.340356023Z",
+      "size": 334523280,
+      "export_bytes": 313731584
+    }
+  ],
+  "inspection": "Stopped-container filesystem exports. No container process or package build/install code was run. Image environment variables and first-party source bodies are not retained."
+}

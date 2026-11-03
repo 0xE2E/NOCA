@@ -13,7 +13,7 @@ The script compiles for the Docker host architecture and runs:
 1. Real Secret Service binary round trips, immutable generations, deletion, locked noninteractive failure, and plaintext-marker checks.
 2. Real `systemd-creds` root host-key encryption/decryption. Unprivileged user mode is qualified separately on a compatible OS; failure is not replaced by plaintext storage.
 3. Cross-language CLI/Python resolution, explicit VM/Guardrails/MCP/agent migration, repeatability, and a persisted-file marker scan.
-4. Agent configuration, OAuth login/refresh/logout, and MCP authorization tests against the real keyring adapter, including separate-process behavior. A real CLI/host-agent/stdio-MCP catalog check also verifies that the launching CLI binds its own credential bridge when it is absent from PATH.
+4. Agent configuration, OAuth login/refresh/logout, and MCP authorization tests against the real keyring adapter, including separate-process behavior. A real Go CLI/stdio-MCP catalog check verifies direct saved-reference resolution without a host agent or credential bridge on PATH. The Go host OAuth and authorization-ledger key integration has separate regression coverage in `internal/mcphost` and `internal/relay`.
 5. A real terminal service over TLS: the production agent resolves a vault reference, executes a command, rejects a wrong token, and repeats after service/key restoration.
 6. A real router against a synthetic authenticated inference provider: initial admission, credential generation reload, failed-reload retention, and process restart.
 7. The production native sandbox delivery script, private tmpfs file consumption by the installed agent, literal-source removal, and unlink cleanup.

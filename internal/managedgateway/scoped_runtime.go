@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
@@ -44,7 +45,7 @@ func NewScopedRuntime(base ScopedCommandRunner, manifest Manifest, workspace str
 	if name == "" || endpoint == "" {
 		return nil, errors.New("managed gateway identity is incomplete")
 	}
-	return &ScopedRuntime{base: base, name: name, endpoint: endpoint, workspace: strings.TrimSpace(workspace)}, nil
+	return &ScopedRuntime{base: base, name: name, endpoint: endpoint, workspace: defaultWorkspace(workspace)}, nil
 }
 
 func (r *ScopedRuntime) ManagedGatewayIdentity() (string, string) {
@@ -69,6 +70,36 @@ func (r *ScopedRuntime) Run(ctx context.Context, args ...string) (openshell.Resu
 	scoped, err := r.bindArgs(args)
 	if err != nil {
 		return openshell.Result{}, err
+	}
+	return r.base.Run(ctx, scoped...)
+}
+
+// RunWithInput keeps private stdin delivery bound to the same gateway and
+// workspace as ordinary commands. A runtime without streaming support fails.
+func (r *ScopedRuntime) RunWithInput(ctx context.Context, input io.Reader, args ...string) (openshell.Result, error) {
+	scoped, err := r.bindArgs(args)
+	if err != nil {
+		return openshell.Result{}, err
+	}
+	runtime, ok := r.base.(interface {
+		RunWithInput(context.Context, io.Reader, ...string) (openshell.Result, error)
+	})
+	if !ok {
+		return openshell.Result{}, errors.New("managed OpenShell runtime does not support private stdin delivery")
+	}
+	return runtime.RunWithInput(ctx, input, scoped...)
+}
+
+// RunQuiet preserves gateway/workspace binding while capturing polling output.
+func (r *ScopedRuntime) RunQuiet(ctx context.Context, args ...string) (openshell.Result, error) {
+	scoped, err := r.bindArgs(args)
+	if err != nil {
+		return openshell.Result{}, err
+	}
+	if quiet, ok := r.base.(interface {
+		RunQuiet(context.Context, ...string) (openshell.Result, error)
+	}); ok {
+		return quiet.RunQuiet(ctx, scoped...)
 	}
 	return r.base.Run(ctx, scoped...)
 }
@@ -114,6 +145,11 @@ func parseCommandScope(args []string) (commandScope, []string, error) {
 	remaining := make([]string, 0, len(args))
 	for idx := 0; idx < len(args); idx++ {
 		arg := args[idx]
+		// Everything after -- belongs to the workload command, not OpenShell.
+		if arg == "--" {
+			remaining = append(remaining, args[idx:]...)
+			break
+		}
 		if !isScopeFlag(arg) {
 			remaining = append(remaining, arg)
 			continue
@@ -221,11 +257,31 @@ func (r *BoundRuntime) Run(ctx context.Context, args ...string) (openshell.Resul
 	return r.scoped.Run(ctx, args...)
 }
 
+func (r *BoundRuntime) RunWithInput(ctx context.Context, input io.Reader, args ...string) (openshell.Result, error) {
+	return r.scoped.RunWithInput(ctx, input, args...)
+}
+
+func (r *BoundRuntime) RunQuiet(ctx context.Context, args ...string) (openshell.Result, error) {
+	return r.scoped.RunQuiet(ctx, args...)
+}
+
 func (r *BoundRuntime) CreateSandboxOwnedWithEnv(ctx context.Context, id, packagePath string, env, labels map[string]string) (openshell.Result, error) {
 	name, endpoint := r.scoped.ManagedGatewayIdentity()
 	workspace := r.scoped.workspace
 	if workspace == "" {
 		workspace = "default"
 	}
-	return r.base.CreateSandboxOwnedAtGatewayWithEnv(ctx, name, endpoint, workspace, id, packagePath, env, labels)
+	buildEnv := make(map[string]string, len(env)+1)
+	for key, value := range env {
+		buildEnv[key] = value
+	}
+	buildEnv["DOCKER_HOST"] = r.manifest.DockerHost
+	return r.base.CreateSandboxOwnedAtGatewayWithEnv(ctx, name, endpoint, workspace, id, packagePath, buildEnv, labels)
+}
+
+func defaultWorkspace(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return "default"
+	}
+	return strings.TrimSpace(value)
 }

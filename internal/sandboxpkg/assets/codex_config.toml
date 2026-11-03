@@ -1,14 +1,13 @@
-profile = "nemocua"
-
-[profiles.nemocua]
-model = "nemocua/general"
+# Model and endpoint are supplied by the harness from the main config.toml.
 model_provider = "nemocua_proxy"
-approval_policy = "on-request"
+# Headless Codex runs tools without human approval prompts by default.
+# "never" means never ask, not override denied actions or OpenShell restrictions.
+approval_policy = "never"
 sandbox_mode = "danger-full-access"
 model_reasoning_effort = "high"
+model_context_window = 200000
 
 [model_providers.nemocua_proxy]
 name = "NeMoCUA OpenAI-Compatible Provider"
-base_url = "https://inference.local/v1"
 env_key = "NEMOCUA_PROVIDER_API_KEY"
 wire_api = "responses"

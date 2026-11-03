@@ -4,11 +4,15 @@
 package harnesscli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"path"
+	"path/filepath"
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
@@ -25,7 +29,11 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 		// guard rejects nonempty state directories without tasks.sqlite3.
 		logPath = path.Join("/sandbox/logs/mcp-check", taskID+".log")
 	}
-	scope, err := c.MCPBroker.Scope(ctx, target, taskID, kind, server)
+	var policy *bool
+	if operation == "run" {
+		policy = &c.ApproveTools
+	}
+	scope, err := c.MCPBroker.Scope(ctx, target, taskID, kind, server, policy)
 	if err != nil {
 		return 0, "", err
 	}
@@ -39,6 +47,9 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 	}
 	args := []string{"--config", sandboxcfg.ConfigPath, "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir),
 		"secure-launch", "--scope-id", scopeID, "--broker-key", key, "--operation", operation, "--task-id", taskID, "--log-file", logPath}
+	if operation == "run" && scope["approve_tools"] == true {
+		args = append(args, "--approve-tools")
+	}
 	if query != "" {
 		args = append(args, "--query", query)
 	}
@@ -51,6 +62,10 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 	if err != nil {
 		return 0, "", err
 	}
+	return c.bindProtectedLaunch(ctx, scopeID, result.Stdout)
+}
+
+func (c *Client) bindProtectedLaunch(ctx context.Context, scopeID, stdout string) (int, string, error) {
 	var envelope struct {
 		OK   bool `json:"ok"`
 		Data struct {
@@ -59,7 +74,7 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 		} `json:"data"`
 		Error *nativeError `json:"error"`
 	}
-	if json.Unmarshal([]byte(result.Stdout), &envelope) != nil {
+	if decodeNativeJSON([]byte(stdout), &envelope) != nil {
 		return 0, "", errors.New("invalid protected agent launch response; update the sandbox image")
 	}
 	if !envelope.OK {
@@ -90,7 +105,7 @@ func (c *Client) protectedCheck(ctx context.Context, target, server string, time
 		if err != nil {
 			return nil, err
 		}
-		if outcome, ok := value["outcome"].(map[string]any); ok {
+		if outcome, ok := value["outcome"].(map[string]any); ok && outcome != nil {
 			if outcome["ok"] != true {
 				return nil, fmt.Errorf("MCP check: %v", outcome["error"])
 			}
@@ -110,7 +125,7 @@ func (c *Client) approveMCP(ctx context.Context, target, taskID, requestID, deci
 		return err
 	}
 	var task map[string]any
-	if json.Unmarshal([]byte(result.Stdout), &task) != nil {
+	if decodeNativeJSON([]byte(result.Stdout), &task) != nil {
 		return errors.New("invalid task approval state")
 	}
 	for _, value := range sliceValue(task["requests"]) {
@@ -132,6 +147,20 @@ func (c *Client) approveMCP(ctx context.Context, target, taskID, requestID, deci
 		return err
 	}
 	return errors.New("approval request not found")
+}
+
+// Preserve integer/float spelling and large integers across the native broker
+// boundary. Both types are part of signed requests and exact approval hashes.
+func decodeNativeJSON(raw []byte, destination any) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(destination); err != nil {
+		return err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return errors.New("invalid trailing JSON")
+	}
+	return nil
 }
 
 func (c *Client) authoritativeMCP(ctx context.Context, target, taskID string, task map[string]any) error {
@@ -207,7 +236,12 @@ func (c *Client) launchWithBroker(ctx context.Context, target, taskID, runsDir s
 	if c.MCPBroker == nil {
 		return 0, false, nil
 	}
-	lock := flock.New(c.MCPBroker.Registry + ".launch.lock")
+	// A linked VM needs a broker even before the user registers any MCP
+	// servers, so the registry directory may not exist on the first launch.
+	if err := os.MkdirAll(filepath.Dir(c.MCPBroker.Registry), 0o700); err != nil {
+		return 0, true, fmt.Errorf("prepare MCP runtime launch lock: %w", err)
+	}
+	lock := flock.New(c.MCPBroker.Registry+".launch.lock", flock.SetPermissions(0o600))
 	locked, err := lock.TryLockContext(ctx, 100*time.Millisecond)
 	if err != nil || !locked {
 		return 0, true, errors.New("could not lock MCP runtime launch")

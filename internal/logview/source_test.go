@@ -4,7 +4,9 @@
 package logview
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -17,6 +19,27 @@ import (
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
 )
+
+func TestCodexAuditEventSummariesKeepDetails(t *testing.T) {
+	for _, tc := range []struct{ data, want string }{
+		{`{"message":"message text"}`, "message text"},
+		{`{"text":"plain text"}`, "plain text"},
+		{`{"item":{"text":"agent answer"}}`, "agent answer"},
+		{`{"item":{"command":"pwd","status":"completed","exit_code":0}}`, "completed: pwd (exit 0)"},
+		{`{"item":{"tool":"screenshot","status":"completed"}}`, "screenshot: completed"},
+		{`{"event":"service_request.completed","service":"terminal","method":"GET","path":"/status","status_code":200}`, "terminal GET /status -> 200"},
+		{`{"event":"turn.completed"}`, "turn.completed"},
+		{`{}`, "audit"},
+	} {
+		var event ExecutionEvent
+		if err := json.Unmarshal([]byte(`{"type":"audit","data":`+tc.data+`}`), &event); err != nil {
+			t.Fatal(err)
+		}
+		if event.Message != tc.want || event.Data == nil {
+			t.Fatalf("event=%+v, want=%s", event, tc.want)
+		}
+	}
+}
 
 type fakeManagedRuntime struct {
 	result      openshell.Result
@@ -111,14 +134,14 @@ func TestSimulatedSandboxLogSourceLoadReadsContainerAndExecutionLogs(t *testing.
 func TestManagedSandboxLogSourceLoadsHarnessLog(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: "codex", ActiveTaskID: "task-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
 	runtime := &fakeManagedRuntime{
 		results: []openshell.Result{
-			{Stdout: "line one\nline two\n"},
-			{Stdout: `{"tasks":[]}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"message":"line one"}},{"seq":2,"kind":"audit","data":{"message":"line two"}}]}}`},
+			{Stdout: `{"ok":true,"data":{"tasks":[]}}`},
 		},
 	}
 
@@ -129,10 +152,10 @@ func TestManagedSandboxLogSourceLoadsHarnessLog(t *testing.T) {
 	if len(data.ContainerLines) != 2 {
 		t.Fatalf("len(ContainerLines) = %d, want 2", len(data.ContainerLines))
 	}
-	if data.ContainerLines[1] != "line two" {
+	if !strings.Contains(data.ContainerLines[1], "line two") {
 		t.Fatalf("ContainerLines[1] = %q", data.ContainerLines[1])
 	}
-	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "/sandbox/logs/run_with_harness.log") {
+	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "events --task-id task-1") {
 		t.Fatalf("args = %q", got)
 	}
 }
@@ -142,6 +165,7 @@ func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{
 		ID:                "demo",
+		AgentRuntime:      "codex",
 		Mode:              "managed",
 		ActiveTaskRunsDir: "/runs",
 	}); err != nil {
@@ -150,12 +174,9 @@ func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 
 	runtime := &fakeManagedRuntime{
 		results: []openshell.Result{
-			{Stdout: "harness log\n"},
-			{Stdout: `{"tasks":[{"task_id":"task-old","state":"completed"},{"task_id":"task-new","state":"running"}]}`},
-			{Stdout: `{"target_id":"demo"}`},
-			{Stdout: `{"target_id":"demo"}`},
-			{Stdout: `{"events":[{"type":"task_started","ts":"2026-04-07T12:00:00Z","level":"INFO","message":"old started","source":"workflow","agent":"default"},{"type":"task_completed","ts":"2026-04-07T12:00:05Z","level":"INFO","message":"old completed","source":"workflow","agent":"default"}]}`},
-			{Stdout: `{"events":[{"type":"task_started","ts":"2026-04-07T12:10:00Z","level":"INFO","message":"new started","source":"workflow","agent":"default"}]}`},
+			{Stdout: `{"ok":true,"data":{"tasks":[{"task_id":"task-old","status":"succeeded"},{"task_id":"task-new","status":"running"}]}}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"event":"task_started","timestamp":"2026-04-07T12:00:00Z","level":"INFO","message":"old started","source":"workflow","agent":"default"}},{"seq":2,"kind":"audit","data":{"event":"task_completed","timestamp":"2026-04-07T12:00:05Z","level":"INFO","message":"old completed","source":"workflow","agent":"default"}}]}}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"event":"task_started","timestamp":"2026-04-07T12:10:00Z","level":"INFO","message":"new started","source":"workflow","agent":"default"}}]}}`},
 		},
 	}
 
@@ -182,10 +203,10 @@ func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 	if got := len(data.AllExecutionEvents()); got != 3 {
 		t.Fatalf("len(AllExecutionEvents()) = %d, want 3", got)
 	}
-	if got := strings.Join(runtime.argsHistory[1], " "); !strings.Contains(got, "run_with_harness.py") || !strings.Contains(got, " list") {
+	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "run_with_harness.py") || !strings.Contains(got, " list") {
 		t.Fatalf("list args = %q", got)
 	}
-	if got := strings.Join(runtime.argsHistory[4], " "); !strings.Contains(got, " events ") || !strings.Contains(got, "--task-id task-old") {
+	if got := strings.Join(runtime.argsHistory[1], " "); !strings.Contains(got, " events ") || !strings.Contains(got, "--task-id task-old") {
 		t.Fatalf("events args = %q", got)
 	}
 }
@@ -265,6 +286,7 @@ func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{
 		ID:                "demo",
+		AgentRuntime:      "codex",
 		Mode:              "managed",
 		ActiveTaskRunsDir: "/runs",
 	}); err != nil {
@@ -273,10 +295,8 @@ func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 
 	runtime := &fakeManagedRuntime{
 		results: []openshell.Result{
-			{Stdout: "harness log\n"},
-			{Stdout: `{"tasks":[{"task_id":"task-completed","state":"completed","created_at":"2026-05-14T15:25:47Z","original_query":"Open browser and go to google.com"}]}`},
-			{Stdout: `{"target_id":"demo"}`},
-			{Stdout: `{"events":[{"data":{"status":"completed","step_id":"step_0","step_text":"Open a new browser session and navigate to https://www.google.com"},"timestamp":"2026-05-14T15:26:12Z","type":"step_update"},{"data":{"status":"completed","step_id":"step_0"},"timestamp":"2026-05-14T15:26:12Z","type":"step_checkpoint"}]}`},
+			{Stdout: `{"ok":true,"data":{"tasks":[{"task_id":"task-completed","status":"succeeded","created_at":"2026-05-14T15:25:47Z","query":"Open browser and go to google.com"}]}}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"step_update","data":{"status":"completed","step_id":"step_0","step_text":"Open a new browser session and navigate to https://www.google.com","timestamp":"2026-05-14T15:26:12Z"}},{"seq":2,"kind":"step_checkpoint","data":{"status":"completed","step_id":"step_0","timestamp":"2026-05-14T15:26:12Z"}}]}}`},
 		},
 	}
 
@@ -295,35 +315,102 @@ func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 func TestManagedSandboxLogSourceLoadsCodexActiveTaskLogs(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{
-		ID:                "demo",
-		Mode:              "managed",
-		AgentRuntime:      "codex",
-		ActiveTaskID:      "task-1",
-		ActiveTaskRunsDir: "/runs",
-	}); err != nil {
-		t.Fatalf("UpsertSandbox() error = %v", err)
+	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: "codex", ActiveTaskID: "task-1", ActiveTaskRunsDir: "/runs"}); err != nil {
+		t.Fatal(err)
 	}
-
-	runtime := &fakeManagedRuntime{
-		results: []openshell.Result{
-			{Stdout: "===== harness =====\nharness\n===== codex stdout =====\nout\n===== codex stderr =====\nerr\n"},
-			{Stdout: `{"tasks":[]}`},
-		},
-	}
-
+	runtime := &fakeManagedRuntime{results: []openshell.Result{
+		{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"timestamp":"2026-10-14T12:00:00Z","source":"codex.stdout","event":"item.completed","item":{"text":"verified message"}}}]}}`},
+		{Stdout: `{"ok":true,"data":{"tasks":[]}}`},
+	}}
 	data, err := NewManagedSandboxLogSource("demo", runtime).Load()
 	if err != nil {
-		t.Fatalf("Load() returned error: %v", err)
+		t.Fatal(err)
 	}
-	joined := strings.Join(data.ContainerLines, "\n")
-	for _, want := range []string{"===== harness =====", "===== codex stdout =====", "===== codex stderr ====="} {
-		if !strings.Contains(joined, want) {
-			t.Fatalf("ContainerLines missing %q: %#v", want, data.ContainerLines)
+	if len(data.ContainerLines) != 1 {
+		t.Fatalf("expected one event row: %#v", data.ContainerLines)
+	}
+	for _, want := range []string{"2026-10-14T12:00:00Z", "codex.stdout", "verified message"} {
+		if !strings.Contains(data.ContainerLines[0], want) {
+			t.Fatalf("missing %q: %s", want, data.ContainerLines[0])
 		}
 	}
-	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "/runs/task-1/manifest.json") {
-		t.Fatalf("args = %q", got)
+	if data.ContainerNote != "Showing events for task: task-1" {
+		t.Fatal(data.ContainerNote)
+	}
+	got := strings.Join(runtime.argsHistory[0], " ")
+	if !strings.Contains(got, "events --task-id task-1") || !strings.Contains(got, "/runs") || strings.Contains(got, "manifest.json") {
+		t.Fatal(got)
+	}
+}
+
+func TestManagedSandboxLogSourceWithoutActiveTask(t *testing.T) {
+	for _, agentRuntime := range []string{"native", "codex"} {
+		for _, empty := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/empty=%v", agentRuntime, empty), func(t *testing.T) {
+				testManagedLogSourceWithoutActiveTask(t, agentRuntime, empty)
+			})
+		}
+	}
+}
+
+func testManagedLogSourceWithoutActiveTask(t *testing.T, agentRuntime string, empty bool) {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	store := sandbox.NewStore(config.SandboxesPath())
+	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: agentRuntime}); err != nil {
+		t.Fatal(err)
+	}
+	results := idleTaskResults(agentRuntime, empty)
+	runtime := &fakeManagedRuntime{results: results}
+	data, err := NewManagedSandboxLogSource("demo", runtime).Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data.ContainerNote != "No active task: showing events from all persisted tasks." {
+		t.Fatal(data.ContainerNote)
+	}
+	want := 2
+	if empty {
+		want = 0
+	}
+	if len(data.ContainerLines) != want || len(data.Executions) != want {
+		t.Fatalf("unexpected dataset: %#v", data)
+	}
+	if !empty && (!strings.Contains(data.ContainerLines[0], "history-a") || !strings.Contains(data.ContainerLines[1], "history-b")) {
+		t.Fatal(data.ContainerLines)
+	}
+	assertTaskQueriesHaveIDs(t, runtime.argsHistory)
+	record, err := store.GetSandbox("demo")
+	if err != nil || record.ActiveTaskID != "" {
+		t.Fatalf("viewer mutated active task: %#v %v", record, err)
+	}
+}
+
+func idleTaskResults(agentRuntime string, empty bool) []openshell.Result {
+	results := []openshell.Result{}
+	if agentRuntime == "native" {
+		results = append(results, openshell.Result{Stdout: "usage: nemocua_agent --mcp-registry PATH"})
+	}
+	if empty {
+		results = append(results, openshell.Result{Stdout: `{"ok":true,"data":{"tasks":[]}}`})
+	} else {
+		results = append(results,
+			openshell.Result{Stdout: `{"ok":true,"data":{"tasks":[{"task_id":"task-a","status":"succeeded"},{"task_id":"task-b","status":"stopped"}]}}`},
+			openshell.Result{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"timestamp":"2026-10-14T10:00:00Z","message":"history-a"}}]}}`},
+			openshell.Result{Stdout: `{"ok":true,"data":{"events":[{"seq":2,"kind":"audit","data":{"timestamp":"2026-10-14T11:00:00Z","message":"history-b"}}]}}`})
+	}
+
+	return results
+}
+
+func assertTaskQueriesHaveIDs(t *testing.T, history [][]string) {
+	t.Helper()
+	for _, args := range history {
+		for i, arg := range args {
+			if arg == "--task-id" && (i+1 == len(args) || args[i+1] == "") {
+				t.Fatalf("empty task query: %v", args)
+			}
+		}
 	}
 }
 

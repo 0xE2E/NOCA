@@ -103,6 +103,8 @@ var sandboxCreateCmd = &cobra.Command{
 			pullPolicy: mustGetString(cmd, "pull-policy"),
 			lite:       mustGetBool(cmd, "lite"),
 			parser:     mustGetBool(cmd, "parser"),
+
+			skipImageVerification: mustGetBool(cmd, "skip-image-verification"),
 		})
 	},
 }
@@ -247,7 +249,7 @@ var sandboxInfoCmd = &cobra.Command{
 
 var sandboxToolsCmd = &cobra.Command{
 	Use:   "tools <target>",
-	Short: "List tools reported by the NeMoCUA agent runtime",
+	Short: "List tools reported by the sandbox runtime",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runSandboxTools(cmd.Context(), cmd.OutOrStdout(), args[0])
@@ -271,6 +273,9 @@ var sandboxMCPSyncCmd = &cobra.Command{
 		if err := manager.SyncLocalMCP(cmd.Context(), args[0]); err != nil {
 			return err
 		}
+		if err := restartSyncedRelay(cmd.Context(), args[0]); err != nil {
+			return fmt.Errorf("MCP sync completed but managed relay restart failed: %w", err)
+		}
 		_, err = fmt.Fprintf(cmd.OutOrStdout(), "local MCP policy and discovery synchronized for %s\n", args[0])
 		return err
 	},
@@ -278,9 +283,9 @@ var sandboxMCPSyncCmd = &cobra.Command{
 
 func sandboxAgentLabel(record sandbox.Record) string {
 	// The interface column marks Lite sandboxes. Lite sandboxes without a runtime
-	// predate Lite on the native agent and still use run_lite.py; recreate them.
+	// predate Lite on the native agent and are unsupported; recreate them.
 	if record.Lite && strings.TrimSpace(record.AgentRuntime) == "" {
-		return "nemocua (legacy Lite; recreate)"
+		return "nemocua (recreate required)"
 	}
 	if record.AgentRuntime == sandboxpkg.RuntimeNative {
 		return "nemocua-agent"
@@ -534,6 +539,7 @@ var newSandboxLinker = func() (sandboxLinker, error) {
 		vm.NewStore(config.VMsPath()),
 		nil,
 	)
+	linker.ReconcileRelay = reconcileLinkedRelay
 	linker.RuntimeForRecord = func(record sandbox.Record) (sandbox.ConfigRuntime, error) {
 		runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)
 		if err != nil {
@@ -565,6 +571,8 @@ type sandboxCreateFlags struct {
 	pullPolicy string
 	lite       bool
 	parser     bool
+
+	skipImageVerification bool
 }
 
 func init() {
@@ -575,6 +583,7 @@ func init() {
 	sandboxCreateCmd.Flags().String("base-tag", "", "Agent image tag; defaults to latest")
 	sandboxCreateCmd.Flags().String("agent-image", "", "NemoCUA agent image repository or full tag/digest reference")
 	sandboxCreateCmd.Flags().String("pull-policy", "", "Sandbox image pull policy: always, missing, or never (default: always for latest, missing for versioned tags)")
+	sandboxCreateCmd.Flags().Bool("skip-image-verification", false, "Skip agent image signature verification for this creation (allows unsigned development images)")
 	sandboxCreateCmd.Flags().Bool("lite", false, "Create a Lite sandbox for direct service requests (task view, send and session)")
 	sandboxCreateCmd.Flags().Bool("parser", false, "Enable screenshot parser for the sandbox agent")
 
@@ -634,13 +643,8 @@ func runSandboxCreate(ctx context.Context, stdout, stderr io.Writer, flags sandb
 }
 
 func validateSandboxCreateFlags(flags sandboxCreateFlags) error {
-	if image := strings.TrimSpace(flags.agentImage); image != "" {
-		if flags.codex {
-			return errors.New("--agent-image cannot be used with --codex")
-		}
-		if sandboxpkg.ImageHasTag(image) && strings.TrimSpace(flags.baseTag) != "" {
-			return errors.New("--agent-image already contains a tag or digest; omit --base-tag")
-		}
+	if err := sandboxpkg.ValidateAgentImageOptions(flags.agentImage, flags.baseTag, flags.codex); err != nil {
+		return err
 	}
 	if flags.byovm != "" {
 		return errors.New("sandbox create --byovm is not implemented in this managed-lifecycle phase")
@@ -650,6 +654,9 @@ func validateSandboxCreateFlags(flags sandboxCreateFlags) error {
 	}
 	if flags.codex && flags.lite {
 		return errors.New("sandbox create --lite cannot be used with --codex")
+	}
+	if flags.codex && flags.parser {
+		return errors.New("sandbox create --parser cannot be used with --codex")
 	}
 	return nil
 }
@@ -666,6 +673,8 @@ func createManagedSandbox(ctx context.Context, output io.Writer, flags sandboxCr
 			AgentImage: strings.TrimSpace(flags.agentImage),
 			Codex:      flags.codex, BaseTag: strings.TrimSpace(flags.baseTag), PullPolicy: pullPolicy,
 			AWS: aws, Lite: flags.lite, Parser: flags.parser,
+
+			SkipImageVerification: flags.skipImageVerification,
 		})
 		if err != nil {
 			writeOpenShellErrorOutput(output, err)
@@ -728,6 +737,9 @@ func runSandboxEdit(ctx context.Context, stdout io.Writer, target string, parser
 	record, err := store.GetSandbox(target)
 	if err != nil {
 		return err
+	}
+	if record.AgentRuntime == "codex" {
+		return errors.New("sandbox edit parser flags cannot be used with a Codex sandbox")
 	}
 
 	runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)
@@ -1062,6 +1074,8 @@ type sandboxRecordJSON struct {
 	UpdatedAt         time.Time `json:"updated_at"`
 	StateEntered      time.Time `json:"state_entered"`
 	LastRefreshAt     time.Time `json:"last_refresh_at"`
+
+	ImageVerificationSkipped bool `json:"image_verification_skipped,omitempty"`
 }
 
 type bindingRecordJSON struct {
@@ -1157,6 +1171,8 @@ func sandboxRecordToJSON(r sandbox.Record) sandboxRecordJSON {
 		UpdatedAt:         r.UpdatedAt,
 		StateEntered:      sandboxStateEntered(r),
 		LastRefreshAt:     r.LastRefreshAt,
+
+		ImageVerificationSkipped: r.ImageVerificationSkipped,
 	}
 }
 

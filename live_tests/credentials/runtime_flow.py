@@ -120,7 +120,9 @@ def router(root, home):
     threading.Thread(target=upstream.serve_forever, daemon=True).start()
     reference = put(root, state["token"].encode())
     config = home / "router.yaml"
-    listen = "127.0.0.1:" + str(port())
+    # Each qualification run has its own container network namespace. Match the
+    # fixed inference endpoint required by the production router.
+    listen = "127.0.0.1:8090"
     def write(reference):
         text = f'listen: {listen}\nproviders:\n  fixture:\n    type: openai\n    base_url: http://127.0.0.1:{upstream.server_port}\n    api_key_ref: {reference}\nroutes:\n  qualification:\n    provider: fixture\n    model: synthetic-model\n    timeout: 10\n'
         temp = config.with_suffix(".new"); temp.write_text(text); temp.chmod(0o600); temp.replace(config)
@@ -160,8 +162,8 @@ def router(root, home):
 
 
 def main(root, home):
-    # Invoke the real host-agent command with no credential executable on PATH
-    # and no explicit bridge override. The launching CLI must bind itself.
+    # The Go host MCP client must resolve saved credentials directly, without
+    # launching a host agent or requiring a credential bridge on PATH.
     marker = "synthetic-cli-companion-proof"
     reference = put(root, marker.encode(), family="mcp", resource="host-companion-proof")
     fixture = home / "credential_mcp.py"
@@ -170,9 +172,9 @@ def main(root, home):
     registry.write_text(json.dumps({"servers": {"proof": {"command": sys.executable, "args": [str(fixture)], "env_ref": {"CREDENTIAL_PROOF": reference}}}}))
     registry.chmod(0o600)
     environment = dict(os.environ); environment.pop("NEMOCUA_CREDENTIAL_COMMAND", None)
-    checked = run([CLI, "mcp", "--registry", str(registry), "check", "proof", "--agent-command", "/venv/bin/nemocua-agent"], env=environment)
+    checked = run([CLI, "mcp", "--registry", str(registry), "check", "proof"], env=environment)
     assert json.loads(checked)["tool_count"] == 1
     results = {"terminal_service": terminal(root, home), "router": router(root, home),
-               "cli_agent_bridge": "passed: real CLI and host agent, private reference resolution, self-bound executable, real stdio MCP catalog"}
+               "cli_native_mcp": "passed: real Go CLI, private reference resolution, real stdio MCP catalog without a host agent"}
     Path("/evidence/live-consumer-results.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results))

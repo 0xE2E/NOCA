@@ -75,13 +75,11 @@ func (c *managedSandboxCreation) run(ctx context.Context) (view View, returnErr 
 }
 
 func (c *managedSandboxCreation) initialize(ctx context.Context) error {
-	if image := strings.TrimSpace(c.opts.AgentImage); image != "" {
-		if c.opts.Codex {
-			return errors.New("--agent-image cannot be used with --codex")
-		}
-		if sandboxpkg.ImageHasTag(image) && strings.TrimSpace(c.opts.BaseTag) != "" {
-			return errors.New("--agent-image already contains a tag or digest; omit --base-tag")
-		}
+	if err := sandboxpkg.ValidateAgentImageOptions(c.opts.AgentImage, c.opts.BaseTag, c.opts.Codex); err != nil {
+		return err
+	}
+	if c.opts.Codex && (c.opts.Lite || c.opts.Parser) {
+		return errors.New("lite mode and the screenshot parser are not supported for Codex sandboxes")
 	}
 	pullPolicy, err := sandboxpkg.ParsePullPolicy(string(c.opts.PullPolicy))
 	if err != nil {
@@ -112,6 +110,10 @@ func (c *managedSandboxCreation) initialize(ctx context.Context) error {
 func (c *managedSandboxCreation) verifyAgentBaseImage(ctx context.Context) error {
 	image := selectedBaseImageForCreateOptions(c.opts)
 	if agentRuntimeForCreateOptions(c.opts) != sandboxpkg.RuntimeNative {
+		return nil
+	}
+	if c.opts.SkipImageVerification {
+		c.manager.printf("  [progress] skipping agent image signature verification (--skip-image-verification)\n")
 		return nil
 	}
 	verifier, ok := c.manager.Packages.(interface {
@@ -241,6 +243,8 @@ func (c *managedSandboxCreation) creationIntentRecord(installationID, gatewayNam
 		GatewayEndpoint:    gatewayEndpoint,
 		InstallationID:     installationID,
 		OwnershipLabels:    OwnershipLabelSnapshot{ManagedBy: ManagedByValue, InstallationID: installationID},
+
+		ImageVerificationSkipped: c.opts.SkipImageVerification && agentRuntimeForCreateOptions(c.opts) == sandboxpkg.RuntimeNative,
 	}
 }
 

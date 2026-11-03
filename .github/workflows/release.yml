@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GO_VERSION: 1.26.9
+  GO_VERSION: 1.26.10
 
 jobs:
   build:
@@ -31,13 +31,13 @@ jobs:
             runner: '["self-hosted", "Linux", "X64", "amd64"]'
           - goos: darwin
             goarch: amd64
-            runner: '["self-hosted", "Linux", "X64", "amd64"]'
+            runner: '["self-hosted", "macOS", "ARM64"]'
           - goos: linux
             goarch: arm64
             runner: '["self-hosted", "Linux", "ARM64"]'
           - goos: darwin
             goarch: arm64
-            runner: '["self-hosted", "Linux", "ARM64"]'
+            runner: '["self-hosted", "macOS", "ARM64"]'
     runs-on: ${{ fromJSON(matrix.runner) }}
     steps:
       - name: Check out release tag
@@ -88,6 +88,12 @@ jobs:
             THIRD_PARTY_NPM_DEPENDENCIES.csv.license third_party
 
           echo "archive=${archive}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check native macOS CLI
+        if: matrix.goos == 'darwin' && matrix.goarch == 'arm64'
+        run: |
+          ./package/nemocua version
+          ./package/nemocua --help
 
       - name: Upload packaged binary
         uses: actions/upload-artifact@v4

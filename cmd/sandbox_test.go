@@ -257,6 +257,10 @@ func TestSandboxMCPSyncCommandIsNestedAndValidatesArguments(t *testing.T) {
 }
 
 func TestSandboxMCPSyncCallsTargetAndPrintsSuccess(t *testing.T) {
+	oldRestart := restartSyncedRelay
+	t.Cleanup(func() { restartSyncedRelay = oldRestart })
+	var restarted string
+	restartSyncedRelay = func(_ context.Context, target string) error { restarted = target; return nil }
 	oldFactory := newSandboxLocalMCPSyncer
 	t.Cleanup(func() { newSandboxLocalMCPSyncer = oldFactory })
 	fake := &fakeSandboxLocalMCPSyncer{}
@@ -273,6 +277,9 @@ func TestSandboxMCPSyncCallsTargetAndPrintsSuccess(t *testing.T) {
 	}
 	if fake.target != "sbx_sync" {
 		t.Fatalf("SyncLocalMCP() target = %q, want sbx_sync", fake.target)
+	}
+	if restarted != "sbx_sync" {
+		t.Fatalf("restarted %q, want only sbx_sync", restarted)
 	}
 	if got, want := stdout.String(), "local MCP policy and discovery synchronized for sbx_sync\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
@@ -294,6 +301,12 @@ func TestSandboxMCPSyncReturnsFactoryError(t *testing.T) {
 }
 
 func TestSandboxMCPSyncReturnsSyncErrorWithoutSuccessOutput(t *testing.T) {
+	oldRestart := restartSyncedRelay
+	t.Cleanup(func() { restartSyncedRelay = oldRestart })
+	restartSyncedRelay = func(context.Context, string) error {
+		t.Fatal("failed sync restarted relay")
+		return nil
+	}
 	oldFactory := newSandboxLocalMCPSyncer
 	t.Cleanup(func() { newSandboxLocalMCPSyncer = oldFactory })
 	wantErr := errors.New("sync failed")
@@ -314,6 +327,29 @@ func TestSandboxMCPSyncReturnsSyncErrorWithoutSuccessOutput(t *testing.T) {
 	}
 }
 
+func TestSandboxMCPSyncReportsRestartFailure(t *testing.T) {
+	oldFactory, oldRestart := newSandboxLocalMCPSyncer, restartSyncedRelay
+	t.Cleanup(func() { newSandboxLocalMCPSyncer, restartSyncedRelay = oldFactory, oldRestart })
+	fake := &fakeSandboxLocalMCPSyncer{}
+	newSandboxLocalMCPSyncer = func(io.Writer) (sandboxLocalMCPSyncer, error) { return fake, nil }
+	want := errors.New("service restart failed")
+	restartSyncedRelay = func(_ context.Context, target string) error {
+		if fake.target != target {
+			t.Fatal("restart ran before target sync")
+		}
+		return want
+	}
+	var output bytes.Buffer
+	command := *sandboxMCPSyncCmd
+	command.SetOut(&output)
+	if err := command.RunE(&command, []string{"one"}); !errors.Is(err, want) {
+		t.Fatalf("lost restart error: %v", err)
+	}
+	if output.Len() != 0 {
+		t.Fatalf("reported success on restart failure: %s", output.String())
+	}
+}
+
 func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -325,13 +361,13 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 	if err := os.WriteFile(registryPath, []byte("servers:\n  documents:\n    url: http://host.openshell.internal:8091/mcp\n"), 0o600); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_full"}); err != nil {
+	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_full", AgentRuntime: sandboxpkg.RuntimeCodex}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
-	runtime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"version":1,"tools":[{"name":"computer.screenshot","service":"computer","method":"GET","path":"/screenshot/","available":true,"description":"Capture current desktop state"},{"name":"agent.computer_control","service":"agent","method":"tool_call","path":"computer_control","available":true,"description":"FULL AGENT PROMPT"}]}`}}
+	runtime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"version":1,"tools":[{"name":"computer.screenshot","service":"computer","method":"GET","path":"/screenshot/","available":true,"description":"Capture current desktop state"},{"name":"agent.computer_control","service":"agent","method":"tool_call","path":"computer_control","available":true,"description":"FULL AGENT PROMPT"}]}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return runtime, nil
 	}
@@ -341,7 +377,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "30", "--", "python3", "/app/run.py", "--tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.nemocua_runs", "tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("last args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -369,13 +405,13 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	stubManagedGatewayManifest(t)
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lite: true}); err != nil {
+	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lite: true, AgentRuntime: sandboxpkg.RuntimeNative}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
-	runtime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"version":1,"tools":[]}`}}
+	runtime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"version":1,"tools":[]}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return runtime, nil
 	}
@@ -384,7 +420,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "python3", "/app/run_lite.py", "tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -514,10 +550,11 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 		_, _ = io.WriteString(operationalOutput, "progress and OpenShell build output\n")
 		return &fakeLifecycleManager{
 			createView: sandbox.View{Record: sandbox.Record{
-				ID:               "sbx_json",
-				State:            "created",
-				OpenShellVersion: "v0.0.106",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				ID:                       "sbx_json",
+				ImageVerificationSkipped: true,
+				State:                    "created",
+				OpenShellVersion:         "v0.0.106",
+				SandboxPackage:           "nemocua-ubuntu-24.04",
 			}},
 		}, nil
 	}
@@ -533,7 +570,8 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 
 	var payload struct {
 		Sandbox struct {
-			ID string `json:"id"`
+			ID                       string `json:"id"`
+			ImageVerificationSkipped bool   `json:"image_verification_skipped"`
 		} `json:"sandbox"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
@@ -541,6 +579,9 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 	}
 	if payload.Sandbox.ID != "sbx_json" {
 		t.Fatalf("sandbox id = %q, want sbx_json", payload.Sandbox.ID)
+	}
+	if !payload.Sandbox.ImageVerificationSkipped {
+		t.Fatal("JSON output omitted skipped image verification")
 	}
 	if got := stderr.String(); !strings.Contains(got, "progress and OpenShell build output") {
 		t.Fatalf("stderr = %q, want operational output", got)
@@ -763,6 +804,37 @@ func TestSandboxCreatePassesPullPolicyToLifecycleManager(t *testing.T) {
 	}
 }
 
+func TestSandboxCreateSkipVerificationFlagReachesLifecycleManager(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("AWS_ENV", "")
+	oldFactory, oldPostCreateLink := newSandboxLifecycleManager, postCreateSandboxVMLink
+	t.Cleanup(func() {
+		newSandboxLifecycleManager, postCreateSandboxVMLink = oldFactory, oldPostCreateLink
+	})
+	fake := &fakeLifecycleManager{createView: sandbox.View{Record: sandbox.Record{ID: "local-agent"}}}
+	newSandboxLifecycleManager = func(io.Writer) (sandboxLifecycleManager, error) { return fake, nil }
+	postCreateSandboxVMLink = func(context.Context, io.Writer, string) error { return nil }
+	command := &cobra.Command{Use: "create", RunE: sandboxCreateCmd.RunE}
+	command.Flags().AddFlagSet(sandboxCreateCmd.Flags())
+	for _, name := range []string{"agent-image", "pull-policy", "skip-image-verification"} {
+		flag := command.Flags().Lookup(name)
+		previous, changed := flag.Value.String(), flag.Changed
+		t.Cleanup(func() { _ = flag.Value.Set(previous); flag.Changed = changed })
+	}
+	command.SetOut(io.Discard)
+	command.SetErr(io.Discard)
+	command.SetArgs([]string{"--agent-image", "nemocua-agent:relay-fix", "--pull-policy", "never", "--skip-image-verification"})
+	if err := command.ExecuteContext(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !fake.createOpts.SkipImageVerification || fake.createOpts.AgentImage != "nemocua-agent:relay-fix" || fake.createOpts.PullPolicy != sandboxpkg.PullPolicyNever {
+		t.Fatalf("local image options: %+v", fake.createOpts)
+	}
+	if flag := sandboxCreateCmd.Flags().Lookup("skip-image-verification"); flag.DefValue != "false" {
+		t.Fatalf("verification skip is enabled by default: %s", flag.DefValue)
+	}
+}
+
 func TestSandboxCreateRejectsInvalidPullPolicyBeforeCreatingManager(t *testing.T) {
 	t.Setenv("AWS_ENV", "")
 	oldFactory := newSandboxLifecycleManager
@@ -820,6 +892,34 @@ func TestSandboxCreateRejectsBaseTagWithCodex(t *testing.T) {
 	err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, sandboxCreateFlags{codex: true, baseTag: "v0.0.1"})
 	if err == nil || !strings.Contains(err.Error(), "--base-tag cannot be used with --codex") {
 		t.Fatalf("error = %v, want base-tag/codex validation", err)
+	}
+}
+
+func TestSandboxCreateRequiresCodexForPublishedImage(t *testing.T) {
+	for _, flags := range []sandboxCreateFlags{
+		{agentImage: sandboxpkg.CodexSandboxBaseImage},
+		{baseTag: sandboxpkg.CodexSandboxImageTag},
+		{agentImage: sandboxpkg.CodexSandboxImageRepo, baseTag: sandboxpkg.CodexSandboxImageTag},
+		{agentImage: "mirror.example/agent:" + sandboxpkg.CodexSandboxImageTag},
+		{agentImage: sandboxpkg.CodexSandboxBaseImage + "@sha256:abc"},
+		{baseTag: sandboxpkg.CodexSandboxImageTag, lite: true},
+		{agentImage: sandboxpkg.CodexSandboxBaseImage, parser: true},
+	} {
+		err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, flags)
+		if err == nil || !strings.Contains(err.Error(), "requires --codex") {
+			t.Fatalf("flags=%+v: expected explicit Codex selection, got %v", flags, err)
+		}
+	}
+	for _, flags := range []sandboxCreateFlags{
+		{codex: true},
+		{codex: true, agentImage: sandboxpkg.CodexSandboxBaseImage},
+		{codex: true, agentImage: "nemocua-codex:local"},
+		{agentImage: sandboxpkg.DefaultSandboxBaseImage},
+		{baseTag: "v0.1.0"},
+	} {
+		if err := validateSandboxCreateFlags(flags); err != nil {
+			t.Fatalf("flags=%+v: %v", flags, err)
+		}
 	}
 }
 
@@ -917,7 +1017,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	if !strings.Contains(output, "sbx_1") || !strings.Contains(output, "vm-alpha") {
 		t.Fatalf("stdout = %q", output)
 	}
-	if !strings.Contains(output, "BASE_IMAGE") || !strings.Contains(output, "v0.0.1") || !strings.Contains(output, "v0.0.2-codex") {
+	if !strings.Contains(output, "BASE_IMAGE") || !strings.Contains(output, "v0.0.1") || !strings.Contains(output, sandboxpkg.CodexSandboxImageTag) {
 		t.Fatalf("stdout = %q", output)
 	}
 	if strings.Contains(output, "ghcr.io/nvidia/nemocua:v0.0.1") {
@@ -972,22 +1072,38 @@ func (f *fakeLifecycleManager) Info(context.Context, string) (sandbox.View, erro
 }
 
 type fakeGatewayRuntime struct {
-	args        []string
-	argsHistory [][]string
-	runFn       func([]string) (openshell.Result, error)
-	result      openshell.Result
-	results     []openshell.Result
-	err         error
-	errs        []error
+	currentAgent bool
+	args         []string
+	argsHistory  [][]string
+	runFn        func([]string) (openshell.Result, error)
+	result       openshell.Result
+	results      []openshell.Result
+	err          error
+	errs         []error
 }
 
-func (f *fakeGatewayRuntime) Run(_ context.Context, args ...string) (openshell.Result, error) {
+func (f *fakeGatewayRuntime) Run(_ context.Context, args ...string) (result openshell.Result, err error) {
+	// Array fixtures describe inventory items. Render the pinned CLI envelope
+	// only for sandbox list; gateway registration list still returns an array.
+	defer func() {
+		var payload map[string]json.RawMessage
+		if f.currentAgent && json.Unmarshal([]byte(result.Stdout), &payload) == nil && payload != nil && payload["ok"] == nil {
+			result.Stdout = `{"ok":true,"data":` + result.Stdout + `}`
+		}
+		if strings.Contains(strings.Join(args, " "), "sandbox list") && strings.HasPrefix(strings.TrimSpace(result.Stdout), "[") {
+			result.Stdout = `{"sandboxes":` + result.Stdout + `,"next_page_token":""}`
+		}
+	}()
+
 	f.args = append([]string(nil), args...)
 	f.argsHistory = append(f.argsHistory, append([]string(nil), args...))
+	if f.currentAgent && strings.HasSuffix(strings.Join(args, " "), "nemocua_agent --help") {
+		return openshell.Result{Stdout: "--mcp-registry PATH"}, nil
+	}
 	if f.runFn != nil {
 		return f.runFn(f.args)
 	}
-	err := f.err
+	err = f.err
 	if len(f.errs) > 0 {
 		err = f.errs[0]
 		f.errs = f.errs[1:]
@@ -1088,12 +1204,25 @@ func TestSandboxCreatePrintsOpenShellOutputOnFailure(t *testing.T) {
 	}
 }
 
-func TestSandboxCreateAllowsAgentImageWithLite(t *testing.T) {
+func TestSandboxCreateAllowsAgentImageWithLiteAndCodex(t *testing.T) {
 	if err := validateSandboxCreateFlags(sandboxCreateFlags{lite: true, agentImage: "registry.example/agent:v1"}); err != nil {
 		t.Fatalf("validateSandboxCreateFlags() error = %v", err)
 	}
-	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: "registry.example/agent:v1"}); err == nil {
-		t.Fatal("--agent-image accepted with --codex")
+	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: "registry.example/agent:v1"}); err != nil {
+		t.Fatalf("custom Codex image rejected: %v", err)
+	}
+}
+
+func TestCodexParserFlagsRejectedBeforeExecution(t *testing.T) {
+	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, parser: true}); err == nil {
+		t.Fatal("Codex accepted parser at creation")
+	}
+	installTaskSandboxRecord(t, sandbox.Record{ID: "codex-parser", AgentRuntime: sandboxpkg.RuntimeCodex})
+	for _, enabled := range []bool{false, true} {
+		err := runSandboxEdit(t.Context(), io.Discard, "codex-parser", enabled, true)
+		if err == nil || !strings.Contains(err.Error(), "parser flags cannot be used") {
+			t.Fatalf("enabled=%v: %v", enabled, err)
+		}
 	}
 }
 
@@ -1538,7 +1667,7 @@ func TestSandboxAgentLabelMarksLiteSandboxes(t *testing.T) {
 	}{
 		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative}, "nemocua-agent"},
 		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, Lite: true}, "nemocua-agent"},
-		{sandbox.Record{Lite: true}, "nemocua (legacy Lite; recreate)"},
+		{sandbox.Record{Lite: true}, "nemocua (recreate required)"},
 		{sandbox.Record{AgentRuntime: "codex"}, "codex"},
 	} {
 		if got := sandboxAgentLabel(test.record); got != test.want {
