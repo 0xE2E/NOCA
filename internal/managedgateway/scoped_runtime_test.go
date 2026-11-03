@@ -6,6 +6,7 @@ package managedgateway
 import (
 	"context"
 	"errors"
+	"io"
 	"reflect"
 	"strings"
 	"testing"
@@ -47,6 +48,57 @@ func TestDeletionPollingPreservesManagedScope(t *testing.T) {
 
 type recordingCommandRuntime struct {
 	calls [][]string
+}
+
+type inputCommandRuntime struct {
+	recordingCommandRuntime
+	input string
+}
+
+func (r *inputCommandRuntime) RunWithInput(_ context.Context, input io.Reader, args ...string) (openshell.Result, error) {
+	data, err := io.ReadAll(input)
+	if err != nil {
+		return openshell.Result{}, err
+	}
+	r.input = string(data)
+	r.calls = append(r.calls, append([]string(nil), args...))
+	return openshell.Result{Stdout: "delivered"}, nil
+}
+
+func TestPrivateStdinDeliveryPreservesManagedScope(t *testing.T) {
+	base := &inputCommandRuntime{}
+	scoped, err := NewScopedRuntime(base, Manifest{Name: "owned", Endpoint: "https://127.0.0.1:18080"}, "other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bound := &BoundRuntime{scoped: scoped}
+	for _, runner := range []interface {
+		RunWithInput(context.Context, io.Reader, ...string) (openshell.Result, error)
+	}{scoped, bound} {
+		base.calls = nil
+		args := []string{"sandbox", "exec", "one", "--no-tty", "--", "tool", "--workspace", "workload"}
+		if _, err := runner.RunWithInput(t.Context(), strings.NewReader("synthetic-secret"), args...); err != nil {
+			t.Fatal(err)
+		}
+		want := append([]string{"--gateway", "owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "other"}, args...)
+		if !reflect.DeepEqual(base.calls, [][]string{want}) || base.input != "synthetic-secret" {
+			t.Fatalf("private delivery lost its scope or input: %q", base.calls)
+		}
+		if _, err := runner.RunWithInput(t.Context(), strings.NewReader("synthetic-secret"), "--workspace", "wrong", "sandbox", "exec", "one"); err == nil || len(base.calls) != 1 {
+			t.Fatal("conflicting scope reached the input transport")
+		}
+	}
+}
+
+func TestPrivateStdinDeliveryRequiresStreamingRuntime(t *testing.T) {
+	base := &recordingCommandRuntime{}
+	scoped, err := NewScopedRuntime(base, Manifest{Name: "owned", Endpoint: "https://127.0.0.1:18080"}, "default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := scoped.RunWithInput(t.Context(), strings.NewReader("synthetic-secret"), "sandbox", "exec", "one"); err == nil || len(base.calls) != 0 {
+		t.Fatal("runtime without streaming support admitted private input")
+	}
 }
 
 func (r *recordingCommandRuntime) Run(_ context.Context, args ...string) (openshell.Result, error) {

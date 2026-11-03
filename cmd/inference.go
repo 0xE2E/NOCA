@@ -23,6 +23,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
 	"github.com/NVIDIA/NemoCUA/internal/router"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
@@ -344,6 +345,10 @@ var routerProviderCreateCmd = &cobra.Command{
 		providerType, _ := cmd.Flags().GetString("type")
 		baseURL, _ := cmd.Flags().GetString(baseURLFlagName)
 		apiKeyEnv, _ := cmd.Flags().GetString(apiKeyEnvFlagName)
+		apiKeyRef, _ := cmd.Flags().GetString("api-key-ref")
+		if apiKeyRef != "" && (cmd.Flags().Changed(apiKeyEnvFlagName) || cmd.Flags().Changed(apiKeyStdinFlagName)) {
+			return fmt.Errorf("choose one credential source: --api-key-ref, --api-key-env, or --api-key-stdin")
+		}
 		keyFromStdin, _ := cmd.Flags().GetBool(apiKeyStdinFlagName)
 		fromExisting, _ := cmd.Flags().GetBool("from-existing")
 
@@ -392,6 +397,15 @@ var routerProviderCreateCmd = &cobra.Command{
 			return fmt.Errorf("add provider: %w", err)
 		}
 
+		if apiKeyRef != "" {
+			p := cfg.Providers[name]
+			p.APIKeyRef = apiKeyRef
+			p.APIKeyEnv = ""
+			cfg.Providers[name] = p
+			if err := cfg.Validate(); err != nil {
+				return err
+			}
+		}
 		if err := router.SaveConfig(cfgPath, cfg); err != nil {
 			return fmt.Errorf(saveRouterConfigErrorFormat, err)
 		}
@@ -421,17 +435,13 @@ var routerProviderListCmd = &cobra.Command{
 		}
 
 		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-		_, _ = fmt.Fprintln(tw, "NAME\tTYPE\tKEY ENV\tCREDENTIALS")
+		_, _ = fmt.Fprintln(tw, "NAME\tTYPE\tKEY SOURCE\tCREDENTIALS")
 		for name, p := range cfg.Providers {
-			creds := "n/a"
-			if p.APIKeyEnv != "" {
-				if key, err := router.ResolveAPIKey(p); err == nil && key != "" {
-					creds = "ok"
-				} else {
-					creds = "missing"
-				}
+			creds := providerJSONStatus(p)
+			if providerKeyLabel(p) == "" {
+				creds = "n/a"
 			}
-			_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, p.Type, p.APIKeyEnv, creds)
+			_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, p.Type, providerKeyLabel(p), creds)
 		}
 		return tw.Flush()
 	},
@@ -470,9 +480,13 @@ var routerProviderUpdateCmd = &cobra.Command{
 		providerType, _ := cmd.Flags().GetString("type")
 		baseURL, _ := cmd.Flags().GetString(baseURLFlagName)
 		apiKeyEnv, _ := cmd.Flags().GetString(apiKeyEnvFlagName)
+		apiKeyRef, _ := cmd.Flags().GetString("api-key-ref")
+		if apiKeyRef != "" && (cmd.Flags().Changed(apiKeyEnvFlagName) || cmd.Flags().Changed(apiKeyStdinFlagName)) {
+			return fmt.Errorf("choose one credential source: --api-key-ref, --api-key-env, or --api-key-stdin")
+		}
 		keyFromStdin, _ := cmd.Flags().GetBool(apiKeyStdinFlagName)
 
-		if providerType == "" && baseURL == "" && apiKeyEnv == "" && !keyFromStdin {
+		if providerType == "" && baseURL == "" && apiKeyEnv == "" && apiKeyRef == "" && !keyFromStdin {
 			return fmt.Errorf("at least one of --type, --base-url, --api-key-env, or --api-key-stdin is required")
 		}
 
@@ -509,6 +523,15 @@ var routerProviderUpdateCmd = &cobra.Command{
 			return fmt.Errorf("update provider: %w", err)
 		}
 
+		if apiKeyRef != "" {
+			p := cfg.Providers[name]
+			p.APIKeyRef = apiKeyRef
+			p.APIKeyEnv = ""
+			cfg.Providers[name] = p
+			if err := cfg.Validate(); err != nil {
+				return err
+			}
+		}
 		if err := router.SaveConfig(cfgPath, cfg); err != nil {
 			return fmt.Errorf(saveRouterConfigErrorFormat, err)
 		}
@@ -753,6 +776,7 @@ func init() {
 	routerProviderCreateCmd.Flags().String("name", "", "Provider name")
 	routerProviderCreateCmd.Flags().String("type", "", "Provider type (nvidia|nvcf|openai|anthropic|local)")
 	routerProviderCreateCmd.Flags().String(baseURLFlagName, "", "Base URL override (default derived from type; required for local)")
+	routerProviderCreateCmd.Flags().String("api-key-ref", "", "Saved credential reference")
 	routerProviderCreateCmd.Flags().String(apiKeyEnvFlagName, "", "Environment variable name for API key (default derived from type)")
 	routerProviderCreateCmd.Flags().Bool("from-existing", false, "Validate that the API key env var is already set")
 	routerProviderCreateCmd.Flags().Bool(apiKeyStdinFlagName, false, "Read API key from stdin (process environment only; never written to disk)")
@@ -772,6 +796,7 @@ func init() {
 
 	routerProviderUpdateCmd.Flags().String("type", "", "Provider type (nvidia|nvcf|openai|anthropic|local)")
 	routerProviderUpdateCmd.Flags().String(baseURLFlagName, "", "Base URL override")
+	routerProviderUpdateCmd.Flags().String("api-key-ref", "", "Saved credential reference")
 	routerProviderUpdateCmd.Flags().String(apiKeyEnvFlagName, "", "Environment variable name for API key")
 	routerProviderUpdateCmd.Flags().Bool(apiKeyStdinFlagName, false, "Read API key from stdin (process environment only; never written to disk)")
 
@@ -919,7 +944,7 @@ func newProviderListJSON(cfg router.Config) providerListJSON {
 			Name:     name,
 			Type:     p.Type,
 			Endpoint: p.BaseURL,
-			KeyLabel: p.APIKeyEnv,
+			KeyLabel: providerKeyLabel(p),
 			Status:   providerJSONStatus(p),
 			Models:   []string{},
 		})
@@ -928,13 +953,20 @@ func newProviderListJSON(cfg router.Config) providerListJSON {
 	return out
 }
 
+func providerKeyLabel(p router.Provider) string {
+	if p.APIKeyRef != "" {
+		return p.APIKeyRef
+	}
+	return p.APIKeyEnv
+}
+
 func providerJSONStatus(p router.Provider) string {
-	if strings.TrimSpace(p.APIKeyEnv) == "" {
+	if p.APIKeyEnv == "" && p.APIKeyRef == "" {
 		return "ok"
 	}
 	if _, err := router.ResolveAPIKey(p); err != nil {
 		var missing *router.ErrCredentialsMissing
-		if errors.As(err, &missing) {
+		if errors.As(err, &missing) || errors.Is(err, credentials.ErrMissing) {
 			return "missing"
 		}
 		return "error"

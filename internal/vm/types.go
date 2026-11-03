@@ -70,6 +70,7 @@ type MultipassDetails struct {
 }
 
 type Record struct {
+	CredentialRef          string            `yaml:"credential_ref,omitempty"`
 	ID                     string            `yaml:"id"`
 	Kind                   Kind              `yaml:"kind"`
 	DisplayName            string            `yaml:"display_name"`

@@ -1,39 +1,124 @@
-# VM Credential Storage
+# Linux credential storage
 
-NeMoCUA stores VM credentials in:
+Linux saves NeMoCUA credentials in an operating-system protected backend. Secret Service uses the desktop user's default login collection over the session bus. An explicitly selected `systemd` backend uses `systemd-creds` and OS-managed keys for headless processes. Locked, unavailable, denied, or unsupported backends fail without an unlock prompt or plaintext fallback.
 
 ```text
-~/.nemocua/credentials.json
+CLI / trusted host agent
+          |
+          v
+ ncu1:<namespace>:<family>:<resource hash>:<generation>
+          |                              |
+          |                              +--> configuration / recovery journal
+          +--> Secret Service item
+          +--> systemd-creds ciphertext (explicit backend)
+                           OS key remains outside NeMoCUA's directory
 ```
 
-The file contains the SSH password, VNC password, and service-auth token for each VM, keyed by the stable VM ID. `~/.nemocua/vms.yaml` contains the corresponding non-secret VM metadata.
+References contain no secret or resource name. Normal metadata, lists, health responses, journals, and errors exclude secret values. `credentials read <reference> --raw` and `vm credentials <name>` explicitly reveal credentials.
 
-## Local protection
+## Configure
 
-Credentials are stored as plaintext JSON. NeMoCUA does not encrypt this file at rest or place it in an operating-system keychain.
+```sh
+nemocua credentials configure --backend secret-service
+nemocua credentials doctor
+```
 
-- `~/.nemocua/` is restricted to mode `0700`.
-- `credentials.json`, `vms.yaml`, their temporary files, and the VM registry lock file are restricted to mode `0600`.
-- Existing files with broader permissions are tightened when the VM store reads or writes them.
-- Credential and registry file paths must be regular files; symbolic links in place of either file are rejected.
+Create/unlock the default collection through the desktop's own controls. NeMoCUA never invokes Secret Service unlock/prompt operations.
 
-These controls prevent other local user accounts from reading the file. They do not protect credentials from software running as the same user, an administrator, or anyone with access to the user's backups.
+For an explicitly managed headless account, select `--backend systemd`. Root uses the system host key. Unprivileged use requires a systemd version and configuration supporting user credentials. `doctor` performs an actual encryption/decryption round trip and fails when unsupported. Backend selection cannot silently switch. A metadata backup alone cannot recover OS-encrypted secrets on another machine.
 
-Do not add `~/.nemocua/` to source control, support bundles, or cloud-synchronized folders. Consider excluding it from backups unless the backup system provides access controls appropriate for secrets.
+The default metadata root is `~/.nemocua`. `--root` and `NEMOCUA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `nemocua` command, or the absolute `NEMOCUA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
 
-## Migration
+## Saved sources
 
-Older releases stored VM credentials inside `~/.nemocua/vms.yaml`. On the first VM registry operation after upgrading, the CLI:
+- VM SSH passwords, desktop passwords, and service tokens share a referenced bundle per stable VM ID. Listing needs no unlocked backend; operations resolve only the selected VM. Renaming preserves its ID.
+- Router providers accept `api_key_ref`, mutually exclusive with `api_key_env`. References resolve once per runtime snapshot. Failed reloads report unhealthy status while retaining the last verified snapshot.
+- Guardrails stores stdin-supplied keys as references. Docker receives a private memory-backed file. The entrypoint reads it into the service process; secret values are absent from arguments and Docker `Config.Env`.
+- Agent model/parser settings accept `api_key_ref` or `api_key_file`; services accept `auth_token_ref` or `auth_token_file`; transfer accepts `password_ref` or `password_file`. Conflicting sources fail. Linux runtime files must be owned, private regular files on tmpfs/ramfs.
+- MCP accepts `authorization_ref` (complete header value), `headers_ref`, and `env_ref`. References force host execution through the existing protected relay. CLI registration supports `--authorization-ref`, `--header-ref HEADER=REFERENCE`, and `--env-ref NAME=REFERENCE`.
+- OAuth caches and relay authorization databases retain their existing Fernet identity. Their key files contain `NCU1:<reference>`. Logout retires its cached key. Reference generations participate in MCP authorization binding.
+- The Go host MCP client resolves references directly. Its separate OAuth cache and the shared Go relay ledger use the same protected key references; no host Python process or credential bridge is required for host MCP operations.
+- Managed gateway TLS and JWT keys use references and owned runtime links. Upstream certificate-generation, registration, temporary, and backup copies stay on tmpfs. An encrypted registration snapshot restores metadata and client identity after runtime loss.
 
-1. Locks the VM registry.
-2. Reads the legacy credentials.
-3. Writes and syncs `credentials.json` with mode `0600`.
-4. Atomically rewrites `vms.yaml` without credential fields.
+External environment sources and user-managed SSH identity files remain under their owner's control. Migration does not search arbitrary files or import external credentials. Existing non-Linux persistence and Windows agent DPAPI behavior are preserved.
 
-If the operation is interrupted before the metadata rewrite, the next command retries the migration. When both files contain credentials for the same VM, `credentials.json` is authoritative.
+## Migration and recovery
 
-## Displaying and deleting credentials
+```sh
+nemocua credentials migrate --dry-run --agent-config /absolute/path/config.toml
+nemocua credentials migrate --agent-config /absolute/path/config.toml
+nemocua credentials inspect --agent-config /absolute/path/config.toml
+nemocua credentials generations
+```
 
-Normal list, status, JSON, progress, and log output does not include the service-auth token. `nemocua vm credentials <name>` is an explicit secret-revealing command and prints the stored VM credentials by design.
+Pass every separately owned agent configuration explicitly. Migration handles known application fields, legacy VM files, Guardrails, MCP keys, and the owned gateway. It preserves passwords, encryption keys, and signing identity, and does not revoke remote clients.
 
-Removing or destroying a registered VM removes its entry from `credentials.json` while preserving credentials for other VMs. File deletion reduces accidental exposure but should not be treated as guaranteed secure erasure on SSDs, copy-on-write filesystems, or backups.
+```text
+owned legacy source
+       |
+       +--> immutable destination + non-secret staging reference
+       |                  |
+       |                  v
+       |             read back and compare
+       |                  |
+       +--> encrypted recovery copy + migration journal
+                          |
+                          v
+                   atomic reference rewrite
+                          |
+                          v
+                verify resolver, remove legacy source
+```
+
+Failure retains the source until verified replacement. Interrupted backend acknowledgements leave recoverable `staging` references. Migration can be retried. VM metadata edits refuse to discard un-migrated credentials. Deferred deletions remain queued across subsequent changes.
+
+`inspect` reports local persistence evidence. `references_detected` does not prove runtime or remote migration. Encrypted recovery copies remain until explicitly retired. After updating consumers, remove an unused generation with `credentials delete <reference>`. Local references are checked; external files and remote clients still need owner verification. `--force` explicitly bypasses this check. There is no speculative automatic garbage collection.
+
+## Runtime delivery and upgrades
+
+```text
+host vault --> resolve --> private pipe --> SSH / OpenShell stdin
+                                                    |
+                          +-------------------------+------------------+
+                          |                                            |
+                    native agent                                 Linux services
+                    tmpfs token file                             token verifiers
+                    TOML saves path                              systemd ciphertext
+                          |                                            |
+                    trusted HTTP client                    LoadCredentialEncrypted
+                          +--------------- HTTPS/TLS <----- runtime TLS key
+```
+
+A native sandbox receives only its service token, without the host reference, backend configuration, OAuth keys, or vault command. Unlink removes its token file and source setting. Older agents and unsupported runtimes fail with an upgrade requirement.
+
+Secure Linux deployment requires a signed package with `credential-contract.json` version 1, SHA-256 token verification, and runtime TLS support. It uses noninteractive sudo, encrypts TLS keys over stdin, and installs a uniquely named systemd unit with `LoadCredentialEncrypted`. Authentication files contain token hashes. Lifecycle health checks receive the bearer token privately from the host store.
+
+The secure launcher uses `NEMOCUA_SECURE_CREDENTIALS=1`, `NEMOCUA_SERVICE_CREDENTIAL_FORMAT=sha256-v1`, and `NEMOCUA_SERVICE_*` authentication/TLS paths. Matching services must use these environment-variable names.
+
+Legacy target packages require an explicit compatible upgrade/reinstallation. Host migration does not prove removal of older remote installation copies or change remote Windows persistence. Retire obsolete target stages through their deployment lifecycle after verifying their consumers.
+
+Rotation creates a new generation, updates/verifies clients, then retires the old generation. Linux service verifiers admit both generations during transition. After all clients are updated:
+
+```sh
+nemocua credentials retire-service-tokens <vm> --clients-updated
+```
+
+This verifies the active token over TLS before removing previous remote verifiers. VM removal commits metadata first and retains a cleanup queue if the backend is unavailable. Gateway destruction retires keys after its service and registration are removed.
+
+## Operational limits
+
+Metadata uses owner-only permissions. Linux rejects linked credential files and linked parent directories. Runtime keys are removed after owned consumers stop. Running processes may retain resolved credentials in memory; locking a collection does not revoke that memory. Root access, same-user compromise, remote copies, and prior backups need their own controls. Removing a former plaintext file does not guarantee physical erasure.
+
+See [live qualification](../live_tests/credentials/README.md) for reproducible checks and fixture boundaries.
+
+### Local GUI and release qualification, 2026-10-16
+
+A Linux ARM64 X11 desktop ran the installed agent wheel and all three services built with the production PyInstaller specifications, manylinux 2.34 image, and shared Python 3.11.9. A real model task confirmed a browser form, typed and saved a Mousepad document using desktop actions, and read it through the terminal service. Independent file bytes, screenshots, persisted task state, events, and model/tool history agreed. The task succeeded after automatic recovery from stale state and an invalid evidence citation, using 78 model requests. It did not use terminal writes or semantic `set_text` to create the document.
+
+The provider key stayed in the Linux host's systemd encrypted store and was used by the candidate router. The agent resolved its service token through the Go bridge and a real Secret Service collection. The production service launcher passed restart, restoration of the same TLS key from the store, token rotation with a grace period, and rejection after retirement. Temporary credentials and processes were removed after verification.
+
+Linux CLI tests, lint, vet, complexity, reachable-vulnerability scanning, documentation checks, 643 installed-agent tests (43 optional skips), five container checks, 145 service tests, and 838 Computer Interaction tests passed. CLI archives built for Linux/macOS on AMD64/ARM64. The intermittent macOS cancellation failure also reproduced on the unchanged base commit.
+
+This is local candidate qualification. The GUI task ran directly through the installed agent; a fresh signed CLI/gateway/sandbox/VM deployment remains unqualified. The new agent image failed the normal verification gate, production signing material was unavailable, and native Linux AMD64 service/image/GUI qualification was not run. No production trust anchor was changed and no release was published.
+
+An existing browser contract issue remains: browser state returned the fixture URL's host/port as its title instead of the document's `NemoCUA live smoke` title. The browser service source was unchanged by this credential work. Keep this finding and the baseline macOS cancellation failure visible in release sign-off.

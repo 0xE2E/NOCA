@@ -143,6 +143,7 @@ func TestGuardrailCommandsToggleRouterPolicy(t *testing.T) {
 }
 
 func installFakeDockerForCommand(t *testing.T) {
+	t.Cleanup(guardrail.SetCredentialStorageForTesting(false))
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("fake Docker server lifecycle uses Unix signals")

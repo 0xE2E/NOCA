@@ -10,7 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path"
+	"path/filepath"
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
@@ -234,7 +236,12 @@ func (c *Client) launchWithBroker(ctx context.Context, target, taskID, runsDir s
 	if c.MCPBroker == nil {
 		return 0, false, nil
 	}
-	lock := flock.New(c.MCPBroker.Registry + ".launch.lock")
+	// A linked VM needs a broker even before the user registers any MCP
+	// servers, so the registry directory may not exist on the first launch.
+	if err := os.MkdirAll(filepath.Dir(c.MCPBroker.Registry), 0o700); err != nil {
+		return 0, true, fmt.Errorf("prepare MCP runtime launch lock: %w", err)
+	}
+	lock := flock.New(c.MCPBroker.Registry+".launch.lock", flock.SetPermissions(0o600))
 	locked, err := lock.TryLockContext(ctx, 100*time.Millisecond)
 	if err != nil || !locked {
 		return 0, true, errors.New("could not lock MCP runtime launch")

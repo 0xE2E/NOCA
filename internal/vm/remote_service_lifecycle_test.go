@@ -273,7 +273,7 @@ func TestObserveLinuxServicesReportsOwnedAuthenticatedHealth(t *testing.T) {
 		t.Fatalf("services = %#v", status.Services)
 	}
 	joined := strings.Join(commands, "\n")
-	for _, want := range []string{"lsof -tiTCP", "/proc/$pid/exe", "/health/live", "/health/ready", "Authorization: Bearer $auth_token", "--cacert"} {
+	for _, want := range []string{"lsof -tiTCP", "/proc/$pid/exe", "/health/live", "/health/ready", "Authorization: Bearer %s", "curl --config -", "--cacert"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("Linux observation command missing %q:\n%s", want, joined)
 		}
@@ -408,7 +408,10 @@ func TestServiceLifecycleReportsRemoteObservationFailureAsStructuredError(t *tes
 		Dial: func(context.Context, string, string, *ssh.ClientConfig) (sshClient, error) {
 			return &fakeSSHClient{}, nil
 		},
-		RunCommand: func(context.Context, sshClient, string) (string, error) {
+		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "cmp -s --") {
+				return "", nil
+			}
 			call++
 			if call == 1 {
 				return linuxActiveStageJSON(), nil
@@ -430,6 +433,9 @@ func lifecycleTestInstaller(t *testing.T, commands *[]string, outputs ...string)
 			return &fakeSSHClient{}, nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "cmp -s --") && strings.Contains(command, "secure-launch.sh") {
+				return "", nil
+			}
 			*commands = append(*commands, command)
 			if strings.Contains(command, "missing launch asset") {
 				return "", nil

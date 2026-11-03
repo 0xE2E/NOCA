@@ -26,17 +26,23 @@ const (
 // Proxy is an http.Handler that routes incoming inference requests to upstream
 // providers based on the loaded Config.
 type Proxy struct {
-	mu        sync.RWMutex
-	config    Config
-	client    *http.Client
-	startTime time.Time
-	tel       *telemetry
+	mu                     sync.RWMutex
+	config                 Config
+	client                 *http.Client
+	startTime              time.Time
+	tel                    *telemetry
+	credentialError        error
+	pendingCredentialError error
+	credentialMu           sync.Mutex
+	pendingConfig          *Config
 }
 
 // NewProxy creates a Proxy with the given initial config.
 func NewProxy(cfg Config) *Proxy {
-	return &Proxy{
-		config: cfg,
+	cfg, credentialError := prepareCredentials(cfg)
+	p := &Proxy{
+		credentialError: credentialError,
+		config:          cfg,
 		client: &http.Client{
 			Transport: &http.Transport{
 				MaxIdleConnsPerHost: 10,
@@ -46,17 +52,73 @@ func NewProxy(cfg Config) *Proxy {
 		startTime: time.Now(),
 		tel:       newTelemetry(),
 	}
+	if credentialError != nil {
+		p.pendingConfig = &cfg
+		p.pendingCredentialError = credentialError
+	}
+	return p
 }
 
 // ReloadConfig atomically replaces the running config.
 func (p *Proxy) ReloadConfig(cfg Config) {
+	p.credentialMu.Lock()
+	defer p.credentialMu.Unlock()
+	prepared, err := prepareCredentials(cfg)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.config = cfg
+	p.publishCredentials(prepared, err)
+}
+
+// Caller holds mu. A failed reload leaves the active snapshot available and
+// retains the new configuration for retry after a transient backend outage.
+func (p *Proxy) publishCredentials(prepared Config, err error) {
+	p.pendingCredentialError = err
+	p.pendingConfig = nil
+	if err == nil {
+		p.credentialError = nil
+		p.config = prepared
+	} else {
+		p.pendingConfig = &prepared
+	}
+}
+
+func (p *Proxy) retryPendingCredentials(ctx context.Context) {
+	if !p.credentialMu.TryLock() {
+		return
+	}
+	p.mu.RLock()
+	pending := p.pendingConfig
+	activeReady := p.credentialError == nil
+	p.mu.RUnlock()
+	if pending == nil {
+		p.credentialMu.Unlock()
+		return
+	}
+	if activeReady {
+		// A locked backend must not delay health probes or requests served by the
+		// working snapshot. The credential mutex permits only one bounded retry.
+		go func() {
+			retryCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			p.retryCredentialSnapshot(retryCtx, pending)
+		}()
+		return
+	}
+	p.retryCredentialSnapshot(ctx, pending)
+}
+
+// Caller transfers ownership of credentialMu to this attempt.
+func (p *Proxy) retryCredentialSnapshot(ctx context.Context, pending *Config) {
+	defer p.credentialMu.Unlock()
+	prepared, err := retryCredentials(ctx, *pending)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.publishCredentials(prepared, err)
 }
 
 // ServeHTTP dispatches to health, parser, or inference handlers.
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p.retryPendingCredentials(r.Context())
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/health":
 		p.handleHealth(w)
@@ -78,16 +140,25 @@ func (p *Proxy) handleHealth(w http.ResponseWriter) {
 	p.mu.RLock()
 	routes := len(p.config.Routes)
 	providers := len(p.config.Providers)
+	credentialError := p.credentialError
+	reloadPending := p.pendingCredentialError != nil
 	p.mu.RUnlock()
 
 	w.Header().Set(contentTypeHeader, jsonContentType)
-	w.WriteHeader(http.StatusOK)
+	status := "ok"
+	if credentialError != nil {
+		status = "credential_unavailable"
+		w.WriteHeader(http.StatusServiceUnavailable)
+	} else {
+		w.WriteHeader(http.StatusOK)
+	}
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"status":    "ok",
-		"pid":       os.Getpid(),
-		"routes":    routes,
-		"providers": providers,
-		"uptime":    time.Since(p.startTime).Truncate(time.Second).String(),
+		"status":                    status,
+		"credential_reload_pending": reloadPending,
+		"pid":                       os.Getpid(),
+		"routes":                    routes,
+		"providers":                 providers,
+		"uptime":                    time.Since(p.startTime).Truncate(time.Second).String(),
 	})
 }
 

@@ -14,6 +14,7 @@ import (
 )
 
 func TestTransferApprovalBoundaries(t *testing.T) {
+	t.Cleanup(relay.SetCredentialStorageForTesting(false))
 	ctx := context.Background()
 	directory, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -117,6 +118,7 @@ func TestApprovalNormalizesOnlyOptionalDefaults(t *testing.T) {
 }
 
 func TestTransferScopeWithoutMCPServers(t *testing.T) {
+	t.Cleanup(relay.SetCredentialStorageForTesting(false))
 	ctx := context.Background()
 	dir, e := filepath.EvalSymlinks(t.TempDir())
 	if e != nil {
@@ -185,6 +187,7 @@ func assertCompletedReceipt(t *testing.T, ctx context.Context, ledger *relay.Led
 }
 
 func TestMixedApprovalBatchPreservesOrderAndSchemaValidation(t *testing.T) {
+	t.Cleanup(relay.SetCredentialStorageForTesting(false))
 	directory, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

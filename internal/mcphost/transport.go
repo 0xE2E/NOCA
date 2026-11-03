@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
 	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/auth"
@@ -23,6 +24,8 @@ import (
 )
 
 type value = map[string]any
+
+var credentialStore = credentials.Default
 
 type ConnectOptions struct {
 	Interactive bool
@@ -50,17 +53,43 @@ func newTransport(ctx context.Context, registry, name string, s localmcp.Registr
 	if s.Command != "" {
 		return commandTransport(ctx, s)
 	}
+	headers, err := credentialHeaders(ctx, s)
+	if err != nil {
+		return nil, nil, err
+	}
+	return httpTransport(ctx, registry, name, s, options, headers)
+}
+
+func credentialHeaders(ctx context.Context, s localmcp.RegistryServer) (http.Header, error) {
 	headers := http.Header{}
 	for name, ref := range s.HeadersEnv {
 		v, err := environment(ref)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		headers.Set(name, v)
+	}
+	for name, ref := range s.HeadersRef {
+		v, err := savedCredential(ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		headers.Set(name, v)
+	}
+	if s.AuthorizationRef != "" {
+		v, err := savedCredential(ctx, s.AuthorizationRef)
+		if err != nil {
+			return nil, err
+		}
+		headers.Set("Authorization", v)
 	}
 	if s.Authorization != "" && headers.Get("Authorization") == "" {
 		headers.Set("Authorization", s.Authorization)
 	}
+	return headers, nil
+}
+
+func httpTransport(ctx context.Context, registry, name string, s localmcp.RegistryServer, options ConnectOptions, headers http.Header) (mcp.Transport, func(), error) {
 	var handler auth.OAuthHandler
 	cleanup := func() {}
 	if s.OAuth != nil {
@@ -95,8 +124,26 @@ func commandTransport(ctx context.Context, s localmcp.RegistryServer) (mcp.Trans
 		}
 		cmd.Env = append(cmd.Env, name+"="+v)
 	}
+	for name, ref := range s.EnvRef {
+		v, err := savedCredential(ctx, ref)
+		if err != nil {
+			return nil, nil, err
+		}
+		cmd.Env = append(cmd.Env, name+"="+v)
+	}
 	cmd.Stderr = io.Discard
 	return &mcp.CommandTransport{Command: cmd, TerminateDuration: 5 * time.Second}, func() {}, nil
+}
+
+func savedCredential(ctx context.Context, ref string) (string, error) {
+	data, err := credentialStore().Read(ctx, ref)
+	if err != nil {
+		return "", err
+	}
+	if strings.ContainsAny(string(data), "\r\n\x00") {
+		return "", credentials.ErrCorrupt
+	}
+	return string(data), nil
 }
 
 func environment(name string) (string, error) {

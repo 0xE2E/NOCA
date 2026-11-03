@@ -255,6 +255,10 @@ func TestStandaloneProcessRequiresUIDExecutableAndEnvironmentMatch(t *testing.T)
 
 func testOwnedManifest(t *testing.T, goos string) Manifest {
 	t.Helper()
+	// Lifecycle fixtures inject their credentials and do not use a host vault.
+	previous := credentialStorageEnabled
+	credentialStorageEnabled = func(string) bool { return false }
+	t.Cleanup(func() { credentialStorageEnabled = previous })
 	t.Setenv("HOME", t.TempDir())
 	root := config.OpenShellGatewayDir()
 	if err := os.MkdirAll(root, 0o700); err != nil {
@@ -1691,6 +1695,26 @@ func TestSystemdServiceValuesAreQuotedAndEscaped(t *testing.T) {
 	}
 	if _, err := quoteSystemdValue("/tmp/bad\npath", true); err == nil {
 		t.Fatal("newline-containing systemd path was accepted")
+	}
+}
+
+func TestSecureSystemdServicePreservesV014LifecycleSettings(t *testing.T) {
+	manifest := testOwnedManifest(t, "linux")
+	previous := credentialStorageEnabled
+	credentialStorageEnabled = func(string) bool { return true }
+	t.Cleanup(func() { credentialStorageEnabled = previous })
+	manager := Manager{GOOS: "linux"}
+	_, data, err := manager.renderServiceDefinition(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"ExecStartPre=", "credentials prepare-gateway --manifest", "KillMode=mixed", "TimeoutStopSec=60", "Environment="} {
+		if !strings.Contains(string(data), want) {
+			t.Fatalf("secure service definition lost %q", want)
+		}
+	}
+	if strings.Contains(string(data), "EnvironmentFile=") {
+		t.Fatal("secure service definition restored an environment file hidden from ownership inspection")
 	}
 }
 

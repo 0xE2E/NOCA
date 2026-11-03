@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
@@ -71,6 +72,22 @@ func (r *ScopedRuntime) Run(ctx context.Context, args ...string) (openshell.Resu
 		return openshell.Result{}, err
 	}
 	return r.base.Run(ctx, scoped...)
+}
+
+// RunWithInput keeps private stdin delivery bound to the same gateway and
+// workspace as ordinary commands. A runtime without streaming support fails.
+func (r *ScopedRuntime) RunWithInput(ctx context.Context, input io.Reader, args ...string) (openshell.Result, error) {
+	scoped, err := r.bindArgs(args)
+	if err != nil {
+		return openshell.Result{}, err
+	}
+	runtime, ok := r.base.(interface {
+		RunWithInput(context.Context, io.Reader, ...string) (openshell.Result, error)
+	})
+	if !ok {
+		return openshell.Result{}, errors.New("managed OpenShell runtime does not support private stdin delivery")
+	}
+	return runtime.RunWithInput(ctx, input, scoped...)
 }
 
 // RunQuiet preserves gateway/workspace binding while capturing polling output.
@@ -238,6 +255,10 @@ func (r *BoundRuntime) EnsureSandboxBinary(ctx context.Context, architecture str
 
 func (r *BoundRuntime) Run(ctx context.Context, args ...string) (openshell.Result, error) {
 	return r.scoped.Run(ctx, args...)
+}
+
+func (r *BoundRuntime) RunWithInput(ctx context.Context, input io.Reader, args ...string) (openshell.Result, error) {
+	return r.scoped.RunWithInput(ctx, input, args...)
 }
 
 func (r *BoundRuntime) RunQuiet(ctx context.Context, args ...string) (openshell.Result, error) {

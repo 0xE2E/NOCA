@@ -79,7 +79,7 @@ func localTestPackages(t *testing.T, platform string, requests *int) ServicePack
 
 func checkLocalRegistration(t *testing.T, platform string, packages ServicePackageManager) {
 	t.Helper()
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	detector := &fakePlatformDetector{platform: platform}
 	installer := &fakeServiceInstaller{}
 	controller := &fakeServiceLifecycleController{}

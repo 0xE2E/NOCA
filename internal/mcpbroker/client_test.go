@@ -9,9 +9,11 @@ import (
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 )
 
 func TestNativeBrokerIgnoresLegacyAgentCommand(t *testing.T) {
+	t.Cleanup(relay.SetCredentialStorageForTesting(false))
 	t.Setenv("PATH", t.TempDir())
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {

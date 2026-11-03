@@ -79,10 +79,17 @@ func runGuardrailConfigure(cmd *cobra.Command, _ []string) error {
 	}
 	keyStdin, _ := cmd.Flags().GetBool("api-key-stdin")
 	if keyStdin {
-		if err := mgr.SaveKey(cmd.InOrStdin()); err != nil {
+		ref, err := mgr.SaveKey(cmd.Context(), cmd.InOrStdin())
+		if err != nil {
 			return err
 		}
-		cfg.CredentialSource = "file"
+		cfg.CredentialSource, cfg.CredentialRef = "file", ref
+		if ref != "" {
+			cfg.CredentialSource = "store"
+		}
+	}
+	if err := cfg.Validate(); err != nil {
+		return err
 	}
 	if err := guardrail.Save(filepath.Join(mgr.Root, guardrailConfigFile), cfg); err != nil {
 		return err
@@ -114,6 +121,7 @@ func applyGuardrailFlags(cmd *cobra.Command, cfg *guardrail.Config) {
 	if cmd.Flags().Changed(guardrailAPIKeyEnvFlag) {
 		cfg.APIKeyEnv, _ = cmd.Flags().GetString(guardrailAPIKeyEnvFlag)
 		cfg.CredentialSource = "env"
+		cfg.CredentialRef = ""
 	}
 	if cmd.Flags().Changed("port") {
 		cfg.Port, _ = cmd.Flags().GetInt("port")

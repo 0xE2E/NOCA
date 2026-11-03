@@ -28,6 +28,7 @@ func fingerprint(s localmcp.RegistryServer) string {
 			relay.Object(v[k])[n] = val
 		}
 	}
+	bindCredentialReferences(v, s)
 	for _, a := range s.Args {
 		v["args"] = append(relay.Array(v["args"]), a)
 	}
@@ -45,6 +46,19 @@ func fingerprint(s localmcp.RegistryServer) string {
 		v["oauth"] = o
 	}
 	return relay.Digest(v)
+}
+
+func bindCredentialReferences(v value, s localmcp.RegistryServer) {
+	// Keep existing registrations compatible, while binding referenced credentials
+	// to their exact generation so rotation invalidates prior approval scopes.
+	if s.AuthorizationRef != "" {
+		v["authorization_ref"] = s.AuthorizationRef
+	}
+	for k, m := range map[string]map[string]string{"headers_ref": s.HeadersRef, "env_ref": s.EnvRef} {
+		if len(m) > 0 {
+			v[k] = m
+		}
+	}
 }
 
 func registration(registry string, scope value, name string) (localmcp.RegistryServer, error) {

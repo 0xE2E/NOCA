@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -27,6 +28,7 @@ type Config struct {
 	Model            string `yaml:"model" json:"model"`
 	Endpoint         string `yaml:"endpoint" json:"endpoint"`
 	APIKeyEnv        string `yaml:"api_key_env" json:"api_key_env"`
+	CredentialRef    string `yaml:"credential_ref,omitempty" json:"credential_ref,omitempty"`
 	CredentialSource string `yaml:"credential_source" json:"credential_source"`
 	Port             int    `yaml:"port" json:"port"`
 	TimeoutSeconds   int    `yaml:"timeout_seconds" json:"timeout_seconds"`
@@ -50,11 +52,18 @@ func (c Config) Validate() error {
 	if u.Hostname() == "integrate.api.nvidia.com" && strings.TrimRight(u.Path, "/") != "/v1" {
 		return errors.New("NVIDIA Guardrails endpoint must include /v1")
 	}
+	return c.validateCredentialsAndLimits()
+}
+
+func (c Config) validateCredentialsAndLimits() error {
 	if !environmentVariableName.MatchString(c.APIKeyEnv) {
 		return errors.New("guardrail API key environment variable name is invalid")
 	}
-	if c.CredentialSource != "" && c.CredentialSource != "env" && c.CredentialSource != "file" {
-		return errors.New("guardrail credential source must be env or file")
+	if c.CredentialSource != "" && c.CredentialSource != "env" && c.CredentialSource != "file" && c.CredentialSource != "store" {
+		return errors.New("guardrail credential source must be env, file, or store")
+	}
+	if c.CredentialSource == "store" && !credentials.ValidReference(c.CredentialRef) {
+		return errors.New("guardrail credential reference is invalid")
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		return errors.New("guardrail port must be between 1 and 65535")

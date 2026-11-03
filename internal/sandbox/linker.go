@@ -236,6 +236,15 @@ func (l *Linker) prepareLink(sandboxID, vmID string) (linkOperation, error) {
 	if linkedSandboxID != "" && linkedSandboxID != sandboxID {
 		return linkOperation{}, fmt.Errorf("vm %s is already linked to sandbox %s; unlink it first with 'nemocua sandbox unlink %s'", targetVM.DisplayName, linkedSandboxID, linkedSandboxID)
 	}
+	for n := range vmRecords {
+		if vmRecords[n].ID == sandboxRecord.LinkedVM {
+			resolved, err := l.VMs.ResolveCredentials(vmRecords[n])
+			if err != nil {
+				return linkOperation{}, err
+			}
+			vmRecords[n] = resolved
+		}
+	}
 	return linkOperation{linker: l, runtime: runtime, sandboxID: sandboxID, vmRecords: vmRecords, oldSandbox: sandboxRecord, targetVM: targetVM}, nil
 }
 
@@ -361,10 +370,19 @@ func (l *Linker) setSandboxToolServers(ctx context.Context, runtime ConfigRuntim
 	if authToken != "" {
 		caFile = sandboxcfg.ServiceTLSCAPath
 	}
+	if l.VMs.Secrets != nil {
+		return sandboxcfg.SetSecureNativeServices(ctx, runtime, sandboxID, host, authHeader, authToken, caFile)
+	}
 	return sandboxcfg.SetSandboxServices(ctx, runtime, sandboxID, host, authHeader, authToken, caFile)
 }
 
 func (l *Linker) setSandboxVMToolServers(ctx context.Context, runtime ConfigRuntime, sandboxID string, record vm.Record) error {
+	var resolveErr error
+	record, resolveErr = l.VMs.ResolveCredentials(record)
+	if resolveErr != nil {
+		return resolveErr
+	}
+
 	if record.ServiceTransport != vm.ServiceTransportHTTPS {
 		return fmt.Errorf("VM %s does not support the required HTTPS service transport; reinstall or re-add the VM", record.DisplayName)
 	}
@@ -372,6 +390,9 @@ func (l *Linker) setSandboxVMToolServers(ctx context.Context, runtime ConfigRunt
 	localCAPath := vm.ServiceTLSCAPath(record.ID)
 	if _, err := runtime.Run(ctx, "sandbox", "upload", sandboxID, localCAPath, sandboxcfg.ServiceTLSCAPath); err != nil {
 		return fmt.Errorf("upload service TLS CA to sandbox %s: %w", sandboxID, err)
+	}
+	if l.VMs.Secrets != nil {
+		return sandboxcfg.SetSecureNativeServices(ctx, runtime, sandboxID, record.Address, authHeader, authToken, sandboxcfg.ServiceTLSCAPath)
 	}
 	return sandboxcfg.SetSandboxServices(ctx, runtime, sandboxID, record.Address, authHeader, authToken, sandboxcfg.ServiceTLSCAPath)
 }

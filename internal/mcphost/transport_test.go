@@ -193,11 +193,26 @@ func TestNativeOAuthLoginRefreshLogoutAndSecretStorage(t *testing.T) {
 	if f.refreshes.Load() != 1 {
 		t.Fatalf("cached resource-bound refresh count=%d", f.refreshes.Load())
 	}
+	forceTestOAuthLogin(t, ctx, path, options)
 	if _, err = Logout(path, "docs"); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = os.Lstat(filepath.Join(store.directory, "key")); !os.IsNotExist(err) {
+		t.Fatal("logout left its cache key on disk")
+	}
 	if _, err = Check(ctx, path, "docs", ConnectOptions{}); errorCode(err) != "mcp_auth_required" {
 		t.Fatalf("logout left credentials active: %v", err)
+	}
+}
+
+func forceTestOAuthLogin(t *testing.T, ctx context.Context, path string, options ConnectOptions) {
+	t.Helper()
+	options.Force = true
+	if _, err := Check(ctx, path, "docs", options); err != nil {
+		t.Fatalf("forced login failed after retiring the previous key: %v", err)
+	}
+	if _, err := Check(ctx, path, "docs", ConnectOptions{}); err != nil {
+		t.Fatalf("forced login saved a session with a retired key: %v", err)
 	}
 }
 

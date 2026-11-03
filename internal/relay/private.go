@@ -16,10 +16,23 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/gofrs/flock"
 )
+
+var credentialStorageEnabled = credentials.Enabled
+var credentialStore = credentials.Default
+
+// SetCredentialStorageForTesting selects the legacy file adapter for tests that
+// exercise relay protocols without an operating-system credential backend.
+func SetCredentialStorageForTesting(enabled bool) func() {
+	previous := credentialStorageEnabled
+	credentialStorageEnabled = func(string) bool { return enabled }
+	return func() { credentialStorageEnabled = previous }
+}
 
 func PrivateDir(path string) error {
 	if err := RejectLinks(path); err != nil {
@@ -127,11 +140,7 @@ func LoadKey(parent context.Context, directory string) ([]byte, error) {
 		return nil, Failure("relay_busy")
 	}
 	defer func() { _ = lock.Unlock() }()
-	data, err := loadKeyData(directory)
-	if err != nil {
-		return nil, err
-	}
-	data, err = unprotectKey(data)
+	data, err := loadKeyData(ctx, directory)
 	if err != nil {
 		return nil, err
 	}
@@ -142,25 +151,69 @@ func LoadKey(parent context.Context, directory string) ([]byte, error) {
 	return key, nil
 }
 
-func loadKeyData(directory string) ([]byte, error) {
+func loadKeyData(ctx context.Context, directory string) ([]byte, error) {
 	path := filepath.Join(directory, "key")
 	data, err := ReadPrivate(path)
 	if os.IsNotExist(err) {
-		key := make([]byte, 32)
-		if _, err = rand.Read(key); err != nil {
-			return nil, err
-		}
-		data, err = protectKey([]byte(base64.URLEncoding.EncodeToString(key)))
-		if err != nil {
-			return nil, err
-		}
-		if err = AtomicPrivate(path, data); err != nil {
-			return nil, err
-		}
+		return createKeyData(ctx, path)
 	} else if err != nil {
 		return nil, err
 	}
+	store := credentialStore()
+	if strings.HasPrefix(string(data), credentials.KeyReferencePrefix) {
+		ref := strings.TrimSpace(strings.TrimPrefix(string(data), credentials.KeyReferencePrefix))
+		return store.Read(ctx, ref)
+	}
+	if credentialStorageEnabled(store.Root) {
+		return nil, errors.New("MCP credentials require explicit migration: run nemocua credentials migrate")
+	}
+	return unprotectKey(data)
+}
+
+func createKeyData(ctx context.Context, path string) ([]byte, error) {
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	data := []byte(base64.URLEncoding.EncodeToString(key))
+	var stored []byte
+	store := credentialStore()
+	if credentialStorageEnabled(store.Root) {
+		ref, err := store.Create(ctx, "mcp-key", path, data)
+		if err != nil {
+			return nil, err
+		}
+		stored = []byte(credentials.KeyReferencePrefix + ref + "\n")
+	} else {
+		var err error
+		stored, err = protectKey(data)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := AtomicPrivate(path, stored); err != nil {
+		return nil, err
+	}
 	return data, nil
+}
+
+// RetireKey removes an OAuth cache key after its encrypted token record is gone.
+func RetireKey(ctx context.Context, directory string) error {
+	path := filepath.Join(directory, "key")
+	data, err := ReadPrivate(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if strings.HasPrefix(string(data), credentials.KeyReferencePrefix) {
+		ref := strings.TrimSpace(strings.TrimPrefix(string(data), credentials.KeyReferencePrefix))
+		if err := credentialStore().Delete(ctx, ref); err != nil {
+			return err
+		}
+	}
+	return os.Remove(path)
 }
 
 // Fernet is retained for compatibility with encrypted Python host ledgers.

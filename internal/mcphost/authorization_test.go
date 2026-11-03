@@ -24,6 +24,7 @@ type hostFixture struct {
 
 func fixtureDirectory(t *testing.T) string {
 	t.Helper()
+	t.Cleanup(relay.SetCredentialStorageForTesting(false))
 	p, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

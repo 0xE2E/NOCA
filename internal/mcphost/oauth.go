@@ -102,12 +102,13 @@ func (s *oauthStore) clear(ctx context.Context) error {
 	}
 	defer unlock()
 	p := filepath.Join(s.directory, "session.enc")
-	if err := relay.CheckPrivate(p, false); os.IsNotExist(err) {
-		return nil
-	} else if err != nil {
+	if err := relay.CheckPrivate(p, false); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	return os.Remove(p)
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return relay.RetireKey(ctx, s.directory)
 }
 
 // Logout clears only this server/URL/client/scope binding's Go token record.
@@ -134,6 +135,10 @@ func oauthHandler(ctx context.Context, registry, name string, server localmcp.Re
 	}
 	if options.Force {
 		if err = store.clear(ctx); err != nil {
+			return nil, nil, err
+		}
+		store, err = openOAuthStore(ctx, registry, name, server)
+		if err != nil {
 			return nil, nil, err
 		}
 	}

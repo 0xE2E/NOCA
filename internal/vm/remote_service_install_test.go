@@ -498,6 +498,9 @@ func TestRemoteServiceInstallerRefreshServiceAuthLinuxWritesExistingStageToken(t
 			return &fakeSSHClient{}, nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "cmp -s --") {
+				return "", nil
+			}
 			commands = append(commands, command)
 			if len(commands) == 1 {
 				return `{"version":"0.0.63","path":"/opt/nemocua/services/0.0.63"}`, nil

@@ -382,10 +382,11 @@ func (w *vmCreateWorkflow) installServices(ctx context.Context) (string, error) 
 	w.progress(CreateProgressDetail, CreateProgressStageDeployServices, fmt.Sprintf("NeMoCUA services package resolved: %s", ref.FileName))
 	w.progress(CreateProgressStart, CreateProgressStageDeployServices, fmt.Sprintf("installing NeMoCUA services package on %s:%d", w.info.IPv4, defaultSSHPort))
 	if err := w.manager.ServiceInstaller.Install(ctx, InstallOptions{
-		Connection:       w.connection,
-		Package:          ref,
-		ServiceAuthToken: w.serviceAuthToken,
-		ServiceTLS:       w.serviceTLS,
+		SecureCredentials: w.manager.Store.Secrets != nil,
+		Connection:        w.connection,
+		Package:           ref,
+		ServiceAuthToken:  w.serviceAuthToken,
+		ServiceTLS:        w.serviceTLS,
 		Progress: func(message string) {
 			w.progress(CreateProgressDetail, CreateProgressStageDeployServices, message)
 		},
@@ -463,10 +464,11 @@ func (w *vmCreateWorkflow) sshConnection() SSHConnectionInfo {
 
 func (w *vmCreateWorkflow) serviceAuthOptions(connection SSHConnectionInfo) ServiceAuthOptions {
 	return ServiceAuthOptions{
-		Connection:       connection,
-		Platform:         w.platform,
-		ServiceAuthToken: w.serviceAuthToken,
-		ServiceTLS:       w.serviceTLS,
+		SecureCredentials: w.manager.Store.Secrets != nil,
+		Connection:        connection,
+		Platform:          w.platform,
+		ServiceAuthToken:  w.serviceAuthToken,
+		ServiceTLS:        w.serviceTLS,
 		Progress: func(message string) {
 			w.progress(CreateProgressDetail, CreateProgressStageDeployServices, message)
 		},

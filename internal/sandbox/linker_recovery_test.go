@@ -85,7 +85,7 @@ func recoveryFixture(t *testing.T, agentRuntime string) (*Linker, *recoveryRunti
 		t.Fatal(err)
 	}
 	sandboxes := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	vms := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	vms := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := sandboxes.UpsertSandbox(Record{ID: "sandbox", AgentRuntime: agentRuntime, Lite: lite}); err != nil {
 		t.Fatal(err)
 	}

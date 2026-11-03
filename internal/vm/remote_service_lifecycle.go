@@ -6,6 +6,7 @@ package vm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -159,6 +160,10 @@ func (i RemoteServiceInstaller) runServiceLifecycle(ctx context.Context, opts Se
 	if err != nil {
 		return ServiceLifecycleStatus{Platform: platform, State: ServiceStateError, Services: []ServiceProcessStatus{}, Error: err.Error()}, err
 	}
+	i, err = i.prepareLifecycleCredentials(ctx, client, opts, platform, stageDir)
+	if err != nil {
+		return ServiceLifecycleStatus{Platform: platform, ActiveStage: stageDir, Version: stageVersion(stageDir), State: ServiceStateError, Services: []ServiceProcessStatus{}, Error: err.Error()}, err
+	}
 	status, err := operation(ctx, i, client, stageDir)
 	status.Platform = platform
 	status.ActiveStage = stageDir
@@ -281,8 +286,12 @@ func linuxServiceDefinitionsScript(stageDir string) string {
 	return fmt.Sprintf(`stage=%s
 token_file="$stage/service-auth-token"
 ca_file="$stage/service-tls/ca.pem"
-auth_token=""
-if [ -s "$token_file" ]; then auth_token=$(tail -n 1 "$token_file" | tr -d '\r\n'); fi
+auth_token="${NEMOCUA_SERVICE_RUNTIME_TOKEN:-}"
+if [ -z "$auth_token" ] && [ -s "$token_file" ]; then auth_token=$(tail -n 1 "$token_file" | tr -d '\r\n'); fi
+credential_curl() {
+  escaped_auth=$(printf '%%s' "$auth_token" | sed 's/\\/\\\\/g;s/"/\\"/g')
+  printf 'header = "Authorization: Bearer %%s"\n' "$escaped_auth" | curl --config - "$@"
+}
 `, shellQuote(stageDir))
 }
 
@@ -348,8 +357,8 @@ inspect_service() {
   if [ "$owned" = true ]; then
     owned_count=$((owned_count+1))
     if [ -n "$auth_token" ] && [ -s "$ca_file" ] && command -v curl >/dev/null 2>&1; then
-      live_code=$(curl --silent --show-error --output /dev/null --write-out '%%{http_code}' --max-time 5 --cacert "$ca_file" -H "Authorization: Bearer $auth_token" "https://127.0.0.1:${port}${live_path}" 2>/dev/null || printf '0')
-      ready_code=$(curl --silent --show-error --output /dev/null --write-out '%%{http_code}' --max-time 5 --cacert "$ca_file" -H "Authorization: Bearer $auth_token" "https://127.0.0.1:${port}${ready_path}" 2>/dev/null || printf '0')
+      live_code=$(credential_curl --silent --show-error --output /dev/null --write-out '%%{http_code}' --max-time 5 --cacert "$ca_file" "https://127.0.0.1:${port}${live_path}" 2>/dev/null || printf '0')
+      ready_code=$(credential_curl --silent --show-error --output /dev/null --write-out '%%{http_code}' --max-time 5 --cacert "$ca_file" "https://127.0.0.1:${port}${ready_path}" 2>/dev/null || printf '0')
     fi
     if [ "$live_code" = 200 ]; then live=true; live_count=$((live_count+1)); fi
     if [ "$ready_code" = 200 ]; then ready=true; ready_count=$((ready_count+1)); fi
@@ -407,6 +416,8 @@ assert_owned_listener() {
 assert_owned_listener 8000 computer-interaction-service
 assert_owned_listener 8001 browser-use-service
 assert_owned_listener 8002 terminal-use-service
+secure_unit="nemocua-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
+if [ -s "$stage/$secure_unit" ]; then sudo -n systemctl stop "$secure_unit"; fi
 
 owned_pids=""
 for proc_exe in /proc/[0-9]*/exe; do
@@ -468,6 +479,8 @@ printf 'NEMOCUA_SERVICES_STOPPED=true\n'
 func linuxServiceLifecycleStartCommand(stageDir string) string {
 	script := fmt.Sprintf(`set -eu
 stage=%s
+secure_unit="nemocua-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
+if [ -s "$stage/$secure_unit" ]; then sudo -n systemctl start "$secure_unit"; printf 'NEMOCUA_SERVICES_LAUNCH_STARTED=true\n'; exit 0; fi
 for required in run_executables.sh service-auth-token service-tls/server-cert.pem service-tls/server-key.pem service-tls/ca.pem; do
   if [ ! -s "$stage/$required" ]; then echo "active NeMoCUA services stage is missing $required: $stage" >&2; exit 1; fi
 done
@@ -480,16 +493,15 @@ printf 'NEMOCUA_SERVICES_LAUNCH_STARTED=true\n'
 
 func linuxServiceLifecycleVerifyCommand(stageDir string) string {
 	script := fmt.Sprintf(`set -eu
-stage=%s
-token=$(tail -n 1 "$stage/service-auth-token" | tr -d '\r\n')
-if [ -z "$token" ]; then echo "active NeMoCUA service auth token is empty" >&2; exit 1; fi
+%s
+if [ -z "$auth_token" ]; then echo "active NeMoCUA service auth token is empty" >&2; exit 1; fi
 deadline=$(($(date +%%s)+%d))
 while true; do
   missing=""
   for port in 8000 8001 8002; do
     health_path=/health
     if [ "$port" = 8000 ]; then health_path=/health/ready; fi
-    if curl -fsS --max-time 5 --cacert "$stage/service-tls/ca.pem" -H "Authorization: Bearer $token" "https://127.0.0.1:${port}${health_path}" >/dev/null 2>&1; then continue; fi
+    if credential_curl -fsS --max-time 5 --cacert "$stage/service-tls/ca.pem" "https://127.0.0.1:${port}${health_path}" >/dev/null 2>&1; then continue; fi
     missing="$missing $port"
   done
   if [ -z "$missing" ]; then exit 0; fi
@@ -500,7 +512,7 @@ while true; do
   fi
   sleep 2
 done
-`, shellQuote(stageDir), serviceReadinessTimeoutSeconds)
+`, linuxServiceDefinitionsScript(stageDir), serviceReadinessTimeoutSeconds)
 	return shellCommandPrefix + shellQuote(script)
 }
 
@@ -664,6 +676,8 @@ Write-Output 'NEMOCUA_SERVICES_STOPPED=true'
 func (i RemoteServiceInstaller) preflightServiceStart(ctx context.Context, client sshClient, platform, stage string) error {
 	script := fmt.Sprintf(`set -eu
 stage=%s
+secure_unit="nemocua-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
+if [ -s "$stage/$secure_unit" ]; then test -s "$stage/service-tls/server-key.cred"; exit 0; fi
 for file in run_executables.sh computer-interaction-service browser-use-service terminal-use-service service-auth-token service-tls/ca.pem service-tls/server-cert.pem service-tls/server-key.pem; do
  [ -s "$stage/$file" ] || { echo "missing launch asset: $file" >&2; exit 1; }
 done`, shellQuote(stage))
@@ -712,4 +726,21 @@ func (i RemoteServiceInstaller) observeAfterServiceFailure(ctx context.Context, 
 		return after, cause
 	}
 	return ServiceLifecycleStatus{}, fmt.Errorf("%w; additionally failed to observe services: %v", cause, err)
+}
+
+func (i RemoteServiceInstaller) prepareLifecycleCredentials(ctx context.Context, client sshClient, opts ServiceLifecycleOptions, platform, stageDir string) (RemoteServiceInstaller, error) {
+	if !isLinuxServicePlatform(platform) {
+		return i, nil
+	}
+	secure, err := i.secureLinuxDeployment(ctx, client, stageDir)
+	if err != nil {
+		return i, err
+	}
+	if !secure {
+		return i, nil
+	}
+	if strings.TrimSpace(opts.ServiceAuthToken) == "" || strings.ContainsAny(opts.ServiceAuthToken, "\r\n\x00") {
+		return i, errors.New("invalid runtime service credential")
+	}
+	return i.withRuntimeToken(opts.ServiceAuthToken), nil
 }

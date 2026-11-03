@@ -68,6 +68,8 @@ func (m *Manager) runServiceLifecycle(ctx context.Context, id string, operation 
 		ctx = context.Background()
 	}
 	status, err := operation(ctx, m.ServiceController, ServiceLifecycleOptions{
+		ServiceAuthToken:  record.ServiceAuthToken,
+		SecureCredentials: m.Store.Secrets != nil,
 		Connection: SSHConnectionInfo{
 			Local: record.Kind == KindLocal,
 			Host:  record.Address, Port: port, Username: record.Username, Password: record.Password,

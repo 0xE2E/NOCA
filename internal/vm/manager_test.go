@@ -31,7 +31,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestNewManagerInitializesServiceDependencies(t *testing.T) {
-	manager := NewManager(NewStore(filepath.Join(t.TempDir(), "vms.yaml")), &fakeMultipass{}, nil)
+	manager := NewManager(NewFileStore(filepath.Join(t.TempDir(), "vms.yaml")), &fakeMultipass{}, nil)
 
 	if _, ok := manager.PlatformDetector.(SSHPlatformDetector); !ok {
 		t.Fatalf("PlatformDetector = %T, want SSHPlatformDetector", manager.PlatformDetector)
@@ -102,7 +102,7 @@ func assertMultipassNoVNCURL(t *testing.T, got string) {
 }
 
 func TestManagerCreatePersistsValidatedMultipassVM(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info: MultipassInfo{IPv4: "192.168.64.8"},
 	}
@@ -269,7 +269,7 @@ func TestGuestSSHPasswordAuthCommandPrecedesCloudInitConfiguration(t *testing.T)
 }
 
 func TestManagerCreateClonesStoppedBaseWithoutReprovisioning(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		state: MultipassStateStopped,
 		info:  MultipassInfo{IPv4: "192.168.64.22"},
@@ -369,7 +369,7 @@ func assertStoppedBaseCloneProgress(t *testing.T, progress []CreateProgressEvent
 func TestManagerCreateRejectsBaseThatIsNotStopped(t *testing.T) {
 	mp := &fakeMultipass{state: MultipassStateRunning}
 	manager := &Manager{
-		Store:             NewStore(filepath.Join(t.TempDir(), "vms.yaml")),
+		Store:             NewFileStore(filepath.Join(t.TempDir(), "vms.yaml")),
 		Multipass:         mp,
 		Validator:         &fakeValidator{},
 		IDGenerator:       func() string { return "vm-clone" },
@@ -391,7 +391,7 @@ func TestManagerCreatePreservesCompletedBaseWhenFinalCloneFails(t *testing.T) {
 		cloneErr: errors.New("clone failed"),
 	}
 	manager := &Manager{
-		Store:             NewStore(filepath.Join(t.TempDir(), "vms.yaml")),
+		Store:             NewFileStore(filepath.Join(t.TempDir(), "vms.yaml")),
 		Multipass:         mp,
 		Validator:         &fakeValidator{},
 		IDGenerator:       func() string { return "vm-clone" },
@@ -420,7 +420,7 @@ func TestManagerCreateStartsServicesOnCloneBuiltFromNewBase(t *testing.T) {
 		},
 	}
 	manager := &Manager{
-		Store:     NewStore(filepath.Join(t.TempDir(), "vms.yaml")),
+		Store:     NewFileStore(filepath.Join(t.TempDir(), "vms.yaml")),
 		Multipass: mp,
 		Validator: &fakeValidator{},
 		PerformanceNow: sequenceTimeNow(t,
@@ -467,7 +467,7 @@ func TestManagerCreateStartsServicesOnCloneBuiltFromNewBase(t *testing.T) {
 }
 
 func TestManagerCreatePersistsDesktopMetadata(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 	validator := &fakeValidator{}
 	manager := &Manager{
@@ -505,7 +505,7 @@ func TestManagerCreateDoesNotUseLegacyServiceBinaryCopy(t *testing.T) {
 
 	for _, name := range cases {
 		t.Run(name, func(t *testing.T) {
-			store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+			store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 			mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 			manager := &Manager{
 				Store:             store,
@@ -538,7 +538,7 @@ func TestManagerCreateDoesNotUseLegacyServiceBinaryCopy(t *testing.T) {
 }
 
 func TestManagerCreateGeneratesVNCPasswordWhenUnset(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 	validator := &fakeValidator{}
 	generatedPasswords := []string{"ssh-secret-0001", "vnc-secret-0002"}
@@ -583,7 +583,7 @@ func TestManagerCreateGeneratesVNCPasswordWhenUnset(t *testing.T) {
 }
 
 func TestManagerCreateReportsProgressStages(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info: MultipassInfo{IPv4: "192.168.64.8"},
 	}
@@ -633,7 +633,7 @@ func TestManagerCreateReportsProgressStages(t *testing.T) {
 }
 
 func TestManagerCreatePassesRequestedServiceVersionToPackages(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 	manager := &Manager{
 		Store:             store,
@@ -664,7 +664,7 @@ func TestManagerCreatePassesRequestedServiceVersionToPackages(t *testing.T) {
 }
 
 func TestManagerCreateReportsStructuredProgressEvents(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 	validator := &fakeValidator{}
 	manager := &Manager{
@@ -736,7 +736,7 @@ func TestManagerCreateReportsStructuredProgressEvents(t *testing.T) {
 }
 
 func TestManagerCreateEmitsDetailEventsForVerboseDiagnostics(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 	validator := &fakeValidator{}
 	manager := &Manager{
@@ -776,7 +776,7 @@ func TestManagerCreateEmitsDetailEventsForVerboseDiagnostics(t *testing.T) {
 }
 
 func TestManagerCreateEmitsCleanupProgressWhenRollbackSucceeds(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
 	validator := &fakeValidator{err: errors.New("ssh failed")}
 	manager := &Manager{
@@ -809,7 +809,7 @@ func TestManagerCreateEmitsCleanupProgressWhenRollbackSucceeds(t *testing.T) {
 }
 
 func TestManagerCreateEmitsCleanupFailureDetailWhenRollbackDeleteFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info:      MultipassInfo{IPv4: "192.168.64.8"},
 		deleteErr: errors.New("delete failed"),
@@ -845,7 +845,7 @@ func TestManagerCreateEmitsCleanupFailureDetailWhenRollbackDeleteFails(t *testin
 }
 
 func TestManagerCreateCleansUpLaunchFailureWhenInstanceWasPartiallyCreated(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		launchErr: errors.New("timed out waiting for vm-alpha to launch"),
 	}
@@ -885,7 +885,7 @@ func TestManagerCreateCleansUpLaunchFailureWhenInstanceWasPartiallyCreated(t *te
 }
 
 func TestManagerCreateDeletesMultipassVMWhenValidationFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info: MultipassInfo{IPv4: "192.168.64.8"},
 	}
@@ -917,7 +917,7 @@ func TestManagerCreateDeletesMultipassVMWhenValidationFails(t *testing.T) {
 }
 
 func TestManagerCreateRetriesSSHValidationUntilSuccess(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info: MultipassInfo{IPv4: "192.168.64.8"},
 	}
@@ -965,7 +965,7 @@ func TestManagerCreateRetriesSSHValidationUntilSuccess(t *testing.T) {
 }
 
 func TestManagerDestroyPreservesRecordWhenMultipassDeleteFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -996,7 +996,7 @@ func TestManagerDestroyPreservesRecordWhenMultipassDeleteFails(t *testing.T) {
 }
 
 func TestManagerCreateReportsCleanupDeleteFailure(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info:      MultipassInfo{IPv4: "192.168.64.8"},
 		deleteErr: errors.New("delete failed"),
@@ -1025,7 +1025,7 @@ func TestManagerCreateReportsCleanupDeleteFailure(t *testing.T) {
 }
 
 func TestManagerCreateRollsBackWithDetachedContextWhenCallerCanceled(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{
 		info: MultipassInfo{IPv4: "192.168.64.8"},
 	}
@@ -1068,7 +1068,7 @@ func TestManagerCreateRollsBackWithDetachedContextWhenCallerCanceled(t *testing.
 }
 
 func TestManagerAddRejectsDuplicateDisplayName(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "shared", Port: 22, CreatedAt: now, UpdatedAt: now}); err != nil {
 		t.Fatalf("seed Upsert() error = %v", err)
@@ -1096,7 +1096,7 @@ func TestManagerAddRejectsDuplicateDisplayName(t *testing.T) {
 }
 
 func TestManagerAddBYOVMUsesProvidedAddressWithoutMultipass(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	validator := &fakeValidator{}
 	detector := &fakePlatformDetector{platform: "linux-x86_64"}
@@ -1157,7 +1157,7 @@ func TestManagerAddBYOVMUsesProvidedAddressWithoutMultipass(t *testing.T) {
 
 func TestManagerAddBYOVMEnablesTLSForCapableServicePackage(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	installer := &fakeServiceInstaller{}
 	manager := &Manager{
 		Store:            store,
@@ -1187,7 +1187,7 @@ func TestManagerAddBYOVMEnablesTLSForCapableServicePackage(t *testing.T) {
 }
 
 func TestManagerAddBYOVMAllowsLatestServiceVersionWhenConfigMissing(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	validator := &fakeValidator{}
 	detector := &fakePlatformDetector{platform: "linux-x86_64"}
 	packages := &fakeServicePackages{
@@ -1237,7 +1237,7 @@ func TestManagerAddBYOVMAllowsLatestServiceVersionWhenConfigMissing(t *testing.T
 }
 
 func TestManagerAddBYOVMPersistsServiceMetadata(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 14, 10, 0, 0, 0, time.UTC)
 	manager := &Manager{
 		Store:            store,
@@ -1290,7 +1290,7 @@ func TestManagerAddBYOVMPersistsServiceMetadata(t *testing.T) {
 }
 
 func TestManagerAddBYOVMDoesNotRequireWindowsPythonPromptBeforeInstall(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	validator := &fakeValidator{}
 	detector := &fakePlatformDetector{platform: "windows"}
 	packages := &fakeServicePackages{
@@ -1347,7 +1347,7 @@ func TestManagerAddBYOVMDoesNotRequireWindowsPythonPromptBeforeInstall(t *testin
 }
 
 func TestManagerAddBYOVMDeploysServicesAndPersistsRecord(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 30, 15, 0, 0, 0, time.UTC)
 	detector := &fakePlatformDetector{platform: "windows"}
 	packages := &fakeServicePackages{
@@ -1419,7 +1419,7 @@ func TestManagerAddBYOVMDeploysServicesAndPersistsRecord(t *testing.T) {
 }
 
 func TestManagerAddBYOVMRefreshesServiceAuthWhenPortsAlreadyActive(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	packages := &fakeServicePackages{
 		ref: ServicePackageRef{
 			Platform:  "linux-x86_64",
@@ -1515,7 +1515,7 @@ func assertActiveServicesProgress(t *testing.T, progress []string) {
 }
 
 func TestManagerAddBYOVMDeploysServicesWhenPortsAreInactive(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	packages := &fakeServicePackages{
 		ref: ServicePackageRef{
 			Platform:  "linux-x86_64",
@@ -1595,7 +1595,7 @@ func TestManagerAddBYOVMDeploysServicesWhenPortsAreInactive(t *testing.T) {
 }
 
 func TestManagerAddBYOVMFailsWhenServiceStatusCheckFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	statusChecker := &fakeServiceStatusChecker{err: errors.New("status check failed")}
 	manager := &Manager{
 		Store:                store,
@@ -1624,7 +1624,7 @@ func TestManagerAddBYOVMFailsWhenServiceStatusCheckFails(t *testing.T) {
 }
 
 func TestManagerAddBYOVMReportsVerboseProgress(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	detector := &fakePlatformDetector{platform: "linux-x86_64"}
 	packages := &fakeServicePackages{
 		ref: ServicePackageRef{
@@ -1681,7 +1681,7 @@ func TestManagerAddBYOVMReportsVerboseProgress(t *testing.T) {
 }
 
 func TestManagerAddBYOVMPassesRequestedServiceVersionToPackages(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	packages := &fakeServicePackages{
 		ref: ServicePackageRef{
 			Platform:  "linux-x86_64",
@@ -1717,7 +1717,7 @@ func TestManagerAddBYOVMPassesRequestedServiceVersionToPackages(t *testing.T) {
 }
 
 func TestManagerAddBYOVMReportsPackageAndInstallerProgress(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	packagePath := filepath.Join(t.TempDir(), "nemocua-services-windows-v0.0.60.zip")
 	manager := &Manager{
 		Store:            store,
@@ -1771,7 +1771,7 @@ func TestManagerAddBYOVMReportsPackageAndInstallerProgress(t *testing.T) {
 }
 
 func TestManagerAddBYOVMReportsVerboseDetailProgress(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	packagePath := filepath.Join(t.TempDir(), "nemocua-services-linux-x86_64-v0.0.60.tar.gz")
 	manager := &Manager{
 		Store:            store,
@@ -1819,7 +1819,7 @@ func TestManagerAddBYOVMReportsVerboseDetailProgress(t *testing.T) {
 }
 
 func TestManagerAddBYOVMDoesNotPersistWhenServiceInstallFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 30, 16, 0, 0, 0, time.UTC)
 	manager := &Manager{
 		Store:            store,
@@ -1854,7 +1854,7 @@ func TestManagerAddBYOVMDoesNotPersistWhenServiceInstallFails(t *testing.T) {
 	}
 }
 func TestManagerAddMultipassUsesInstanceInfoAddress(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.55"}}
 	validator := &fakeValidator{}
@@ -1915,7 +1915,7 @@ func TestManagerAddMultipassUsesInstanceInfoAddress(t *testing.T) {
 }
 
 func TestManagerAddMultipassDoesNotPersistServiceAuthToken(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.55"}}
 	manager := &Manager{
 		Store:              store,
@@ -1956,7 +1956,7 @@ func TestManagerAddMultipassDoesNotPersistServiceAuthToken(t *testing.T) {
 }
 
 func TestManagerDestroyDeletesMultipassThenRemovesRegistryRecord(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -1989,7 +1989,7 @@ func TestManagerDestroyDeletesMultipassThenRemovesRegistryRecord(t *testing.T) {
 }
 
 func TestManagerDestroyFallsBackToDisplayNameForLegacyMultipassRecord(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-legacy-id",
@@ -2021,7 +2021,7 @@ func TestManagerDestroyFallsBackToDisplayNameForLegacyMultipassRecord(t *testing
 }
 
 func TestManagerDestroyRemovesRegistryWhenMultipassInstanceMissing(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -2051,7 +2051,7 @@ func TestManagerDestroyRemovesRegistryWhenMultipassInstanceMissing(t *testing.T)
 }
 
 func TestManagerRemoveClearsLinkedSandboxesAndSkipsStaleEntries(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -2099,7 +2099,7 @@ func TestManagerRemoveClearsLinkedSandboxesAndSkipsStaleEntries(t *testing.T) {
 }
 
 func TestManagerRemoveAbortsWhenSandboxResetFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	seed := Record{
 		ID:          "vm-alpha",
@@ -2143,7 +2143,7 @@ func TestManagerRemoveAbortsWhenSandboxResetFails(t *testing.T) {
 }
 
 func TestManagerDestroyClearsLinkedSandboxesBeforeDeletingVM(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -2187,7 +2187,7 @@ func TestManagerDestroyClearsLinkedSandboxesBeforeDeletingVM(t *testing.T) {
 }
 
 func TestManagerDestroyPersistsClearedLinksWhenMultipassDeleteFails(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -2228,7 +2228,7 @@ func TestManagerDestroyPersistsClearedLinksWhenMultipassDeleteFails(t *testing.T
 }
 
 func TestManagerRemoveReturnsNotFoundForMissingRecord(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",
@@ -2257,7 +2257,7 @@ func TestManagerRemoveReturnsNotFoundForMissingRecord(t *testing.T) {
 }
 
 func TestManagerListReturnsRegistryRecordsWithoutMultipassInspection(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	for _, record := range []Record{
 		{
@@ -2338,7 +2338,7 @@ func TestManagerListReturnsRegistryRecordsWithoutMultipassInspection(t *testing.
 }
 
 func TestManagerListIgnoresMultipassConnectivityFailures(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC)
 	if err := store.Upsert(Record{
 		ID:          "vm-alpha",

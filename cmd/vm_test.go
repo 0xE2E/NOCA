@@ -991,6 +991,8 @@ func TestNewVMManagerResetsSandboxThroughManagedManifestScope(t *testing.T) {
 	if !ok {
 		t.Fatalf("newVMManager() = %T", newVMManager())
 	}
+	// This fixture checks gateway scoping with the legacy config-rewrite transport.
+	manager.Store = vm.NewFileStore(config.VMsPath())
 	if err := manager.Store.Upsert(vm.Record{ID: "vm-alpha", Address: "10.0.0.10", ServiceTransport: vm.ServiceTransportHTTPS}); err != nil {
 		t.Fatal(err)
 	}
@@ -1084,6 +1086,8 @@ func vmRemovalFixture(t *testing.T, agentRuntime string, failPolicy bool) (*vm.M
 	t.Cleanup(func() { resolveGatewayRuntime = originalResolve })
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 	manager := newVMManager().(*vm.Manager)
+	// The shell fixture exercises plaintext config rollback, not secure stdin delivery.
+	manager.Store = vm.NewFileStore(config.VMsPath())
 	if err := manager.Store.Upsert(vm.Record{ID: "vm-a", Kind: vm.KindBYOVM, Address: "10.0.0.10", ServiceTransport: vm.ServiceTransportHTTPS, ServiceAuthToken: "secret"}); err != nil {
 		t.Fatal(err)
 	}
@@ -1302,7 +1306,7 @@ func TestVMCredentialsPrintsStoredCredentials(t *testing.T) {
 	defer func() { newVMStore = oldVMStoreFactory }()
 
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{
 		ID:               "vm-alpha",
 		Kind:             vm.KindMultipass,
@@ -1320,7 +1324,7 @@ func TestVMCredentialsPrintsStoredCredentials(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmCredentialsCmd.OutOrStdout()
@@ -1352,7 +1356,7 @@ func TestVMCredentialsRendersMissingDesktopMetadataAsDash(t *testing.T) {
 	defer func() { newVMStore = oldVMStoreFactory }()
 
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{
 		ID:          "vm-alpha",
 		Kind:        vm.KindBYOVM,
@@ -1364,7 +1368,7 @@ func TestVMCredentialsRendersMissingDesktopMetadataAsDash(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmCredentialsCmd.OutOrStdout()
@@ -1411,7 +1415,7 @@ func TestVMCredentialsReturnsNotFound(t *testing.T) {
 	defer func() { newVMStore = oldVMStoreFactory }()
 
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	err := vmCredentialsCmd.RunE(vmCredentialsCmd, []string{"missing"})
 	if err == nil {
@@ -1440,11 +1444,11 @@ func TestVMRemoveDelegatesToManager(t *testing.T) {
 		}
 	}
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.20", Port: 22}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmRemoveCmd.OutOrStdout()
@@ -1480,11 +1484,11 @@ func TestVMDestroyDelegatesToManager(t *testing.T) {
 		}
 	}
 	vmPath := filepath.Join(t.TempDir(), "vms.yaml")
-	vmStore := vm.NewStore(vmPath)
+	vmStore := vm.NewFileStore(vmPath)
 	if err := vmStore.Upsert(vm.Record{ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.20", Port: 22}); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	newVMStore = func() *vm.Store { return vm.NewStore(vmPath) }
+	newVMStore = func() *vm.Store { return vm.NewFileStore(vmPath) }
 
 	var out bytes.Buffer
 	oldOut := vmDestroyCmd.OutOrStdout()

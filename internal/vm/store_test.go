@@ -15,7 +15,7 @@ import (
 )
 
 func TestStoreUpsertListGetDeleteRoundTrip(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 15, 0, 0, 0, time.UTC)
 
 	record := Record{
@@ -87,7 +87,7 @@ func TestStoreUpsertListGetDeleteRoundTrip(t *testing.T) {
 }
 
 func TestStoreRoundTripPreservesDesktopMetadata(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 14, 9, 0, 0, 0, time.UTC)
 
 	record := Record{
@@ -122,7 +122,7 @@ func TestStoreRoundTripPreservesDesktopMetadata(t *testing.T) {
 }
 
 func TestStoreGetAndDeleteFallBackToDisplayName(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 
 	if err := store.Upsert(Record{
 		ID:          "vm-1779218584750381000",
@@ -158,7 +158,7 @@ func TestStoreGetAndDeleteFallBackToDisplayName(t *testing.T) {
 }
 
 func TestStoreGetAndDeletePreferIDOverDisplayName(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	records := []Record{
 		{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "friendly-name", Address: "10.0.0.1"},
 		{ID: "vm-beta", Kind: KindBYOVM, DisplayName: "vm-alpha", Address: "10.0.0.2"},
@@ -188,7 +188,7 @@ func TestStoreGetAndDeletePreferIDOverDisplayName(t *testing.T) {
 }
 
 func TestStoreDeleteAmbiguousDisplayNameReturnsError(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	records := []Record{
 		{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "shared-name", Address: "10.0.0.1"},
 		{ID: "vm-beta", Kind: KindBYOVM, DisplayName: "shared-name", Address: "10.0.0.2"},
@@ -214,7 +214,7 @@ func TestStoreDeleteAmbiguousDisplayNameReturnsError(t *testing.T) {
 }
 
 func TestStoreSaveDoesNotPersistLinkedSandboxField(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 14, 9, 0, 0, 0, time.UTC)
 
 	record := Record{
@@ -242,7 +242,7 @@ func TestStoreSaveDoesNotPersistLinkedSandboxField(t *testing.T) {
 	}
 }
 func TestStoreDeleteMissingReturnsNotFoundAndPreservesRegistry(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 15, 0, 0, 0, time.UTC)
 
 	if err := store.Upsert(Record{
@@ -281,7 +281,7 @@ func TestStoreDeleteMissingReturnsNotFoundAndPreservesRegistry(t *testing.T) {
 
 func TestStoreSaveUsesRestrictivePermissions(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "vms.yaml")
-	store := NewStore(path)
+	store := NewFileStore(path)
 
 	if err := store.Save([]Record{{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "vm-alpha", Port: 22}}); err != nil {
 		t.Fatalf("Save() error = %v", err)
@@ -300,7 +300,7 @@ func TestStoreSaveUsesRestrictivePermissions(t *testing.T) {
 func TestStoreSaveSeparatesAndHydratesCredentials(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vms.yaml")
-	store := NewStore(path)
+	store := NewFileStore(path)
 	record := Record{
 		ID:               "vm-alpha",
 		Kind:             KindBYOVM,
@@ -369,7 +369,7 @@ func TestStoreLoadMigratesLegacyCredentials(t *testing.T) {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 
-	store := NewStore(path)
+	store := NewFileStore(path)
 	records, err := store.Load()
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
@@ -427,7 +427,7 @@ func TestStoreLoadPrefersCredentialsFileDuringInterruptedMigration(t *testing.T)
 		t.Fatalf("WriteFile(credentials.json) error = %v", err)
 	}
 
-	record, err := NewStore(path).Get("vm-alpha")
+	record, err := NewFileStore(path).Get("vm-alpha")
 	if err != nil {
 		t.Fatalf("Get() error = %v", err)
 	}
@@ -457,7 +457,7 @@ func TestStoreLoadTightensExistingFilePermissions(t *testing.T) {
 		t.Fatalf("WriteFile(credentials.json) error = %v", err)
 	}
 
-	records, err := NewStore(registryPath).Load()
+	records, err := NewFileStore(registryPath).Load()
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
@@ -489,7 +489,7 @@ func TestStoreLoadTightensExistingFilePermissions(t *testing.T) {
 
 func TestStoreDeleteRemovesOnlyMatchingCredentials(t *testing.T) {
 	dir := t.TempDir()
-	store := NewStore(filepath.Join(dir, "vms.yaml"))
+	store := NewFileStore(filepath.Join(dir, "vms.yaml"))
 	records := []Record{
 		{ID: "vm-alpha", DisplayName: "vm-alpha", Password: "alpha-password", ServiceAuthToken: "alpha-token"},
 		{ID: "vm-beta", DisplayName: "vm-beta", Password: "beta-password", ServiceAuthToken: "beta-token"},
@@ -528,7 +528,7 @@ func TestStoreDeleteRemovesOnlyMatchingCredentials(t *testing.T) {
 func TestStoreSaveBootstrapsMissingDirectory(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "nested", "registry", "vms.yaml")
-	store := NewStore(path)
+	store := NewFileStore(path)
 
 	if err := store.Save([]Record{{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "vm-alpha", Port: 22}}); err != nil {
 		t.Fatalf("Save() error = %v", err)
@@ -558,7 +558,7 @@ func TestStoreSaveBootstrapsMissingDirectory(t *testing.T) {
 }
 
 func TestStoreUpsertRejectsDuplicateDisplayName(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 15, 0, 0, 0, time.UTC)
 
 	if err := store.Upsert(Record{ID: "vm-a", Kind: KindBYOVM, DisplayName: "shared", Port: 22, CreatedAt: now, UpdatedAt: now}); err != nil {
@@ -572,7 +572,7 @@ func TestStoreUpsertRejectsDuplicateDisplayName(t *testing.T) {
 }
 
 func TestStoreSameProcessCallsSerialize(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 
 	release := make(chan struct{})
 	firstStarted := make(chan struct{})
@@ -623,7 +623,7 @@ func TestStoreSaveIgnoresLegacyAcquireFile(t *testing.T) {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 
-	store := NewStore(path)
+	store := NewFileStore(path)
 	if err := store.Save([]Record{{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "vm-alpha", Port: 22}}); err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
@@ -639,7 +639,7 @@ func TestStoreSaveIgnoresLeftoverLockFile(t *testing.T) {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 
-	store := NewStore(path)
+	store := NewFileStore(path)
 	if err := store.Save([]Record{{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "vm-alpha", Port: 22}}); err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
@@ -672,7 +672,7 @@ func TestStoreSaveTimesOutWhenRegistryLockHeld(t *testing.T) {
 		lockPollInterval = prevPoll
 	})
 
-	store := NewStore(path)
+	store := NewFileStore(path)
 	err = store.Save([]Record{{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "vm-alpha", Port: 22}})
 	if err == nil {
 		t.Fatal("Save() error = nil, want lock acquisition timeout")
@@ -688,7 +688,7 @@ func TestStoreSaveTightensExistingPermissions(t *testing.T) {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 
-	store := NewStore(path)
+	store := NewFileStore(path)
 	if err := store.Save([]Record{{ID: "vm-alpha", Kind: KindBYOVM, DisplayName: "vm-alpha", Port: 22}}); err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
@@ -704,7 +704,7 @@ func TestStoreSaveTightensExistingPermissions(t *testing.T) {
 }
 
 func TestStoreRejectsDuplicateDisplayName(t *testing.T) {
-	store := NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	now := time.Date(2026, 4, 13, 15, 0, 0, 0, time.UTC)
 
 	if err := store.Upsert(Record{ID: "vm-a", Kind: KindBYOVM, DisplayName: "shared", Port: 22, CreatedAt: now, UpdatedAt: now}); err != nil {
