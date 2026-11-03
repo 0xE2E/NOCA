@@ -6,7 +6,6 @@ package cmd
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -80,14 +79,17 @@ func runGuardrailConfigure(cmd *cobra.Command, _ []string) error {
 	}
 	keyStdin, _ := cmd.Flags().GetBool("api-key-stdin")
 	if keyStdin {
-		if err := mgr.SaveKey(cmd.InOrStdin()); err != nil {
+		ref, err := mgr.SaveKey(cmd.Context(), cmd.InOrStdin())
+		if err != nil {
 			return err
 		}
-		cfg.CredentialSource = "file"
-		if ref, err := os.ReadFile(filepath.Join(mgr.Root, "api-key-ref")); err == nil {
+		cfg.CredentialSource, cfg.CredentialRef = "file", ref
+		if ref != "" {
 			cfg.CredentialSource = "store"
-			cfg.CredentialRef = strings.TrimSpace(string(ref))
 		}
+	}
+	if err := cfg.Validate(); err != nil {
+		return err
 	}
 	if err := guardrail.Save(filepath.Join(mgr.Root, guardrailConfigFile), cfg); err != nil {
 		return err

@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -225,18 +226,33 @@ func migrateDocument(ctx context.Context, s *Store, path string, isTOML bool) er
 	return WritePrivate(journalPath(s, path), data)
 }
 
-func migrateFields(ctx context.Context, s *Store, node map[string]any, prefix string, refs *[]string) (bool, error) {
-	changed := false
-	for key, value := range node {
-		location := prefix + "/" + key
-		if child, ok := value.(map[string]any); ok {
-			update, err := migrateFields(ctx, s, child, location, refs)
+func migrateFields(ctx context.Context, s *Store, node any, prefix string, refs *[]string) (bool, error) {
+	switch value := node.(type) {
+	case map[string]any:
+		return migrateMapFields(ctx, s, value, prefix, refs)
+	case []any:
+		changed := false
+		for index, child := range value {
+			update, err := migrateFields(ctx, s, child, prefix+"/"+strconv.Itoa(index), refs)
 			if err != nil {
 				return false, err
 			}
 			changed = changed || update
-			continue
 		}
+		return changed, nil
+	}
+	return false, nil
+}
+
+func migrateMapFields(ctx context.Context, s *Store, node map[string]any, prefix string, refs *[]string) (bool, error) {
+	changed := false
+	for key, value := range node {
+		location := prefix + "/" + key
+		update, err := migrateFields(ctx, s, value, location, refs)
+		if err != nil {
+			return false, err
+		}
+		changed = changed || update
 		sensitive := sensitiveConfigurationField(key, prefix)
 		if !sensitive {
 			continue

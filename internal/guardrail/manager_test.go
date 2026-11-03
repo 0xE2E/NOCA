@@ -27,7 +27,7 @@ func TestManagedServerStartStatusStop(t *testing.T) {
 	if err := m.Setup(context.Background(), "python3.12", io.Discard, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SaveKey(strings.NewReader("stored-secret-key\n")); err != nil {
+	if _, err := m.SaveKey(context.Background(), strings.NewReader("stored-secret-key\n")); err != nil {
 		t.Fatal(err)
 	}
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -222,7 +222,7 @@ func TestSetupFilesAndSavedKeyStayPrivate(t *testing.T) {
 	if err := m.ensureDefaultConfig(); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SaveKey(strings.NewReader("secret-key\n")); err != nil {
+	if _, err := m.SaveKey(context.Background(), strings.NewReader("secret-key\n")); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{m.configPath(), m.keyPath(), filepath.Join(m.policyPath(), ConfigID, "config.yml")} {
@@ -231,17 +231,17 @@ func TestSetupFilesAndSavedKeyStayPrivate(t *testing.T) {
 	assertMode(t, m.Root, 0o700)
 	fileConfig := DefaultConfig()
 	fileConfig.CredentialSource = "file"
-	if key, err := m.apiKey(fileConfig); err != nil || key != "secret-key" {
+	if key, err := m.apiKey(context.Background(), fileConfig); err != nil || key != "secret-key" {
 		t.Fatalf("stored key = %q, err = %v", key, err)
 	}
 	t.Setenv("NVIDIA_API_KEY", "environment-key")
-	if key, err := m.apiKey(DefaultConfig()); err != nil || key != "environment-key" {
+	if key, err := m.apiKey(context.Background(), DefaultConfig()); err != nil || key != "environment-key" {
 		t.Fatalf("environment key = %q, err = %v", key, err)
 	}
-	if key, err := m.apiKey(fileConfig); err != nil || key != "secret-key" {
+	if key, err := m.apiKey(context.Background(), fileConfig); err != nil || key != "secret-key" {
 		t.Fatalf("file credential source = %q, err = %v", key, err)
 	}
-	if err := m.SaveKey(strings.NewReader("\n")); err == nil {
+	if _, err := m.SaveKey(context.Background(), strings.NewReader("\n")); err == nil {
 		t.Fatal("expected empty key to be rejected")
 	}
 }

@@ -43,7 +43,14 @@ func validateParents(path string) error {
 		if os.IsNotExist(err) {
 			continue
 		}
-		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		if err != nil {
+			return ErrDenied
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			if !trustedSystemSymlink(parent, info) {
+				return ErrDenied
+			}
+		} else if !info.IsDir() {
 			return ErrDenied
 		}
 	}
@@ -76,6 +83,12 @@ func ReadPrivate(path string, tighten bool) ([]byte, error) {
 }
 
 func readPrivateLimit(path string, tighten bool, limit int64) ([]byte, error) {
+	return readOwnedFile(path, tighten, true, limit)
+}
+
+// Metadata can be world-readable; descriptor ownership, type and size still
+// matter. Secret material must use ReadPrivate instead.
+func readOwnedFile(path string, tighten, private bool, limit int64) ([]byte, error) {
 	if err := validateParents(path); err != nil {
 		return nil, err
 	}
@@ -92,7 +105,7 @@ func readPrivateLimit(path string, tighten bool, limit int64) ([]byte, error) {
 		if err := f.Chmod(0o600); err != nil {
 			return nil, ErrDenied
 		}
-	} else if info.Mode().Perm()&0o077 != 0 {
+	} else if private && runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
 		return nil, ErrDenied
 	}
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))

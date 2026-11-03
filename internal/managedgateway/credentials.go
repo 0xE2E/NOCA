@@ -86,7 +86,7 @@ func persistGeneratedCredentials(ctx context.Context, destination, generated Man
 			return err
 		}
 	}
-	if err := validateCredentialSet(destination); err != nil {
+	if err := validateCredentialSet(ctx, destination); err != nil {
 		return err
 	}
 	return os.RemoveAll(generated.TLSDir)

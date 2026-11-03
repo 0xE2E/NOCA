@@ -60,7 +60,7 @@ func readOwnershipCandidate(path string, entry fs.DirEntry) ([]byte, error) {
 	if !info.Mode().IsRegular() || info.Size() > MaxBytes {
 		return nil, nil
 	}
-	raw, err := ReadPrivate(path, false)
+	raw, err := readOwnedFile(path, false, name == "key", MaxBytes)
 	if err != nil {
 		return nil, err
 	}

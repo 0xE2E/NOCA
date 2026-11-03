@@ -55,7 +55,15 @@ func SetHostUserIDsForTesting(uid, gid int) func() {
 }
 
 type Manager struct {
-	Root string
+	Root    string
+	Secrets *credentials.Store
+}
+
+func (m Manager) credentialStore() *credentials.Store {
+	if m.Secrets != nil {
+		return m.Secrets
+	}
+	return &credentials.Store{Root: filepath.Dir(m.Root)}
 }
 
 const (
@@ -155,28 +163,28 @@ func (m Manager) installPolicy() error {
 }
 
 // SaveKey persists a key supplied on stdin without exposing it in shell arguments.
-func (m Manager) SaveKey(reader io.Reader) error {
+func (m Manager) SaveKey(ctx context.Context, reader io.Reader) (string, error) {
 	data, err := io.ReadAll(io.LimitReader(reader, 8193))
 	if err != nil {
-		return errors.New("read API key failed")
+		return "", errors.New("read API key failed")
 	}
 	key := strings.TrimSpace(string(data))
 	if key == "" || len(data) > 8192 || strings.ContainsAny(key, "\r\n") {
-		return errors.New("API key must be a nonempty single line of at most 8192 bytes")
+		return "", errors.New("API key must be a nonempty single line of at most 8192 bytes")
 	}
 	if credentialStorageEnabled(filepath.Dir(m.Root)) {
-		ref, err := (&credentials.Store{Root: filepath.Dir(m.Root)}).Create(context.Background(), "guardrail", "api-key", []byte(key))
+		ref, err := m.credentialStore().Create(ctx, "guardrail", "api-key", []byte(key))
 		if err != nil {
-			return err
+			return "", err
 		}
-		return credentials.WritePrivate(filepath.Join(m.Root, "api-key-ref"), []byte(ref))
+		return ref, credentials.WritePrivate(filepath.Join(m.Root, "api-key-ref"), []byte(ref))
 	}
-	return writePrivateFile(m.keyPath(), []byte(key))
+	return "", writePrivateFile(m.keyPath(), []byte(key))
 }
 
-func (m Manager) apiKey(cfg Config) (string, error) {
+func (m Manager) apiKey(ctx context.Context, cfg Config) (string, error) {
 	if cfg.CredentialSource == "store" {
-		raw, err := (&credentials.Store{Root: filepath.Dir(m.Root)}).Read(context.Background(), cfg.CredentialRef)
+		raw, err := m.credentialStore().Read(ctx, cfg.CredentialRef)
 		return string(raw), err
 	}
 	if cfg.CredentialSource != "file" {
@@ -372,7 +380,7 @@ func (m Manager) Start(ctx context.Context) (bool, error) {
 	if running, err := m.checkExistingServer(ctx, cfg); running || err != nil {
 		return false, err
 	}
-	key, err := m.apiKey(cfg)
+	key, err := m.apiKey(ctx, cfg)
 	if err != nil {
 		return false, err
 	}

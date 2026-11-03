@@ -12,5 +12,6 @@ func memoryFilesystem(path string) bool {
 	if syscall.Statfs(path, &info) != nil {
 		return false
 	}
-	return info.Type == 0x01021994 || info.Type == 0x858458f6 // tmpfs or ramfs
+	kind := uint32(info.Type)
+	return kind == 0x01021994 || kind == 0x858458f6 // tmpfs or ramfs
 }

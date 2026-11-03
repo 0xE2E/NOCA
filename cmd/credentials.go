@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -114,9 +115,13 @@ func newCredentialPutCommand(store func() *credentials.Store) *cobra.Command {
 	put := &cobra.Command{Use: "put", Short: "Read a secret from stdin; print only its new reference", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		family, _ := cmd.Flags().GetString("family")
 		resource, _ := cmd.Flags().GetString("resource")
-		value, err := io.ReadAll(io.LimitReader(cmd.InOrStdin(), credentials.MaxBytes+1))
+		value, err := io.ReadAll(io.LimitReader(cmd.InOrStdin(), credentials.MaxBytes+3))
 		if err != nil {
 			return errors.New("credential_input_failed")
+		}
+		if bytes.HasSuffix(value, []byte("\n")) {
+			value = bytes.TrimSuffix(value, []byte("\n"))
+			value = bytes.TrimSuffix(value, []byte("\r"))
 		}
 		ref, err := store().Create(cmd.Context(), family, resource, value)
 		if err != nil {
@@ -126,6 +131,7 @@ func newCredentialPutCommand(store func() *credentials.Store) *cobra.Command {
 	}}
 	put.Flags().String("family", "provider", "Credential family")
 	put.Flags().String("resource", "", "Stable resource ID")
+	_ = put.MarkFlagRequired("resource")
 	return put
 }
 

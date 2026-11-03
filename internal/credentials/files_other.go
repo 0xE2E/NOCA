@@ -10,3 +10,5 @@ import "os"
 const noFollow = 0
 
 func ownedByUser(_ string, info os.FileInfo) bool { return false }
+
+func trustedSystemSymlink(string, os.FileInfo) bool { return false }

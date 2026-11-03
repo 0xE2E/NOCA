@@ -69,6 +69,7 @@ type Manifest struct {
 	Port                int       `yaml:"port"`
 	CallbackHost        string    `yaml:"callback_host,omitempty"`
 	CLIPath             string    `yaml:"cli_path"`
+	CredentialCLIPath   string    `yaml:"credential_cli_path,omitempty"`
 	CLIHash             string    `yaml:"cli_sha256"`
 	GatewayBinary       string    `yaml:"gateway_binary,omitempty"`
 	GatewayBinaryHash   string    `yaml:"gateway_binary_sha256,omitempty"`
@@ -108,6 +109,7 @@ type CommandRunner func(context.Context, string, []string, []string) ([]byte, er
 
 type Manager struct {
 	RunCommand                 CommandRunner
+	executablePath             func() (string, error)
 	saveManifest               func(Manifest) error
 	saveNewManifest            func(Manifest) error
 	writeArtifact              func(string, []byte, os.FileMode) error
@@ -314,6 +316,9 @@ func (m Manifest) validateDestroyLifecycle() error {
 }
 
 func (m Manifest) validateOwnedArtifacts() error {
+	if m.CredentialCLIPath != "" && !filepath.IsAbs(m.CredentialCLIPath) {
+		return errors.New("invalid credential CLI path")
+	}
 	if !filepath.IsAbs(m.CLIPath) || !validHash(m.CLIHash) || !filepath.IsAbs(m.TLSDir) {
 		return errors.New("invalid gateway binary or TLS metadata")
 	}
@@ -758,7 +763,7 @@ func hashOwnedGatewayBinaries(value *Manifest) error {
 }
 
 func (m *Manager) generateCertificates(ctx context.Context, value Manifest) error {
-	generate, err := credentialsNeedGeneration(value)
+	generate, err := credentialsNeedGeneration(ctx, value)
 	if err != nil || !generate {
 		return err
 	}
@@ -787,16 +792,16 @@ func (m *Manager) generateCertificates(ctx context.Context, value Manifest) erro
 	generated := value
 	generated.TLSDir = bootstrap
 	generated.JWTDir = filepath.Join(bootstrap, "jwt")
-	if err := validateCredentialSet(generated); err != nil {
+	if err := validateCredentialSet(ctx, generated); err != nil {
 		return fmt.Errorf("validate generated gateway credentials: %w", err)
 	}
 	if secure {
 		return persistGeneratedCredentials(ctx, value, generated, credentials.Default())
 	}
-	return persistLegacyGeneratedCredentials(value, bootstrap)
+	return persistLegacyGeneratedCredentials(ctx, value, bootstrap)
 }
 
-func persistLegacyGeneratedCredentials(value Manifest, bootstrap string) error {
+func persistLegacyGeneratedCredentials(ctx context.Context, value Manifest, bootstrap string) error {
 	if err := os.RemoveAll(value.TLSDir); err != nil {
 		return err
 	}
@@ -818,13 +823,16 @@ func persistLegacyGeneratedCredentials(value Manifest, bootstrap string) error {
 		return err
 	}
 	_ = os.RemoveAll(bootstrap)
-	return validateCredentialSet(value)
+	return validateCredentialSet(ctx, value)
 }
 
-func credentialsNeedGeneration(value Manifest) (bool, error) {
+func credentialsNeedGeneration(ctx context.Context, value Manifest) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	_, err := os.Stat(value.TLSDir)
 	if err == nil {
-		validationErr := validateCredentialSet(value)
+		validationErr := validateCredentialSet(ctx, value)
 		if validationErr == nil {
 			return false, nil
 		}
@@ -839,8 +847,11 @@ func credentialsNeedGeneration(value Manifest) (bool, error) {
 	return true, nil
 }
 
-func validateCredentialSet(value Manifest) error {
-	if err := prepareSecureGateway(context.Background(), value); err != nil {
+func validateCredentialSet(ctx context.Context, value Manifest) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := prepareSecureGateway(ctx, value); err != nil {
 		return err
 	}
 	privateFiles := map[string]bool{
@@ -1132,20 +1143,43 @@ func (m *Manager) renderServiceDefinition(value Manifest) (Manifest, []byte, err
 	if err != nil {
 		return Manifest{}, nil, err
 	}
-	preStart := ""
-	if credentialStorageEnabled(credentials.DefaultRoot()) {
-		cli, err := quoteSystemdValue(value.CLIPath, true)
-		if err != nil {
-			return Manifest{}, nil, err
-		}
-		manifest, err := quoteSystemdValue(config.OpenShellGatewayManifestPath(), true)
-		if err != nil {
-			return Manifest{}, nil, err
-		}
-		preStart = "ExecStartPre=" + cli + " credentials prepare-gateway --manifest " + manifest + "\n"
+	value, preStart, err := m.credentialPreStart(value)
+	if err != nil {
+		return Manifest{}, nil, err
 	}
 	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\n%sExecStart=%s\nRestart=always\nKillMode=mixed\nTimeoutStopSec=60\n%s\n[Install]\nWantedBy=default.target\n", preStart, execPath, environment)
 	return value, []byte(data), nil
+}
+
+func (m *Manager) credentialPreStart(value Manifest) (Manifest, string, error) {
+	var err error
+	preStart := ""
+	if credentialStorageEnabled(credentials.DefaultRoot()) {
+		if value.CredentialCLIPath == "" {
+			executable := m.executablePath
+			if executable == nil {
+				executable = os.Executable
+			}
+			value.CredentialCLIPath, err = executable()
+			if err != nil {
+				return Manifest{}, "", err
+			}
+		}
+		cli, err := quoteSystemdValue(value.CredentialCLIPath, true)
+		if err != nil {
+			return Manifest{}, "", err
+		}
+		manifest, err := quoteSystemdValue(config.OpenShellGatewayManifestPath(), true)
+		if err != nil {
+			return Manifest{}, "", err
+		}
+		credentialRoot, err := quoteSystemdValue(credentials.DefaultRoot(), true)
+		if err != nil {
+			return Manifest{}, "", err
+		}
+		preStart = "ExecStartPre=" + cli + " credentials prepare-gateway --manifest " + manifest + " --root " + credentialRoot + "\n"
+	}
+	return value, preStart, nil
 }
 
 // Inline non-secret settings are visible to systemctl show, allowing ownership

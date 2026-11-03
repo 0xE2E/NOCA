@@ -146,7 +146,11 @@ func (i RemoteServiceInstaller) RefreshServiceAuth(ctx context.Context, opts Ser
 	if err != nil {
 		return err
 	}
-	if opts.SecureCredentials && strings.HasPrefix(opts.Platform, "linux-") {
+	secure, err := i.secureAuthRefreshRequired(ctx, client, opts, stageDir)
+	if err != nil {
+		return err
+	}
+	if secure {
 		return i.refreshSecureLinuxAuth(ctx, client, opts, stageDir, token)
 	}
 	if err := i.installServiceTLS(ctx, client, opts.Platform, stageDir, *opts.ServiceTLS); err != nil {
@@ -207,6 +211,9 @@ func (i RemoteServiceInstaller) Install(ctx context.Context, opts InstallOptions
 	}
 	if err := verifyPackage(ctx, opts.Package); err != nil {
 		return fmt.Errorf("verify service package before deployment: %w", err)
+	}
+	if err := i.preflightSecureInstall(ctx, client, opts); err != nil {
+		return err
 	}
 	stageDir, remoteArchive, createCmd, extractCmd, authCmd, hostSetupCmd, launchCmd, verifyCmd, err := i.buildPlan(ctx, client, opts)
 	if err != nil {

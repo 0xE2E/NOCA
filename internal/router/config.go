@@ -54,7 +54,6 @@ type Provider struct {
 	APIKeyRef        string `yaml:"api_key_ref,omitempty"`
 	resolvedAPIKey   string
 	credentialLoaded bool
-	credentialError  error
 }
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────

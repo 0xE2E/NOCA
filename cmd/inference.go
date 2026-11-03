@@ -23,6 +23,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/credentials"
 	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
 	"github.com/NVIDIA/NemoCUA/internal/router"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
@@ -434,17 +435,13 @@ var routerProviderListCmd = &cobra.Command{
 		}
 
 		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-		_, _ = fmt.Fprintln(tw, "NAME\tTYPE\tKEY ENV\tCREDENTIALS")
+		_, _ = fmt.Fprintln(tw, "NAME\tTYPE\tKEY SOURCE\tCREDENTIALS")
 		for name, p := range cfg.Providers {
-			creds := "n/a"
-			if p.APIKeyEnv != "" {
-				if key, err := router.ResolveAPIKey(p); err == nil && key != "" {
-					creds = "ok"
-				} else {
-					creds = "missing"
-				}
+			creds := providerJSONStatus(p)
+			if providerKeyLabel(p) == "" {
+				creds = "n/a"
 			}
-			_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, p.Type, p.APIKeyEnv, creds)
+			_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", name, p.Type, providerKeyLabel(p), creds)
 		}
 		return tw.Flush()
 	},
@@ -947,7 +944,7 @@ func newProviderListJSON(cfg router.Config) providerListJSON {
 			Name:     name,
 			Type:     p.Type,
 			Endpoint: p.BaseURL,
-			KeyLabel: p.APIKeyEnv,
+			KeyLabel: providerKeyLabel(p),
 			Status:   providerJSONStatus(p),
 			Models:   []string{},
 		})
@@ -956,13 +953,20 @@ func newProviderListJSON(cfg router.Config) providerListJSON {
 	return out
 }
 
+func providerKeyLabel(p router.Provider) string {
+	if p.APIKeyRef != "" {
+		return p.APIKeyRef
+	}
+	return p.APIKeyEnv
+}
+
 func providerJSONStatus(p router.Provider) string {
-	if strings.TrimSpace(p.APIKeyEnv) == "" {
+	if p.APIKeyEnv == "" && p.APIKeyRef == "" {
 		return "ok"
 	}
 	if _, err := router.ResolveAPIKey(p); err != nil {
 		var missing *router.ErrCredentialsMissing
-		if errors.As(err, &missing) {
+		if errors.As(err, &missing) || errors.Is(err, credentials.ErrMissing) {
 			return "missing"
 		}
 		return "error"

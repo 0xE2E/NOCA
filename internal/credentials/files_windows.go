@@ -6,6 +6,8 @@ package credentials
 import (
 	"golang.org/x/sys/windows"
 	"os"
+	"runtime"
+	"unsafe"
 )
 
 const noFollow = 0
@@ -23,6 +25,35 @@ func ownedByUser(path string, _ os.FileInfo) bool {
 	if err != nil {
 		return false
 	}
-	identity, err := windows.GetCurrentProcessToken().GetTokenUser()
-	return err == nil && owner.Equals(identity.User.Sid)
+	token := windows.GetCurrentProcessToken()
+	identity, err := token.GetTokenUser()
+	if err != nil {
+		return false
+	}
+	if owner.Equals(identity.User.Sid) {
+		return true
+	}
+	return matchesDefaultOwner(token, owner)
+}
+
+func trustedSystemSymlink(string, os.FileInfo) bool { return false }
+
+// TOKEN_OWNER is the default owner for newly created objects. It is distinct
+// from TokenPrimaryGroup and may be the Administrators SID when elevated.
+func matchesDefaultOwner(token windows.Token, owner *windows.SID) bool {
+	var size uint32
+	if err := windows.GetTokenInformation(token, windows.TokenOwner, nil, 0, &size); err != windows.ERROR_INSUFFICIENT_BUFFER {
+		return false
+	}
+	if size < uint32(unsafe.Sizeof(uintptr(0))) {
+		return false
+	}
+	buffer := make([]byte, size)
+	if windows.GetTokenInformation(token, windows.TokenOwner, &buffer[0], size, &size) != nil {
+		return false
+	}
+	defaultOwner := *(**windows.SID)(unsafe.Pointer(&buffer[0]))
+	matches := defaultOwner != nil && owner.Equals(defaultOwner)
+	runtime.KeepAlive(buffer)
+	return matches
 }

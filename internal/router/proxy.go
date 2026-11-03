@@ -32,12 +32,14 @@ type Proxy struct {
 	startTime       time.Time
 	tel             *telemetry
 	credentialError error
+	credentialMu    sync.Mutex
+	pendingConfig   *Config
 }
 
 // NewProxy creates a Proxy with the given initial config.
 func NewProxy(cfg Config) *Proxy {
 	cfg, credentialError := prepareCredentials(cfg)
-	return &Proxy{
+	p := &Proxy{
 		credentialError: credentialError,
 		config:          cfg,
 		client: &http.Client{
@@ -49,21 +51,54 @@ func NewProxy(cfg Config) *Proxy {
 		startTime: time.Now(),
 		tel:       newTelemetry(),
 	}
+	if credentialError != nil {
+		p.pendingConfig = &cfg
+	}
+	return p
 }
 
 // ReloadConfig atomically replaces the running config.
 func (p *Proxy) ReloadConfig(cfg Config) {
+	p.credentialMu.Lock()
+	defer p.credentialMu.Unlock()
 	prepared, err := prepareCredentials(cfg)
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.publishCredentials(prepared, err)
+}
+
+// Caller holds mu. A failed reload leaves the active snapshot available and
+// retains the new configuration for retry after a transient backend outage.
+func (p *Proxy) publishCredentials(prepared Config, err error) {
 	p.credentialError = err
+	p.pendingConfig = nil
 	if err == nil {
 		p.config = prepared
+	} else {
+		p.pendingConfig = &prepared
 	}
+}
+
+func (p *Proxy) retryPendingCredentials(ctx context.Context) {
+	if !p.credentialMu.TryLock() {
+		return
+	}
+	defer p.credentialMu.Unlock()
+	p.mu.RLock()
+	pending := p.pendingConfig
+	p.mu.RUnlock()
+	if pending == nil {
+		return
+	}
+	prepared, err := retryCredentials(ctx, *pending)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.publishCredentials(prepared, err)
 }
 
 // ServeHTTP dispatches to health, parser, or inference handlers.
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p.retryPendingCredentials(r.Context())
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/health":
 		p.handleHealth(w)

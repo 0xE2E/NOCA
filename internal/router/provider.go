@@ -37,15 +37,23 @@ func ResolveBaseURL(p Provider) (string, error) {
 	return base, nil
 }
 
+var readProviderCredential = func(ctx context.Context, ref string) ([]byte, error) {
+	return credentials.Default().Read(ctx, ref)
+}
+
 func ResolveAPIKey(p Provider) (string, error) {
+	return resolveAPIKey(context.Background(), p)
+}
+
+func resolveAPIKey(ctx context.Context, p Provider) (string, error) {
 	if p.APIKeyRef != "" {
 		if p.APIKeyEnv != "" {
 			return "", credentials.ErrConflict
 		}
 		if p.credentialLoaded {
-			return p.resolvedAPIKey, p.credentialError
+			return p.resolvedAPIKey, nil
 		}
-		value, err := credentials.Default().Read(context.Background(), p.APIKeyRef)
+		value, err := readProviderCredential(ctx, p.APIKeyRef)
 		if err == nil && strings.ContainsAny(string(value), "\r\n\x00") {
 			return "", credentials.ErrCorrupt
 		}
@@ -70,19 +78,29 @@ func (e *ErrCredentialsMissing) Error() string {
 	return fmt.Sprintf("environment variable %q is not set", e.EnvVar)
 }
 
-// prepareCredentials resolves saved references once per runtime snapshot.
+// prepareCredentials starts a new snapshot, including explicit key rotation.
 func prepareCredentials(cfg Config) (Config, error) {
+	providers := make(map[string]Provider, len(cfg.Providers))
+	for name, p := range cfg.Providers {
+		p.credentialLoaded, p.resolvedAPIKey = false, ""
+		providers[name] = p
+	}
+	cfg.Providers = providers
+	return retryCredentials(context.Background(), cfg)
+}
+
+// Retry only unresolved references. Successfully loaded values belong to this
+// immutable snapshot and are refreshed by explicit configuration reload.
+func retryCredentials(ctx context.Context, cfg Config) (Config, error) {
 	providers := make(map[string]Provider, len(cfg.Providers))
 	var first error
 	for name, p := range cfg.Providers {
-		if p.APIKeyRef != "" {
-			p.credentialLoaded = false
-			p.resolvedAPIKey = ""
-			p.credentialError = nil
-			p.resolvedAPIKey, p.credentialError = ResolveAPIKey(p)
-			p.credentialLoaded = true
-			if p.credentialError != nil && first == nil {
-				first = p.credentialError
+		if p.APIKeyRef != "" && !p.credentialLoaded {
+			key, err := resolveAPIKey(ctx, p)
+			if err == nil {
+				p.resolvedAPIKey, p.credentialLoaded = key, true
+			} else if first == nil {
+				first = err
 			}
 		}
 		providers[name] = p

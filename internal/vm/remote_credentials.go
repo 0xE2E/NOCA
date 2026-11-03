@@ -128,6 +128,13 @@ func (i RemoteServiceInstaller) RetireServiceAuth(ctx context.Context, opts Serv
 		return errors.New("credential retirement requires a secure Linux deployment")
 	}
 	_, err := i.runServiceLifecycle(ctx, opts, true, func(ctx context.Context, i RemoteServiceInstaller, client sshClient, stage string) (ServiceLifecycleStatus, error) {
+		secure, err := i.secureLinuxDeployment(ctx, client, stage)
+		if err != nil {
+			return ServiceLifecycleStatus{}, err
+		}
+		if !secure {
+			return ServiceLifecycleStatus{}, errors.New("credential retirement requires a secure Linux deployment")
+		}
 		if err := i.verifySecureLinuxServices(ctx, client, stage, opts.ServiceAuthToken); err != nil {
 			return ServiceLifecycleStatus{}, err
 		}
@@ -182,7 +189,7 @@ func (i RemoteServiceInstaller) verifySecureLinuxServices(ctx context.Context, c
 token=sys.stdin.buffer.read().decode()
 context=ssl.create_default_context(cafile=` + fmt.Sprintf("%q", path.Join(stage, serviceTLSDirectoryName, "ca.pem")) + `)
 deadline=time.monotonic()+60
-for port,route in [(8000,'/api/v1/health/ready'),(8001,'/health'),(8002,'/health')]:
+for port,route in [(8000,'/health/ready'),(8001,'/health'),(8002,'/health')]:
  while True:
   try:
    request=urllib.request.Request('https://127.0.0.1:'+str(port)+route,headers={'Authorization':'Bearer '+token})
@@ -238,4 +245,64 @@ func (i RemoteServiceInstaller) withRuntimeToken(token string) RemoteServiceInst
 		return i.runCredentialCapture(ctx, client, "python3 -c "+shellQuote(wrapper), payload)
 	}
 	return i
+}
+
+// An existing deployment chooses its credential mode, independently of the
+// controller's local credential backend. Partial/tampered secure installations
+// fail closed instead of being treated as legacy installations.
+func (i RemoteServiceInstaller) secureLinuxDeployment(ctx context.Context, client sshClient, stage string) (bool, error) {
+	unit := shellQuote(path.Join(stage, secureLinuxUnit(stage)))
+	installed := shellQuote(path.Join("/etc/systemd/system", secureLinuxUnit(stage)))
+	script := "if [ -s " + unit + " ]; then cmp -s -- " + unit + " " + installed + " && printf secure; else test ! -e " + shellQuote(path.Join(stage, "secure-launch.sh")) + " && test ! -e " + shellQuote(path.Join(stage, serviceTLSDirectoryName, "server-key.cred")) + "; fi"
+	output, err := i.runCommand()(ctx, client, script)
+	if err != nil {
+		return false, errors.New("cannot verify target credential deployment; repair the secure service installation before continuing")
+	}
+	switch strings.TrimSpace(output) {
+	case "secure":
+		return true, nil
+	case "":
+		return false, nil
+	default:
+		return false, errors.New("unrecognized target credential deployment")
+	}
+}
+
+func (i RemoteServiceInstaller) preflightSecureInstall(ctx context.Context, client sshClient, opts InstallOptions) error {
+	if !opts.SecureCredentials || !isLinuxServicePlatform(opts.Package.Platform) {
+		return nil
+	}
+	raw, err := readTarGzEntry(opts.Package.LocalPath, "credential-contract.json")
+	var contract struct {
+		Version     int    `json:"version"`
+		TokenFormat string `json:"token_format"`
+		RuntimeTLS  bool   `json:"runtime_tls"`
+	}
+	if err != nil || json.Unmarshal(raw, &contract) != nil || contract.Version != 1 || contract.TokenFormat != "sha256-v1" || !contract.RuntimeTLS {
+		return errors.New("secure service deployment requires a signed package with credential-contract.json v1 (sha256-v1 and runtime TLS); select a compatible service version before retrying")
+	}
+	return i.preflightSecureLinuxTarget(ctx, client)
+}
+
+func (i RemoteServiceInstaller) preflightSecureLinuxTarget(ctx context.Context, client sshClient) error {
+	// Verify prerequisites without writing credentials, staging files or units.
+	script := "test -d /run/systemd/system && command -v python3 >/dev/null && command -v systemd-creds >/dev/null && sudo -n true && systemctl show --property=Version --value | python3 -c 'import sys; assert int(sys.stdin.read().split()[0].split(\".\")[0]) >= 250'"
+	if _, err := i.runCommand()(ctx, client, script); err != nil {
+		return errors.New("secure service deployment requires systemd 250 or newer, systemd-creds, Python 3 and passwordless sudo on the target; configure these prerequisites before retrying")
+	}
+	return nil
+}
+
+func (i RemoteServiceInstaller) secureAuthRefreshRequired(ctx context.Context, client sshClient, opts ServiceAuthOptions, stage string) (bool, error) {
+	if !isLinuxServicePlatform(opts.Platform) {
+		return false, nil
+	}
+	secure, err := i.secureLinuxDeployment(ctx, client, stage)
+	if err != nil {
+		return false, err
+	}
+	if !secure && !opts.SecureCredentials {
+		return false, nil
+	}
+	return true, i.preflightSecureLinuxTarget(ctx, client)
 }

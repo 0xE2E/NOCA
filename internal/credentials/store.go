@@ -128,6 +128,13 @@ func (s *Store) Configuration() (Config, error) {
 func (s *Store) configured(ctx context.Context, create bool) (Config, Backend, error) {
 	cfg, err := s.Configuration()
 	if errors.Is(err, ErrMissing) && create {
+		backend := s.Backend
+		if backend == nil {
+			backend = newSecretService()
+		}
+		if err := backend.Probe(ctx); err != nil {
+			return Config{}, nil, err
+		}
 		cfg, err = s.Configure(ctx, "secret-service")
 	}
 	if err != nil {

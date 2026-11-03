@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path"
 	"strconv"
 	"strings"
 )
@@ -163,7 +162,7 @@ func (i RemoteServiceInstaller) runServiceLifecycle(ctx context.Context, opts Se
 	}
 	i, err = i.prepareLifecycleCredentials(ctx, client, opts, platform, stageDir)
 	if err != nil {
-		return ServiceLifecycleStatus{}, err
+		return ServiceLifecycleStatus{Platform: platform, ActiveStage: stageDir, Version: stageVersion(stageDir), State: ServiceStateError, Services: []ServiceProcessStatus{}, Error: err.Error()}, err
 	}
 	status, err := operation(ctx, i, client, stageDir)
 	status.Platform = platform
@@ -730,14 +729,18 @@ func (i RemoteServiceInstaller) observeAfterServiceFailure(ctx context.Context, 
 }
 
 func (i RemoteServiceInstaller) prepareLifecycleCredentials(ctx context.Context, client sshClient, opts ServiceLifecycleOptions, platform, stageDir string) (RemoteServiceInstaller, error) {
-	if opts.SecureCredentials && isLinuxServicePlatform(platform) {
-		if strings.TrimSpace(opts.ServiceAuthToken) == "" || strings.ContainsAny(opts.ServiceAuthToken, "\r\n\x00") {
-			return i, errors.New("invalid runtime service credential")
-		}
-		if _, err := i.runCommand()(ctx, client, "test -f "+shellQuote(path.Join(stageDir, secureLinuxUnit(stageDir)))); err != nil {
-			return i, errors.New("target requires secure credential deployment migration")
-		}
-		i = i.withRuntimeToken(opts.ServiceAuthToken)
+	if !isLinuxServicePlatform(platform) {
+		return i, nil
 	}
-	return i, nil
+	secure, err := i.secureLinuxDeployment(ctx, client, stageDir)
+	if err != nil {
+		return i, err
+	}
+	if !secure {
+		return i, nil
+	}
+	if strings.TrimSpace(opts.ServiceAuthToken) == "" || strings.ContainsAny(opts.ServiceAuthToken, "\r\n\x00") {
+		return i, errors.New("invalid runtime service credential")
+	}
+	return i.withRuntimeToken(opts.ServiceAuthToken), nil
 }
