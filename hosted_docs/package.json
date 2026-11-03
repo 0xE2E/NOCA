@@ -12,7 +12,8 @@
     "check:fast-uri-host": "node scripts/check-fast-uri-host.mjs",
     "check:image-size-parsers": "node scripts/check-image-size-parsers.mjs",
     "check:webpack-path-traversal": "node scripts/check-webpack-path-traversal.mjs",
-    "check:deepmerge-prototype": "node scripts/check-deepmerge-prototype.mjs"
+    "check:deepmerge-prototype": "node scripts/check-deepmerge-prototype.mjs",
+    "check:serve-handler-globs": "node scripts/check-serve-handler-globs.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",
@@ -31,7 +32,8 @@
     "@docusaurus/tsconfig": "3.10.1",
     "typescript": "~5.6.2",
     "braces": "file:./vendor/braces",
-    "deepmerge": "file:./vendor/deepmerge"
+    "deepmerge": "file:./vendor/deepmerge",
+    "minimatch": "file:./vendor/minimatch"
   },
   "engines": {
     "node": ">=20.0"
@@ -40,15 +42,16 @@
     "argparse": "2.0.1",
     "body-parser": "1.20.9",
     "braces": "$braces",
-    "brace-expansion@^1.1.0": "1.1.21",
     "colord": "2.9.4",
     "compression": "1.8.2",
     "fast-uri": "3.1.9",
+    "follow-redirects": "1.16.2",
     "http-cache-semantics": "4.3.0",
     "image-size": "2.0.4",
     "http-proxy-middleware": "2.0.10",
     "js-yaml@3.14.2": "3.15.2",
     "js-yaml@4.2.0": "4.3.2",
+    "joi": "17.13.9",
     "katex": "0.18.2",
     "postcss-selector-parser": "7.1.6",
     "proxy-addr": "2.0.8",
@@ -66,6 +69,7 @@
     "webpack-dev-server": "5.2.6",
     "ws@7.5.11": "7.5.13",
     "ws@8.21.0": "8.21.3",
-    "deepmerge": "$deepmerge"
+    "deepmerge": "$deepmerge",
+    "minimatch": "$minimatch"
   }
 }

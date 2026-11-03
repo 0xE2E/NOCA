@@ -120,6 +120,7 @@ jobs:
           npm run check:image-size-parsers
           npm run check:deepmerge-prototype
           npm run check:webpack-path-traversal
+          npm run check:serve-handler-globs
 
       - name: Build documentation
         run: npm run build
