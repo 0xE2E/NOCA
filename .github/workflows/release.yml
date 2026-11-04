@@ -78,12 +78,12 @@ jobs:
           CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \
             go build -trimpath -ldflags "${ldflags}" -o package/nemocua .
           chmod 0755 package/nemocua
-          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
+          cp LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
             THIRD_PARTY_DEPENDENCIES.csv.license THIRD_PARTY_NPM_DEPENDENCIES.csv \
             THIRD_PARTY_NPM_DEPENDENCIES.csv.license package/
           cp -R third_party package/
           tar -C package -czf "dist/${archive}" \
-            nemocua LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
+            nemocua LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
             THIRD_PARTY_DEPENDENCIES.csv.license THIRD_PARTY_NPM_DEPENDENCIES.csv \
             THIRD_PARTY_NPM_DEPENDENCIES.csv.license third_party
 

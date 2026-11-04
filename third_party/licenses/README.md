@@ -1,6 +1,6 @@
 # Third-party license files
 
-This directory contains license, notice, attribution, and patent files for third-party software in NeMoCUA CLI release artifacts. It also includes reference collections for the separate NeMoCUA services and agent image releases.
+This directory contains license, notice, attribution, and patent files for third-party software in NeMoCUA CLI release artifacts. It also includes reference collections for the separate NeMoCUA services and agent image builds.
 
 | Path | Content |
 | --- | --- |
@@ -12,6 +12,6 @@ This directory contains license, notice, attribution, and patent files for third
 | [`vendor/braces/`](vendor/braces/) | MIT license for the locally patched documentation dependency, version `3.0.4-nemocua.1`. |
 | [`npm/`](npm/) | Upstream license files or README declarations for the four documentation packages whose lock metadata omits a license, plus minimatch 11.0.4 and its matcher and brace-expansion dependencies. This is not a complete license collection for the generated documentation website. |
 | [`services/`](services/FULL_RELEASE_REVIEW.md) | Python, native-library, Rust, runtime, and data notices identified in all three services v0.1.0 archives, with artifact coverage, source provenance, and separate Rust source-reference records. The original ten-finding review is retained. Version/license gaps, approvals, source delivery, and service archive packaging remain open. |
-| [`agent_image/`](agent_image/README.md) | Licenses and attributions for `ghcr.io/nvidia/nemocua:v0.0.3` on Linux AMD64 and ARM64, including Debian and Python packages, pip vendoring, incorporated-code notices, publisher SBOMs, and separate Rust source references. The immutable image identities and release review scope are recorded. |
+| [`agent_image/`](agent_image/README.md) | Current Ubuntu 24.04 agent layer additions for Linux AMD64 and ARM64: 36 added OS packages and 64 runtime Python distributions per platform, their notices, SPDX definitions, and in-container source references, plus native component evidence. Unchanged base packages are excluded from the additions inventory. See `agent/docs/container-publishing.md` for the NVIDIA-hosted base sources. |
 
 The component and version inventory is maintained in [`THIRD_PARTY_DEPENDENCIES.csv`](../../THIRD_PARTY_DEPENDENCIES.csv). Documentation-site npm dependencies are separately inventoried in [`THIRD_PARTY_NPM_DEPENDENCIES.csv`](../../THIRD_PARTY_NPM_DEPENDENCIES.csv); those packages are not included in CLI release archives. See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) for the inventory scope, separate installations, and distribution-specific license records.

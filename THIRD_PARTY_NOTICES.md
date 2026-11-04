@@ -2,7 +2,7 @@
 
 NeMoCUA includes and uses third-party open-source software. Each component retains its own license terms; the NeMoCUA Apache License does not replace them.
 
-The Go and npm inventories cover the current source manifests. Separate service and agent image collections describe the inspected release artifacts. Components installed from unpinned OS packages or container images require an inventory of the resolved release environment for each shipped build.
+The Go and npm inventories cover the current source manifests. Separate service and agent image collections describe the inspected artifacts. Components installed from unpinned OS packages or container images require an inventory of the resolved release environment for each shipped build.
 
 ## Go runtime and modules
 
@@ -36,11 +36,37 @@ For unpinned Linux packages, `Distribution-specific` means the exact license set
 
 The OS base images, unpinned `httpx`/`websockets` installations, and Guardrails transitive Python dependencies need a resolved package inventory and notices for each shipped image. Agent images and signed service archives are separate NVIDIA products; their embedded dependencies and notices belong to their own release inventories. User-selected MCP servers and model providers also require their own dependency and terms review.
 
-## Agent image v0.0.3
+## Agent source
 
-[third_party/licenses/agent_image/README.md](third_party/licenses/agent_image/README.md) records licenses and attributions for both Linux AMD64 and ARM64 images under `ghcr.io/nvidia/nemocua:v0.0.3`, pinned to image index `sha256:3a2f722881d25b443e6e1db3bb88225001f6df330b18c068e11e7c57d41f6dea`. Each platform has 100 Debian packages and 65 third-party Python distributions. The collection also retains pip vendoring notices, incorporated-code notices, publisher SBOMs, Rust source references, and the JPEG/FreeType acknowledgments.
+The Python agent source is included under [agent/](agent/), with its original
+Apache-2.0 LICENSE, NOTICE, and source copyright headers. Its independently
+resolved runtime and test dependencies are pinned in [agent/uv.lock](agent/uv.lock).
+These dependencies are separate from the Go and npm inventories above.
 
-The [package inventory](third_party/licenses/agent_image/DEPENDENCIES.csv) links each package to its notices. Copyright files, author lists, license and permission texts, and disclaimers are copied without changes. Three missing distribution license files are supplied from their exact upstream release tags. Publisher SBOM and source-lock records remain separate from installed-package evidence because they can include optional or build dependencies. Source delivery, applicable relinking conditions, and release approvals remain review tasks. The first-party agent application's outbound terms are not inferred from the CLI license.
+[Agent-specific notices](agent/THIRD_PARTY_NOTICES.md) retain the missing upstream
+license texts for fastmcp-slim 4.1.6 and logfire-api 5.4.0. Their source URLs and
+hashes are recorded beside them, and the agent wheel includes these supplemental
+texts. Other dependency notices remain with their installed distributions.
+
+## Agent image layer additions
+
+[third_party/licenses/agent_image/README.md](third_party/licenses/agent_image/README.md)
+records software added above the exact Ubuntu 24.04 base in the inspected local
+AMD64 and ARM64 builds. Each platform has 36 added Ubuntu packages and 64 added
+runtime Python distributions, with no changed base-package versions. The
+[summary](third_party/licenses/agent_image/SUMMARY.csv) contains 100 combined
+package/version records and links them to retained notices and source references.
+Unchanged base packages and optional source-lock references are excluded.
+
+The base uses the NVIDIA-managed Ubuntu `24.04` tag (approval
+reference Bug 4960044). The final image delivers source archives and distribution
+patches for additions, native libraries, Rust source closure, and four base
+source supplements under `/opt/nemocua/open-source/sources/`. The remaining base
+sources are available in the linked NVIDIA archive. [Publishing evidence](agent/docs/container-publishing.md)
+records exact locations and [GPL/LGPL usage](agent/compliance/COPYLEFT_USAGE.md).
+[THIRD-PARTY.txt](THIRD-PARTY.txt) supplies consolidated container attribution;
+the same file is generated inside every final image. Regenerate these records
+for the exact released image. Release approval and signing remain separate steps.
 
 ## Services v0.1.0 binaries
 
@@ -56,4 +82,4 @@ This collection does not establish OSRB approval or complete service compliance.
 
 ## Release packaging
 
-The GitHub release workflow and GoReleaser template include `LICENSE`, `NOTICE`, this notice, both dependency inventories, their license sidecars, and the collected `third_party/licenses/` tree. Validate these files against the actual toolchain and built artifacts before publishing. NVIDIA's legal review and the separate image/service inventories remain required.
+The GitHub release workflow and GoReleaser template include `LICENSE`, `NOTICE`, `THIRD-PARTY.txt`, this notice, both dependency inventories, their license sidecars, and the collected `third_party/licenses/` tree. Validate these files against the actual toolchain and built artifacts before publishing. NVIDIA's legal review and the separate image/service inventories remain required.
