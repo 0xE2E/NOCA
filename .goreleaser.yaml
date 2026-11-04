@@ -26,6 +26,7 @@ archives:
     files:
       - LICENSE
       - NOTICE
+      - THIRD-PARTY.txt
       - THIRD_PARTY_NOTICES.md
       - THIRD_PARTY_DEPENDENCIES.csv
       - THIRD_PARTY_DEPENDENCIES.csv.license

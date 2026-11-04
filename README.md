@@ -11,6 +11,7 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | Component | Distribution | Current status |
 | --- | --- | --- |
 | CLI source and issues | NVIDIA/NemoCUA | GitHub destination; public-release approval is still required |
+| Agent source | [`agent/`](agent/) | Python package, tests, container build, and GitHub CI; see the [migration record](agent/docs/repository-migration.md) |
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
 | VM service packages | GitHub Releases, `services-v<version>` | Signed archive/manifest pairs; private releases need GitHub credentials |
 | Native and Lite agent image | `ghcr.io/nvidia/nemocua` | Signature verification is required; private packages need GHCR access |
@@ -910,9 +911,30 @@ go test ./...
 go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
 ```
 
+### Agent development
+
+The Python agent lives in [`agent/`](agent/). Use Python 3.12 and uv 0.12.7 in
+its separate environment:
+
+```bash
+cd agent
+uv sync --locked --extra test
+uv run --frozen --extra test nemocua-agent --help
+uv run --frozen --extra test python -m unittest discover -s tests -v
+uv build --wheel
+```
+
+From the repository root, build its container with
+`docker build -f agent/Dockerfile -t nemocua-agent:dev agent`.
+See the [agent README](agent/README.md) for configuration and runtime usage.
+
 ### CI
 
 [GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 20 documentation job runs a clean install, audit, regression checks, and production build; it does not deploy the site.
+
+[Agent CI](.github/workflows/ci-agent.yml) checks agent changes independently.
+It runs source and installed-wheel tests, plus native Linux AMD64 and ARM64
+container checks. The workflow builds test images without publishing them.
 
 Run the Go checks locally:
 
@@ -1025,6 +1047,7 @@ NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICE
 
 | Source or collection | Component | License terms | License and notice files |
 | --- | --- | --- | --- |
+| [`agent/`](agent/) | NeMoCUA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](agent/LICENSE), [`agent/NOTICE`](agent/NOTICE), and [agent dependency scope](THIRD_PARTY_NOTICES.md#agent-source) |
 | [`hosted_docs/vendor/braces/`](hosted_docs/vendor/braces/) | Locally modified `braces` 3.0.4-nemocua.1 | MIT | [`hosted_docs/vendor/braces/LICENSE`](hosted_docs/vendor/braces/LICENSE) and retained copy [`third_party/licenses/vendor/braces/LICENSE`](third_party/licenses/vendor/braces/LICENSE) |
 | [`hosted_docs/vendor/minimatch/`](hosted_docs/vendor/minimatch/) | Callable compatibility adapter 11.0.4-nemocua.1 for upstream minimatch 11.0.4 | Adapter: Apache-2.0; upstream matcher: BlueOak-1.0.0; brace dependencies: MIT | Adapter terms in [`LICENSE`](LICENSE); upstream license texts and attributions under [`third_party/licenses/npm/`](third_party/licenses/npm/) |
 | [`internal/vmdashboard/assets/vendor/novnc/`](internal/vmdashboard/assets/vendor/novnc/) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](third_party/licenses/vendor/noVNC/) |
@@ -1035,7 +1058,7 @@ NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICE
 | [`third_party/licenses/go/`](third_party/licenses/go/) | Versioned Go modules listed in [`THIRD_PARTY_DEPENDENCIES.csv`](THIRD_PARTY_DEPENDENCIES.csv) | Per component: MIT, BSD-2-Clause, BSD-3-Clause, or Apache-2.0 | Retained `LICENSE`, `LICENSE.txt`, `NOTICE`, `PATENTS`, and license-declaration `README.md` files in the versioned module directories |
 | [`third_party/licenses/npm/`](third_party/licenses/npm/) | `eval`, `format`, `khroma`, `require-like`, minimatch, and its matcher and brace-expansion dependencies | MIT and BlueOak-1.0.0, per component | Retained upstream license files or README declarations in each versioned package directory |
 | [`third_party/licenses/services/`](third_party/licenses/services/FULL_RELEASE_REVIEW.md) | Packages identified in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives | Per-component terms, including GPL/LGPL, runtime exceptions, and Microsoft runtime terms | Upstream notices, full artifact inventory, source references, and open license/version/release review items |
-| [`third_party/licenses/agent_image/`](third_party/licenses/agent_image/README.md) | Agent image `ghcr.io/nvidia/nemocua:v0.0.3` for Linux AMD64 and ARM64 | Per-component terms for installed packages and incorporated code | Licenses, attributions, installed-package inventories, immutable image evidence, and release review scope |
+| [`third_party/licenses/agent_image/`](third_party/licenses/agent_image/README.md) | Software added above the Ubuntu 24.04 agent base on Linux AMD64 and ARM64 | Per-component terms for added packages and incorporated code | Added-package inventory, defined licenses, retained notices, exact base/image identities, and in-container source delivery |
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and distribution scope, [third_party/licenses/README.md](third_party/licenses/README.md) for the retained-license index, and [THIRD_PARTY_NPM_DEPENDENCIES.csv](THIRD_PARTY_NPM_DEPENDENCIES.csv) for the complete documentation dependency inventory. Public-release preparation is tracked in [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md).
 
@@ -1078,3 +1101,15 @@ For agent-controlled file and folder transfers between a native sandbox and its
 linked VM, linking starts the relay automatically; follow the
 [VM transfer guide](docs/vm-transfer.md). SSH credentials stay on the CLI host;
 replacing an existing destination requires explicit approval.
+
+## External materials
+
+NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
+
+Automatic NVIDIA retrievals include [OpenShell releases](https://github.com/NVIDIA/OpenShell/releases),
+[NeMoCUA agent images](https://github.com/NVIDIA/NemoCUA/pkgs/container/nemocua),
+and [NeMoCUA services release archives](https://github.com/NVIDIA/NemoCUA/releases).
+The agent image build uses `nvcr.io/nvidia/base/ubuntu:24.04` from NVIDIA's registry.
+Configured model providers, MCP servers, and remote services retain their own
+terms. See [agent container publishing evidence](agent/docs/container-publishing.md)
+for the image's base, source delivery, and attribution locations.

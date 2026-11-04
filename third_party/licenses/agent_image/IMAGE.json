@@ -1,45 +1,80 @@
 {
-  "image": "ghcr.io/nvidia/nemocua:v0.0.3",
-  "index_digest": "sha256:3a2f722881d25b443e6e1db3bb88225001f6df330b18c068e11e7c57d41f6dea",
-  "platform_images": [
+  "review_date": "2026-11-04",
+  "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
+  "base_approval": "Ubuntu 24.04 \u2014 Bug 4960044",
+  "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
+  "scope": "Only additions and updates above the exact managed base; no historical or unchanged-base package inventory is retained here.",
+  "platforms": [
     {
-      "image": "ghcr.io/nvidia/nemocua:v0.0.3",
-      "platform": "linux/amd64",
-      "manifest_digest": "sha256:00331e96bb5bb4e9b6661a0c630e700330f5514b353f7f08a454b33e6104da81",
-      "image_config_digest": "sha256:7e11d7c05756ea90c6c248cd06050935ec18038d129ac58d6b555f30cb1d1506",
-      "rootfs_diff_ids": [
-        "sha256:a70f6272827f64e1427d048ced77491aab5d64ab95725e56920802ff391197d7",
-        "sha256:33d3a946838548b1885b1068b960a88e41537b6996342c8fc2c767a6879e62f4",
-        "sha256:500ecb68a701ad0437ae759f35178f2ddbc48e10a0bc6dc345548054f737df6a",
-        "sha256:93881a54803b57e0039f40fd78de98b41b69b55d025c431544788fd84f0904cd",
-        "sha256:affad13858c04785552c7b8325c05f7bd2c3daa2221c7b05077315ae83b207bf",
-        "sha256:27dd0307831eb6cf19acb8fa66195d13beb392622f2d5e51974aa2b75c8e85bf",
-        "sha256:4b4d78440697fa0c57216837369c26854d02ae175c3f1e67cf3a6a260744b125",
-        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
-      ],
-      "created": "2026-10-26T22:47:22.715979168Z",
-      "size": 307948653,
-      "export_bytes": 286285824
+      "platform": "linux/arm64",
+      "image_id": "sha256:d9099e4632807546fd1efc109423041b31fb003cd655674a12cfe9b55771bcb1",
+      "local_tag": "nemocua-agent:managed-ubuntu-compliance",
+      "base_package_count": 92,
+      "final_package_count": 128,
+      "added_os_packages": 36,
+      "updated_os_packages": 0,
+      "added_runtime_python_distributions": 64,
+      "source_archive_count": 469,
+      "source_coverage": {
+        "primary_source_packages": 86,
+        "native_source_packages": 19,
+        "rust_compiler_commits": [
+          "48a229ceaefd4985c50990b14116b6d856af0985",
+          "58cf8f9c35b355199727627d07ae34a4e2846d67",
+          "8bab26f4f68e0e26f0bb7960be334d5b520ea452",
+          "b940084d7eb6a299eb4bfeb8e34901bc051e7ac4"
+        ],
+        "cargo_registry_packages": 291
+      },
+      "base_source_coverage": {
+        "matched_in_nvidia_archive": 86,
+        "covered_by_in_container_supplements": [
+          "libaudit-common",
+          "libaudit1",
+          "liblzma5",
+          "libsystemd0",
+          "libudev1",
+          "zlib1g"
+        ]
+      },
+      "notice_sha256": "68183bb7a998758605176cbb393715dea2d496454306a18a1ff1a9fc8a3dd8ab"
     },
     {
-      "image": "ghcr.io/nvidia/nemocua:v0.0.3",
-      "platform": "linux/arm64",
-      "manifest_digest": "sha256:c00a5eab7257df9a7a6f6d6b1ff6d40751d1ae21f6fa680ce122cbbf831895c5",
-      "image_config_digest": "sha256:82a325f746dd1f3dba4a0a36c64c79d2e7c32e9b4872226f12d62c992c22b0ad",
-      "rootfs_diff_ids": [
-        "sha256:e5593b7179d10a64cfe451e886e3ab13ccd476f906dc670865322ae1dbdf969f",
-        "sha256:51845050c33a3b243e4f3a49123a4fe0bef0d1deb2d49147e3baec3f40aab666",
-        "sha256:16ee41ffc3d9037abbd088c94fff9bda90929c827b0199392a35f79d6060bbcb",
-        "sha256:3b70d47819cb20692c6880c6320fdf1d2f2a69147dd1ac9930d8f8dbb5c3bae6",
-        "sha256:62c8385039daa33f1cc740842f56a88c6eb4727d1b448ccd8b4567534f598df2",
-        "sha256:19c35bc53d03fab8c6d2b9d7c653fcc92df977f94eb0382a319b659d52e1d0cd",
-        "sha256:5e8fab69093d9bb3a22bd8b5238a7be0f9272ba1b9d1daeef83be6c686e978e0",
-        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
-      ],
-      "created": "2026-10-26T22:51:51.340356023Z",
-      "size": 334523280,
-      "export_bytes": 313731584
+      "platform": "linux/amd64",
+      "image_id": "sha256:da4d201b427846e7147f78b50b8b8cec26e578f4bce99094c642e4e4a13118d2",
+      "local_tag": "nemocua-agent:managed-ubuntu-compliance-amd64",
+      "base_package_count": 92,
+      "final_package_count": 128,
+      "added_os_packages": 36,
+      "updated_os_packages": 0,
+      "added_runtime_python_distributions": 64,
+      "source_archive_count": 469,
+      "source_coverage": {
+        "primary_source_packages": 86,
+        "native_source_packages": 19,
+        "rust_compiler_commits": [
+          "48a229ceaefd4985c50990b14116b6d856af0985",
+          "58cf8f9c35b355199727627d07ae34a4e2846d67",
+          "8bab26f4f68e0e26f0bb7960be334d5b520ea452",
+          "b940084d7eb6a299eb4bfeb8e34901bc051e7ac4"
+        ],
+        "cargo_registry_packages": 291
+      },
+      "base_source_coverage": {
+        "matched_in_nvidia_archive": 86,
+        "covered_by_in_container_supplements": [
+          "libaudit-common",
+          "libaudit1",
+          "liblzma5",
+          "libsystemd0",
+          "libudev1",
+          "zlib1g"
+        ]
+      },
+      "notice_sha256": "68183bb7a998758605176cbb393715dea2d496454306a18a1ff1a9fc8a3dd8ab"
     }
   ],
-  "inspection": "Stopped-container filesystem exports. No container process or package build/install code was run. Image environment variables and first-party source bodies are not retained."
+  "source_delivery_status": "Sources and patches delivered inside each inspected final image and validated by check-publishing.py; formal release approval and signing are separate.",
+  "first_party_agent_source": "agent/src/nemocua_agent/",
+  "source_directory": "/opt/nemocua/open-source/sources"
 }

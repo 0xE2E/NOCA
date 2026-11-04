@@ -125,7 +125,8 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "build"), []string{
 		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH",
 		"buildinfo.Version", "buildinfo.Commit", "buildinfo.Date", "nemocua_",
-		"LICENSE NOTICE THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
+		"cp LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md",
+		"nemocua LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
 		"THIRD_PARTY_NPM_DEPENDENCIES.csv", "cp -R third_party", "tar -C package -czf",
 	})
 }

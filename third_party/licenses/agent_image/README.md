@@ -1,131 +1,62 @@
-# Agent image licenses and attributions
+# Agent image layer additions
 
-This collection records third-party licenses and attributions for
-`ghcr.io/nvidia/nemocua:v0.0.3` on `linux/amd64` and `linux/arm64`.
+This collection covers the current Linux AMD64 and ARM64 agent builds above
+the approved NVIDIA-managed Ubuntu 24.04 base. It excludes historical images,
+unchanged base-package rows, and optional source-lock runtime claims.
 
-The inspected image index is:
+## Base and scope
 
 ```text
-sha256:3a2f722881d25b443e6e1db3bb88225001f6df330b18c068e11e7c57d41f6dea
+nvcr.io/nvidia/base/ubuntu:24.04
 ```
 
-| Platform | Immutable image manifest |
-| --- | --- |
-| `linux/amd64` | `sha256:00331e96bb5bb4e9b6661a0c630e700330f5514b353f7f08a454b33e6104da81` |
-| `linux/arm64` | `sha256:c00a5eab7257df9a7a6f6d6b1ff6d40751d1ae21f6fa680ce122cbbf831895c5` |
+Ubuntu 24.04 approval reference: Bug 4960044. [IMAGE.json](IMAGE.json) records
+local image IDs, the exact inspected base digest, and platform counts. The
+Dockerfile now uses the `24.04` tag; these records describe the last verified
+builds. Regenerate them when the tag resolves to a different base. These are
+test builds, not signed releases.
 
-[IMAGE.json](IMAGE.json) records the platform manifests, image configuration
-digests, layer identities, and inspection method. The registry manifests are
-retained under `registry/`. Each image was inspected through a stopped-container
-filesystem export. No container process or package build/install code was run.
+Each platform adds 36 Ubuntu packages and 64 runtime Python distributions, with
+no changed base versions. [SUMMARY.csv](SUMMARY.csv) has 100 package/version
+rows. Unchanged `grep`, `bash`, and `libseccomp2` are excluded; an added dependency
+such as `libexpat1` is included. The agent's own Apache-2.0 code is under `agent/`.
+Build-only tools and development packages are excluded from the runtime summary.
 
-## Inventories
+## Package licenses and notices
 
 | Record | Content |
 | --- | --- |
-| [SUMMARY.csv](SUMMARY.csv) | Combined summary of 189 package records and 283 Rust records: package, version, licenses, license file locations, and evidence scope. |
-| [DEPENDENCIES.csv](DEPENDENCIES.csv) | 189 package/version and supplemental notice records, with platforms and notice paths. |
-| [PACKAGES.json](PACKAGES.json) | Installed versions, metadata evidence, per-file Debian declarations, vendored-package identities, notice paths, and first-party scope. |
-| [BUNDLED_COMPONENTS.json](BUNDLED_COMPONENTS.json) | Original publisher SBOM declarations, linked parent notices, Rust component evidence, and separate source references. |
-| [RUST_COMPONENTS.csv](RUST_COMPONENTS.csv) | Rust crate and runtime notices, with the evidence scope for each record. |
-| [COVERAGE.json](COVERAGE.json) | Package counts, native-object ownership and hashes, and the ensurepip wheel identities. |
-| [LICENSE_SOURCES.json](LICENSE_SOURCES.json) | Provenance and hashes for 1,168 retained license, attribution, manifest, and evidence files. |
-| [ATTRIBUTIONS.md](ATTRIBUTIONS.md) | Attribution guidance and the JPEG/FreeType acknowledgments. |
+| [SUMMARY.csv](SUMMARY.csv) | Package, version, defined license expression, notice locations, platforms, and actual source delivery paths. Notice paths are relative to the repository root. |
+| [PACKAGES.json](PACKAGES.json) | Added package evidence per platform. Original declarations are separate from normalized license expressions. |
+| [LICENSE_SOURCES.json](LICENSE_SOURCES.json) | Verbatim notice locations, origins, and SHA-256 hashes. |
+| [EMBEDDED_WHEELS.json](EMBEDDED_WHEELS.json) | Runtime pip/setuptools bootstrap wheels, notices, and matching Ubuntu source scope. |
+| [NATIVE_COMPONENTS.csv](NATIVE_COMPONENTS.csv) | The 19 reviewed native source components incorporated into installed wheels, their licenses, source paths, and supporting evidence. |
+| [SOURCE_REFERENCES.json](SOURCE_REFERENCES.json) | The 86 primary source identities, in-container delivery paths and hashes, with separate upstream ingestion URLs. |
+| [SOURCE_INDEX.json](SOURCE_INDEX.json) | Actual source archive paths and hashes from the inspected build, including base supplements and Rust source closure. Source-only closure entries do not prove runtime presence. |
+| `image_files/`, `embedded_wheels/` | Unmodified license, copyright, author, and notice files copied from the current images. |
+| `upstream/python/` | Exact upstream license supplements for fastmcp-slim and logfire-api. |
 
-Summary file locations are relative to the repository root. Multiple paths use
-semicolon separators. The `Scope` column marks source references and any
-declaration-only evidence. Debian license labels retain their per-file scope.
-Publisher-only optional component declarations remain in `BUNDLED_COMPONENTS.json`.
+[The license registry](../../../agent/compliance/licenses.json) defines 22
+SPDX LicenseRefs using exact Ubuntu per-file copyright texts and hashes under
+`agent/third_party/licenses/ubuntu-sources/`. These are defined terms, not unknown
+licenses. Source-package notices can cover differently licensed files; their
+labels must not be applied as one blanket license to every binary.
 
-Each platform contains 100 installed Debian packages and 66 installed Python
-distributions. One Python distribution is the NVIDIA application; the other 65
-are third-party packages. The combined inventory has 102 Debian package/version
-records because `grep` and `sshpass` have different Debian build revisions on
-the two architectures.
+[Repository THIRD-PARTY.txt](../../../THIRD-PARTY.txt) contains consolidated
+container attribution, including inherited base notices. The final image has
+its own generated `/THIRD-PARTY.txt`. Base notices remain included for attribution,
+without restoring a full base package inventory to this summary.
 
-The collection also covers pip's 18 vendored dependencies, OpenAI's vendored
-`httpx_aiohttp` source, CPython 3.12.15, and OpenSSL 4.0.3 declared by the
-cryptography wheel. That OpenSSL copy is separate from Debian's OpenSSL 3.5.7
-packages. A supplemental Unicode data license is retained.
+## Source delivery
 
-The 1,657 native objects have package owners: 829 in the AMD64 image and 828 in
-the ARM64 image. These include ELF executables, libraries, Python extensions,
-object files, and the Windows launcher templates shipped by pip's distlib copy.
-There are no unowned native objects in the recorded coverage check.
+Sources for additions, distribution patches, incorporated native libraries,
+Rust closure, and four base supplements are delivered inside the final image at
+`/opt/nemocua/open-source/sources/`. The [NVIDIA base archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar)
+covers the other base versions. Upstream download URLs record build inputs;
+they are not used as the recipient delivery location.
 
-## Notice files
-
-`image_files/` retains the image's copyright, license, author, patent, NOTICE,
-and SBOM files. `usr/share/common-licenses` texts and aliases are included.
-Debian documentation links are resolved to their contents; original and resolved
-paths remain in the provenance records. Identical files shared by both platforms
-are stored once with both image origins recorded.
-
-`embedded_wheels/` retains notices from the pip 25.0.1 wheel shipped by ensurepip.
-`upstream/python/` supplies exact-version source notices, including notices for
-pip's vendored copies. Their versions come from the image's `vendor.txt`, so a
-vendored version remains separate from an independently installed version.
-
-Three distributions omit a standalone license text from both their installed
-files and the inspected PyPI archive. Their exact upstream release notices are
-retained:
-
-- dnspython 2.9.0: ISC license from `rthalley/dnspython`, tag `v2.9.0`.
-- fastmcp-slim 4.1.4: Apache-2.0 license from `PrefectHQ/fastmcp`, tag `v4.1.4`.
-- logfire-api 5.4.0: MIT license from `pydantic/logfire`, tag `v5.4.0`.
-
-`upstream/rust/`, `upstream/rust-runtime/`, and `source_locks/` retain the
-available Rust notices, in-tree copyright metadata, and matching dependency
-locks. PyPI source hashes were checked against published metadata. Rust source
-lock checksums were checked where available. Retained-file hashes identify the
-copied bytes. Upstream text was not changed.
-
-Six Rust crate archives omit license texts. Notices from their recorded upstream
-Git revisions are retained with the archive's VCS metadata. The `vex-sdk` 0.27.1
-source reference records a dirty VCS state; confirm its changes against the
-recorded baseline. This is a source-reference entry, not an installed-package
-finding.
-
-## Evidence scope
-
-Installed Debian and Python package records come from the image's package
-metadata. Debian copyright labels are per-file source declarations; they must
-not be read as a combined license expression for every binary from that source
-project. Preserve the complete copyright files and their referenced common
-license texts when assessing the applicable terms.
-
-The embedded SBOMs declare 196 distinct component identities. These declarations
-can include optional components and build dependencies. For example, Pillow's
-publisher SBOM lists libimagequant and FriBidi; that declaration alone does not
-prove that those libraries are linked into the shipped wheel. The actual native
-files and their owners are recorded separately in `COVERAGE.json`.
-
-Rust records distinguish 167 crate identities identified by publisher SBOMs or
-compiled source markers, 112 additional source-lock references, and four
-standard-library compiler commits. Source-lock references can include optional,
-test, build, or other-target dependencies. They are not promoted to installed
-runtime packages. The final static linker graph still requires build records.
-
-The version of OpenAI's vendored `httpx_aiohttp` copy is not declared. Its BSD
-notice is retained, and its version is recorded as `UNREPORTED`.
-
-The first-party `nemocua-agent` 0.1.0 distribution has no license declaration in
-its installed metadata. It is recorded separately. This collection does not
-apply the CLI repository's Apache license to that application.
-
-## Distribution review
-
-Retain the applicable licenses, copyright notices, author credits, permission
-notices, and disclaimers together. The publisher SBOM and source-reference
-records help review incorporated code; they do not establish the exact linked
-subset or provide release approval.
-
-Matching sources and patches, applicable GPL/LGPL source delivery and relinking
-information, and internal license approvals remain release review tasks.
-NVIDIA-authored inventories and documentation have Apache-2.0 sidecars. Those
-sidecars do not change the licenses of upstream files.
-
-The existing CLI release process copies the complete `third_party` tree.
-Include the applicable notices and source information through the agent image's
-release process as well. This repository update does not change the inspected
-registry image.
+See [publishing evidence](../../../agent/docs/container-publishing.md) for exact
+locations and checks, and [GPL/LGPL usage](../../../agent/compliance/COPYLEFT_USAGE.md)
+for use, linking and NVIDIA software connections. Regenerate these records for
+the exact released images. Package/version drift fails the build's review check.
+Release approval and signing remain separate steps.
