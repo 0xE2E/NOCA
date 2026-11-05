@@ -3,7 +3,7 @@
     "delivery": "in-container",
     "source_directory": "/opt/nemocua/open-source/sources",
     "repository": "https://github.com/NVIDIA/NemoCUA/tree/main/agent",
-    "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
+    "base_image": "nvcr.io/nvidia/base/ubuntu:24.04",
     "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
     "base_source_supplements": [
       {
@@ -887,26 +887,26 @@
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1-1ubuntu2.8.debian.tar.xz",
-        "sha256": "d543bf91c6f14ccd52ebe44d6ef3b360196b2596e0a7ca86089aef5fc52f5ec0",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.debian.tar.xz",
+        "sha256": "0d5c2b03160a06abba18bc6e41117ee76141aeca3542b6ffbd8dfd2b19dadf4b",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1-1ubuntu2.8.dsc",
-        "sha256": "f3c0a904d2d2386e81b39774f2a2f00f92c42adb2f141ff59cc6a347c4487a69",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.dsc",
+        "sha256": "26aa983a2fcf981df7ff7e1042b78b7e09f7dbc66a40bccd5eed2a112828a35d",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1.orig-www.tar.xz",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig-www.tar.xz",
         "sha256": "79b60798195a024d447e661e5bbc1eb40af50387ebf840e6f581190cc02064b6",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1.orig.tar.xz",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig.tar.xz",
         "sha256": "e32e817f7b4166a301f60b14a711871bfab7d35c1d7e29b585dfc479ae150aa4",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
@@ -2882,7 +2882,7 @@
     "delivery": "in-container",
     "source_directory": "/opt/nemocua/open-source/sources",
     "repository": "https://github.com/NVIDIA/NemoCUA/tree/main/agent",
-    "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
+    "base_image": "nvcr.io/nvidia/base/ubuntu:24.04",
     "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
     "base_source_supplements": [
       {
@@ -3766,26 +3766,26 @@
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1-1ubuntu2.8.debian.tar.xz",
-        "sha256": "d543bf91c6f14ccd52ebe44d6ef3b360196b2596e0a7ca86089aef5fc52f5ec0",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.debian.tar.xz",
+        "sha256": "0d5c2b03160a06abba18bc6e41117ee76141aeca3542b6ffbd8dfd2b19dadf4b",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1-1ubuntu2.8.dsc",
-        "sha256": "f3c0a904d2d2386e81b39774f2a2f00f92c42adb2f141ff59cc6a347c4487a69",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.dsc",
+        "sha256": "26aa983a2fcf981df7ff7e1042b78b7e09f7dbc66a40bccd5eed2a112828a35d",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1.orig-www.tar.xz",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig-www.tar.xz",
         "sha256": "79b60798195a024d447e661e5bbc1eb40af50387ebf840e6f581190cc02064b6",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "sqlite3-3.45.1-1ubuntu2.8",
-        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/sqlite3_3.45.1.orig.tar.xz",
+        "component": "sqlite3-3.45.1-1ubuntu2.9",
+        "path": "sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig.tar.xz",
         "sha256": "e32e817f7b4166a301f60b14a711871bfab7d35c1d7e29b585dfc479ae150aa4",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
