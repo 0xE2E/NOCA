@@ -1,6 +1,6 @@
 # Develop in a container
 
-The repository includes a Dev Container for the Go 1.26 toolchain, Node.js 20, GitHub CLI, Docker CLI, Docker Compose, and `act` 0.2.89. The module requires Go 1.26.1 or later. Check the actual toolchain with `go version`; the container base image determines its patch version.
+The repository includes a Dev Container for the Go 1.26 toolchain, Node.js 22, GitHub CLI, Docker CLI, Docker Compose, and `act` 0.2.89. The module requires Go 1.26.1 or later. Check the actual toolchain with `go version`; the container base image determines its patch version.
 
 ## Open with VS Code
 

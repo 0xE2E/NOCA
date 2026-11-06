@@ -4,6 +4,14 @@ The command-line interface for NeMoCUA, a computer-use agent that runs in NVIDIA
 
 NeMoCUA CLI manages the full lifecycle of NeMoCUA Agent sandboxes, pairs them with target environments, and provides a streamlined interface for task execution and monitoring.
 
+## Operator handbook
+
+Start with the [CLI overview](hosted_docs/docs/overview.md), [platform requirements](hosted_docs/docs/quickstart/requirements.md), [artifact authentication](hosted_docs/docs/quickstart/access.md), and [installation](hosted_docs/docs/quickstart/installation.md). Then follow the [first autonomous task](hosted_docs/docs/quickstart/index.md) or [first Lite session](hosted_docs/docs/docs/lite.md).
+
+The default local handbook preview uses Fern with PR #30's layout and navigation. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/nemocua`. The existing Pages publisher uses the separate static build.
+
+The handbook includes a [generated CLI reference](hosted_docs/docs/docs/cli-reference.md), [lifecycle and cleanup guide](hosted_docs/docs/docs/lifecycles.md), and [diagnostics](hosted_docs/docs/docs/diagnostics.md). See [documentation maintenance](hosted_docs/docs/docs/maintaining.md) for source, validation, and publishing boundaries.
+
 ## GitHub migration status
 
 The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). The source, CLI releases, service releases, and agent images have separate delivery paths:
@@ -930,7 +938,7 @@ See the [agent README](agent/README.md) for configuration and runtime usage.
 
 ### CI
 
-[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 20 documentation job runs a clean install, audit, regression checks, and production build; it does not deploy the site.
+[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 22 documentation job runs a clean install, audit, regression checks, and production build; it does not deploy the site.
 
 [Agent CI](.github/workflows/ci-agent.yml) checks agent changes independently.
 It runs source and installed-wheel tests, plus native Linux AMD64 and ARM64

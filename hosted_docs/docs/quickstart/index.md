@@ -1,209 +1,128 @@
 ---
 title: Quickstart
-description: Quickstart for NeMoCUA CLI.
+description: Link a native sandbox to a managed desktop target and inspect a screenshot task's persisted result.
 ---
 
-NeMoCUA CLI manages the lifecycle of OpenShell agent sandboxes on the operator machine, links each sandbox to a target machine, and provides an operator surface for task execution, inference routing, target management, logs, and local state.
+This guide describes the [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA) CLI. This path runs a native autonomous task against a new Multipass desktop target. Run commands on the operator host. You will create a target VM and an agent sandbox; cleanup is separate from task completion.
 
-It runs the NeMoCUA agent, or the optional Codex runtime, within OpenShell. The agent acts on a linked VM or physical machine where computer, browser, and terminal services run. Both native and Codex images use GHCR; private packages require registry credentials.
+Before starting, [install the CLI](/docs/quickstart/installation), configure [artifact access](/docs/quickstart/access), and satisfy [platform requirements](/docs/quickstart/requirements), including Docker, Multipass, and Cosign. Obtain access to a planning model and a vision-capable general model.
 
-## 1. Install the CLI
+An existing prepared target can replace the Multipass step; see [Target machines](/docs/docs/vm-byovm). For actions chosen by your local coding agent, use [Lite](/docs/docs/lite).
 
-Download a CLI archive from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), or follow the source-build steps in [Installation](./installation.md). Hosted installer URLs remain placeholders until migration is complete.
+## 1. Check Docker and start the gateway
 
-Confirm the binary is on your `PATH`:
-
-```sh
-nemocua version
-```
-
-## 2. Confirm Docker
-
-NeMoCUA uses Docker through OpenShell for managed sandboxes. Confirm the Docker CLI can reach the active Docker engine:
-
-```sh
+```bash
 docker ps
-docker run --rm python:3.10-slim python -c 'import platform; print(platform.system(), platform.machine())'
-```
-
-Expected output starts with `Linux`:
-
-```text
-Linux ...
-```
-
-On macOS, Colima is recommended. Start Colima and make sure `DOCKER_HOST` points directly at the Colima socket if NeMoCUA or OpenShell cannot find Docker through the default socket:
-
-```sh
-colima start
-export DOCKER_HOST=unix:///Users/<user>/.colima/default/docker.sock
-```
-
-## 3. Install the Agent Skill
-
-Install the `nemocua-cli` skill from the installed CLI:
-
-```sh
-nemocua agent-skill install
-```
-
-This installs into local Codex, Claude, and generic agent skill directories:
-
-```text
-~/.codex/skills/nemocua-cli
-~/.claude/skills/nemocua-cli
-~/.agents/skills/nemocua-cli
-```
-
-## 4. Start the Openshell Gateway
-
-```sh
 nemocua gateway start
 nemocua gateway status
+nemocua gateway info
 ```
 
-This resolves exactly OpenShell `v0.1.4` and creates the single NeMoCUA-managed authenticated user service or starts it when it is stopped. Other OpenShell registrations are ignored. Set an absolute Unix `DOCKER_HOST` before this step when Docker uses a nondefault socket such as Colima.
+Confirm the managed gateway's connection and lifecycle state. The CLI resolves OpenShell v0.1.4 and owns its user service. On macOS with Colima, set the [absolute Docker socket](/docs/quickstart/requirements#docker-on-macos) first.
 
-Expected status:
+## 2. Configure inference
 
-```text
-Status: Connected
-Server: https://127.0.0.1:8080
-```
+The example uses NVIDIA's public endpoint. Export `NVIDIA_API_KEY` from your protected credential source into this terminal. Replace both model placeholders with actual IDs available to that account:
 
-## 5. Configure the Inference Router
-
-Use an API key for a model provider you can access. The example below uses the NVIDIA API endpoint with an explicit base URL. The default `nvidia` provider URL still points to NVIDIA's internal Inference Hub, so do not omit the override for this setup.
-
-Read the key without putting it in shell history:
-
-```sh
-printf 'NVIDIA API key: '
-read -r -s NVIDIA_API_KEY
-printf '\n'
-export NVIDIA_API_KEY
-```
-
-Configure the provider and routes:
-
-```sh
-nemocua router provider create --name nvidia-prod --type nvidia --base-url https://integrate.api.nvidia.com --from-existing
-nemocua router route add --alias nemocua/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
-nemocua router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
-
+```bash
+nemocua router provider create --name docs-nvidia --type nvidia \
+  --base-url https://integrate.api.nvidia.com --from-existing
+nemocua router route add --alias nemocua/planning --provider docs-nvidia \
+  --model '<planning-model-id>' --timeout 180
+nemocua router route add --alias nemocua/general --provider docs-nvidia \
+  --model '<vision-model-id>' --timeout 180
+nemocua router start
+nemocua router status
 nemocua router provider list
 nemocua router route list
 ```
 
-Replace the model placeholders with IDs available to your account. Use a vision-capable model for routes that receive screenshots. OpenAI, Anthropic, and local providers are also supported; see [Inference](../docs/inference.md).
+These provider/alias names must be unused. If they exist, inspect them and use `provider update` or `route update` for the intended change. Avoid replacing shared routes blindly. The daemon inherits environment credentials when started; exporting a key elsewhere does not update it.
 
-Start the router in the terminal where the key is set and leave it running:
+Confirm both routes and a running router. This does not prove upstream model access. [Inference](/docs/docs/inference) covers other providers and credential references.
 
-```sh
-nemocua router start --foreground
-```
+## 3. Create and identify the target
 
-In another terminal, verify:
-
-```sh
-nemocua router status
-```
-
-Expected running status includes:
-
-```text
-Status: running
-Listen: :8090
-Routes: 2
-Providers: 1
-```
-
-## 6. Prepare a Target Machine
-
-Use Multipass if you want NeMoCUA to create a local VM target. You must ensure that Multipass exists on your machine:
-
-```sh
+```bash
 nemocua vm create
-```
-
-Or register an existing physical machine or VM. When prompted for the target kind, use `byovm`:
-
-```sh
-nemocua vm add
-```
-
-Confirm the target machine:
-
-```sh
 nemocua vm list
 ```
 
-## 7. Create and Link a Sandbox
+Creation provisions a managed Ubuntu 24.04 Multipass desktop with signed controllers. Record its printed name and replace `<target-name>` below with it:
 
-```sh
-nemocua sandbox create
-nemocua sandbox list
-nemocua sandbox link <sandbox-name> <vm-name>
+```bash
+nemocua vm test '<target-name>'
+nemocua vm services status '<target-name>'
 ```
 
-The sandbox hosts the agent runtime on the operator machine. Linking connects that sandboxed agent to the target machine that hosts the computer, browser, and terminal services.
+Check SSH and controller health separately. Creation prints a localhost noVNC URL for viewing the desktop. A healthy controller alone does not prove screenshot permissions; the task below checks that path.
 
-To use the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image instead of the default NeMoCUA agent:
+## 4. Create and link the sandbox
 
-```sh
-nemocua sandbox create --codex
+Use a new sandbox name; this example reserves `docs-native`:
+
+```bash
+nemocua sandbox create --name docs-native
+nemocua sandbox link docs-native '<target-name>'
+nemocua sandbox info docs-native
+nemocua router probe docs-native
 ```
 
-To enable parser support for the default NeMoCUA agent runtime:
+Creation verifies the native image signature. Linking configures controller endpoints, token, CA trust, and network policy. Each registered target can be linked to one sandbox at a time.
 
-Omniparser is the default parser. For inference setup, sandbox state, and runtime details, see [Inference](../docs/inference.md).
+Confirm the intended target in sandbox info. The router probe checks a built-in response through sandbox policy; it does not call the upstream model. Resolve link/probe failures before task launch.
 
-```sh
-nemocua sandbox create --parser
-nemocua sandbox edit <sandbox-name> --parser
-nemocua sandbox edit <sandbox-name> --no-parser
+## 5. Start and observe the task
+
+Choose an unused task ID and retain it across inspection/control commands:
+
+```bash
+nemocua task start docs-native --task-id docs-screenshot-1 \
+  --query 'Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.'
+nemocua task status docs-native --task-id docs-screenshot-1
+nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
 ```
 
-## 8. Run a Test Task
+Start returns after ownership is acknowledged. Poll status while work runs; launch acknowledgement is not task completion.
 
-```sh
-nemocua task start <sandbox-name> --task-id demo-task --query "Take a screenshot and tell me what you see."
-nemocua task status <sandbox-name> --task-id demo-task
-nemocua task logs <sandbox-name> --task-id demo-task --limit 100
+Native tools require approval by default. If status contains a pending approval, inspect its arguments and request ID. To approve the intended screenshot operation, replace `<request-id>` with that ID:
+
+```bash
+nemocua task respond docs-native --task-id docs-screenshot-1 \
+  --request-id '<request-id>' --decision approve
+nemocua task start docs-native --task-id docs-screenshot-1
 ```
 
-Prefer a guided operator view? Open the [TUI guide](../docs/tui.md) after this step to manage sandboxes, targets, tasks, logs, and inference routes from one interface.
+Use `--message` instead of `--decision` for an input question. Input requests appear in `task feedback list`; approvals appear in task status. See [Tasks](/docs/cua-task-management#questions-and-approvals).
 
-## Useful Checks
+## 6. Verify the saved result
 
-```sh
-docker context ls
-docker ps
-nemocua gateway status
-
-nemocua router status
-nemocua router provider list
-nemocua router route list
-
-nemocua vm list
-nemocua sandbox list
+```bash
+nemocua task status docs-native --task-id docs-screenshot-1
+nemocua task result docs-native --task-id docs-screenshot-1
+nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
 ```
 
-On macOS with Colima:
+Require completed state and a saved result describing the visible desktop. Inspect recorded tool/observation evidence that a screenshot was obtained. A generic success message alone is insufficient. Native runtime `status: succeeded` normalizes to CLI `state: completed`.
 
-```sh
-colima status
-export DOCKER_HOST=unix:///Users/<user>/.colima/default/docker.sock
+For a failure or pending request, inspect its details before retrying. Paused, interrupted, and awaiting-feedback tasks reserve the sandbox. Resume a resumable task with the same ID and no query. Use a new ID for a new task after a terminal result.
+
+## Stop or clean up
+
+To stop unfinished work and confirm its state:
+
+```bash
+nemocua task stop docs-native --task-id docs-screenshot-1
+nemocua task status docs-native --task-id docs-screenshot-1
 ```
 
-## Core surfaces
+Stopping retains history. Retain required results/artifacts before removing demo resources:
 
-- **Managed sandboxes** run the NeMoCUA Agent or Codex runtime inside OpenShell on the operator machine.
-- **Target machines** are VMs or physical machines that provide the desktop, browser, and terminal services the agent controls.
-- **Inference management** manages provider records and route aliases such as `nemocua/planning`, `nemocua/general`, and `nemocua/parser`.
-- **Agent skill installation** copies the embedded `nemocua-cli` skill to local Codex, Claude, and generic agent directories.
-- **Task commands** start, inspect, stop, and read logs for persisted harness tasks.
+```bash
+nemocua sandbox destroy docs-native
+nemocua vm destroy '<target-name>'
+```
 
-## Architecture
+Sandbox destruction removes its filesystem and task database. VM destruction deletes the managed target. `gateway destroy` has a broader scope: every sandbox hosted by that gateway across workspaces. See [Lifecycle and cleanup](/docs/docs/lifecycles).
 
-See [Docs](../docs/index.md) for focused setup notes and [Architecture](../architecture/index.md) for the component-level design and implemented CUA task flow.
+Continue with [Tasks](/docs/cua-task-management), [Artifact transfers](/docs/docs/transfers), or [TUI](/docs/docs/tui).

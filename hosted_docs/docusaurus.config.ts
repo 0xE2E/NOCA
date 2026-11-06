@@ -61,20 +61,11 @@ const config = {
         src: 'img/nemocua-logo.svg',
       },
       items: [
+        {to: '/docs/overview', label: 'Handbook', position: 'left'},
         {to: '/docs/quickstart', label: 'Quickstart', position: 'left'},
-        {to: '/docs/docs/', label: 'Docs', position: 'left'},
-        {to: '/docs/architecture', label: 'Architecture', position: 'left'},
-        {
-          href: 'http://nemocua.nvidia.com/',
-          label: 'Playground',
-          position: 'right',
-          className: 'navbarPlayground',
-        },
-        {
-          href: 'https://docs-migration-pending.invalid/nemocua-cli/releases/latest/checksums.txt',
-          label: 'Releases (pending)',
-          position: 'right',
-        },
+        {to: '/docs/docs/cli-reference', label: 'CLI Reference', position: 'left'},
+        {href: 'https://github.com/NVIDIA/NemoCUA', label: 'GitHub', position: 'right'},
+        {href: 'https://github.com/NVIDIA/NemoCUA/releases', label: 'Releases', position: 'right'},
       ],
     },
     footer: {
@@ -91,18 +82,9 @@ const config = {
         {
           title: 'Artifacts',
           items: [
-            {
-              label: 'Installer (pending)',
-              href: 'https://docs-migration-pending.invalid/nemocua-cli/install.sh',
-            },
-            {
-              label: 'Agent skill installer (pending)',
-              href: 'https://docs-migration-pending.invalid/nemocua-cli/install-agent-skill.sh',
-            },
-            {
-              label: 'Checksums (pending)',
-              href: 'https://docs-migration-pending.invalid/nemocua-cli/releases/latest/checksums.txt',
-            },
+            {label: 'GitHub Releases', href: 'https://github.com/NVIDIA/NemoCUA/releases'},
+            {label: 'Installation and checksums', to: '/docs/quickstart/installation'},
+            {label: 'Artifact authentication', to: '/docs/quickstart/access'},
           ],
         },
       ],

@@ -1,42 +1,62 @@
 ---
-id: lite
-title: Lite Mode
-description: Lite mode commands, validation rules, and request boundary.
+title: First Lite Session
+description: Discover controller routes, observe a target, and inspect a direct request without an autonomous model loop.
 ---
 
-## Exposed commands
+Lite executes controller requests selected by your local coding agent. That agent interprets observations and chooses actions. Lite does not run an autonomous planner and does not require a NeMoCUA model provider for direct requests.
 
-Lite (Lite) mode lets your local IDE harness do its own reasoning and act on the linked target machine through direct service requests. Each command runs the native agent inside the managed sandbox, which forwards the request to the linked target's computer, browser, or terminal service.
+## Starting state
 
-```bash
-nemocua sandbox create --lite
-nemocua sandbox link <sandbox-name> <vm>
-nemocua task session start <sandbox-name> [--session-id <id>] [--force]
-nemocua sandbox tools <sandbox-name>
-nemocua task view <sandbox-name>
-nemocua task send <sandbox-name> --service computer --method POST --path /mouse/click \
-  --json '{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":10,"y":20}}}'
-nemocua task session status <sandbox-name>
-nemocua task session terminate <sandbox-name> [--status succeeded|failed|interrupted]
-```
+Install the CLI, prepare [artifact access](/docs/quickstart/access), and start the [gateway](/docs/docs/gateway). Register a target with working controllers using [Target machines](/docs/docs/vm-byovm). Use an unlinked target: a registration can be linked to one sandbox at a time. If reusing the autonomous quickstart target, finish/stop its task and deliberately unlink the previous sandbox first.
 
-- One Lite session runs at a time; `--force` ends the running session as `interrupted` before starting a new one.
-- `task view` captures a screenshot, saves it in the sandbox, and returns it with a `state_id`. Computer actions (`/actions`, `/mouse/*`, `/keyboard/*`) require that `state_id`.
-- `task send` returns `status_code`, `headers`, and `body`; HTTP error statuses are data, not command errors. `--timeout` accepts 1–600 seconds (default 60).
-- `task session status` shows the session with its request and error counts and recent requests.
-- `nemocua actions` describes the request shapes for each service.
+Replace `<target-name>` with that registration. This guide uses a new sandbox `docs-lite` and session `docs-inspect-1`.
 
-## Validation rules
-
-- Lite sandboxes use the native agent image (`ghcr.io/nvidia/nemocua:latest` by default) and its Cosign verification. `--base-tag` and `--agent-image` work with `--lite`; `--lite` cannot be combined with `--codex`.
-- Lite mode is a creation-time choice. `sandbox edit --lite` fails without changing the sandbox; create a replacement with `sandbox create --lite`.
-- All Lite commands require a sandbox created with `--lite`; all except `task session status` also require a linked target machine.
-- `task send --path` must be a route listed by `nemocua sandbox tools <sandbox-name>` for that service and method; other paths fail with `unknown_route`. Put query parameters in `--param key=value`; paths containing `?`, `#`, `%`, `\`, `//`, or `.`/`..` segments fail with `invalid_path`.
-
-## Current boundary
-
-Lite sandboxes created before Lite moved to the native agent appear as `nemocua (recreate required)` in `sandbox list`. Their older runner schema is unsupported; recreate them with `nemocua sandbox create --lite`. For autonomous execution, use the `task start` pattern:
+## Create and discover
 
 ```bash
-nemocua task start <sandbox-name> --task-id demo-task --query "open settings"
+nemocua sandbox create --name docs-lite --lite
+nemocua sandbox link docs-lite '<target-name>'
+nemocua sandbox info docs-lite
+nemocua sandbox tools docs-lite
 ```
+
+Confirm the link and inspect the deployed route catalog. Native/Lite image access and signature verification are required even though Lite does not need a reasoning model route.
+
+## Start and observe
+
+```bash
+nemocua task session start docs-lite --session-id docs-inspect-1
+nemocua task view docs-lite
+nemocua task session status docs-lite --session-id docs-inspect-1 --limit 20
+```
+
+Require a running session and a successful screenshot observation. Preserve its `state_id` and geometry before choosing a computer action. Fresh observations are needed after UI changes. Parser bounding boxes, accessibility references, and browser element indices are different forms of target identification.
+
+Only one Lite session can run at once. Reuse it while working. `--force` explicitly interrupts/replaces a running session; it is not needed for normal reuse.
+
+## Send one read-only request
+
+This example reads the target terminal's working directory:
+
+```bash
+nemocua task send docs-lite --service terminal --method GET \
+  --path /command/working-directory
+nemocua task session status docs-lite --session-id docs-inspect-1 --limit 20
+```
+
+Inspect the response's `status_code`, `headers`, and `body`, then confirm the request appears in session history. An HTTP failure may be returned as response data even when the CLI process exits successfully.
+
+Computer actions require the current observation ID. Browser operations have a separate browser `session_id`; it is not the Lite session ID. Terminal asynchronous execution returns a separate `operation_id`. See [Actions and tools](/docs/docs/actions) for request examples and cleanup.
+
+## End the session
+
+After cleaning up any browser sessions or terminal operations created during your work:
+
+```bash
+nemocua task session terminate docs-lite --status succeeded
+nemocua task session status docs-lite --session-id docs-inspect-1
+```
+
+Inspect its final state. Termination records the result and retains request history. It does not delete the sandbox, undo target actions, or substitute for controller-specific cleanup. Use `failed` or `interrupted` when those describe the actual outcome.
+
+When the demo sandbox is no longer needed, retain required observations/history and run `nemocua sandbox destroy docs-lite`. The target remains registered and running. See [Cleanup boundaries](/docs/docs/lifecycles#cleanup-scope).

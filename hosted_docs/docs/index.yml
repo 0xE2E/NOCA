@@ -1,0 +1,94 @@
+navigation:
+  - section: About NVIDIA NeMoCUA
+    skip-slug: true
+    contents:
+      - page: Overview
+        path: ../fern/overview.mdx
+        slug: docs/overview
+      - page: Platform requirements
+        path: ./quickstart/requirements.md
+        slug: docs/quickstart/requirements
+      - page: Artifact access
+        path: ./quickstart/access.md
+        slug: docs/quickstart/access
+      - page: Installation
+        path: ./quickstart/installation.md
+        slug: docs/quickstart/installation
+      - page: Quickstart
+        path: ./quickstart/index.md
+        slug: docs/quickstart
+      - page: Architecture
+        path: ./architecture/index.md
+        slug: docs/architecture
+  - section: Using NeMoCUA
+    skip-slug: true
+    contents:
+      - page: Managed gateway
+        path: ./docs/gateway.md
+        slug: docs/docs/gateway
+      - page: Agent sandboxes
+        path: ./docs/managed.md
+        slug: docs/docs/managed
+      - page: Target machines
+        path: ./docs/vm-byovm.md
+        slug: docs/docs/vm-byovm
+      - page: Tasks
+        path: ./cua-task-management/index.md
+        slug: docs/cua-task-management
+      - page: Lite sessions
+        path: ./docs/lite.md
+        slug: docs/docs/lite
+      - page: Codex
+        path: ./docs/codex.md
+        slug: docs/docs/codex
+      - page: Inference
+        path: ./docs/inference.md
+        slug: docs/docs/inference
+      - page: MCP
+        path: ./docs/mcp.md
+        slug: docs/docs/mcp
+      - page: Artifact transfers
+        path: ./docs/transfers.md
+        slug: docs/docs/transfers
+      - page: TUI
+        path: ./docs/tui.md
+        slug: docs/docs/tui
+      - page: Agent Skills
+        path: ./docs/agent-skills.md
+        slug: docs/docs/agent-skills
+  - section: How It Works
+    skip-slug: true
+    contents:
+      - page: Overview
+        path: ./how-it-works/index.md
+        slug: docs/how-it-works
+      - page: Resource lifecycles
+        path: ./docs/lifecycles.md
+        slug: docs/docs/lifecycles
+  - section: Reference
+    skip-slug: true
+    contents:
+      - page: Topic Map
+        path: ./docs/index.md
+        slug: docs/docs
+      - page: CLI Reference
+        path: ./docs/cli-reference.md
+        slug: docs/docs/cli-reference
+      - page: Configuration
+        path: ./docs/configuration.md
+        slug: docs/docs/configuration
+      - page: Actions and Tools
+        path: ./docs/actions.md
+        slug: docs/docs/actions
+      - page: Credentials
+        path: ./docs/credentials.md
+        slug: docs/docs/credentials
+      - page: Local State
+        path: ./docs/local-state.md
+        slug: docs/docs/local-state
+      - page: Diagnostics and Recovery
+        path: ./docs/diagnostics.md
+        slug: docs/docs/diagnostics
+      - page: Maintain documentation
+        path: ./docs/maintaining.md
+        slug: docs/docs/maintaining

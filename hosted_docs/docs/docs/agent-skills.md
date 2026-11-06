@@ -1,67 +1,49 @@
 ---
-id: agent-skills
 title: Agent Skills
-description: Install and remove the local NeMoCUA CLI skill.
+description: Give local coding agents the instructions needed to automate computer-use tasks through NeMoCUA.
 ---
 
-## Install from the CLI
+The `nemocua-cli` skill teaches a local coding agent to operate NeMoCUA: inspect resources, create and link sandboxes and targets, run autonomous tasks, inspect results, and send Lite computer, browser, and terminal requests. Install it for the agent you use on the operator machine.
 
-Choose one command. Use the first command to install for all supported local agents.
+The skill supplies workflow instructions. It does not install the CLI, create a sandbox, provision a target, configure inference, or grant additional permissions. Complete [Installation](/docs/quickstart/installation) and [Quickstart](/docs/quickstart) as needed.
+
+## Install
 
 ```bash
+nemocua agent-skill install --dry-run
 nemocua agent-skill install
-
-# Or install for one target only:
-nemocua agent-skill install --agent codex
-nemocua agent-skill install --agent claude
-nemocua agent-skill install --agent agents
 ```
 
-Use this path when the CLI is already installed. The default target is `all`, which installs into local Codex, Claude, and generic agent skill directories.
+The default target is `all`. Select a single target with `--agent`:
 
-## Install from a hosted script
+| Target | Command | Installed directory |
+| --- | --- | --- |
+| Codex | `nemocua agent-skill install --agent codex` | `~/.codex/skills/nemocua-cli` |
+| Claude | `nemocua agent-skill install --agent claude` | `~/.claude/skills/nemocua-cli` |
+| Generic agents | `nemocua agent-skill install --agent agents` | `~/.agents/skills/nemocua-cli` |
 
-The script and archive URLs below are placeholders pending GitHub migration. Do not run the placeholder download commands.
+Open an agent session that loads the installed skill. Ask it to use NeMoCUA and identify the intended sandbox or target when more than one is available.
+
+## Select an execution workflow
+
+| Workflow | Local coding agent responsibility | NeMoCUA responsibility |
+| --- | --- | --- |
+| Autonomous task | Submit the goal, answer questions, inspect results | Run the native or Codex task in a sandbox |
+| Lite control | Reason about observations and choose each action | Execute explicit requests against linked target controllers |
+
+Lite allows local coding agents to automate target-machine tasks by choosing and sending each controller request. The local coding agent should discover supported routes with `sandbox tools`, observe before acting, and preserve state and session identifiers. See [Tasks](/docs/cua-task-management) and [Actions and Tools](/docs/docs/actions).
+
+CLI releases also publish `nemocua-cli.tar.gz` and `install-agent-skill.sh`. Retrieve them from the selected GitHub CLI release and verify the matching checksums before use. The embedded `agent-skill install` flow above avoids pending hosted installer URLs. See [Artifact access](/docs/quickstart/access).
+
+## Remove
 
 ```bash
-curl -LsSfO https://docs-migration-pending.invalid/nemocua-cli/install-agent-skill.sh
-# Verify the downloaded installer checksum or signature before running it.
-sh install-agent-skill.sh
-
-# Optional single-agent install:
-sh install-agent-skill.sh --agent codex
-```
-
-Use this path as an alternative to the CLI command. Download the installer first, verify its checksum or signature, then run it.
-
-The hosted installer will use the archive URL below after migration:
-
-```text
-https://docs-migration-pending.invalid/nemocua-cli/skills/nemocua-cli.tar.gz
-```
-
-The checked-in script downloads checksummed assets from GitHub Releases. Use `NEMOCUA_AGENT_SKILL_VERSION` to pin a CLI release. `NEMOCUA_AGENT_SKILL_BASE_URL` selects a repository-style HTTPS base whose release paths match GitHub; it is not a direct skill-archive URL.
-
-## Installed paths
-
-```text
-~/.codex/skills/nemocua-cli
-~/.claude/skills/nemocua-cli
-~/.agents/skills/nemocua-cli
-```
-
-Install and uninstall only touch the exact `nemocua-cli` skill directory for the selected target.
-
-## Uninstall
-
-```bash
-nemocua agent-skill uninstall
-
-# Or uninstall one target:
+nemocua agent-skill uninstall --agent codex --dry-run
 nemocua agent-skill uninstall --agent codex
-
-# Or use the hosted script after its URL is updated:
-curl -LsSfO https://docs-migration-pending.invalid/nemocua-cli/install-agent-skill.sh
-# Verify the downloaded installer checksum or signature before running it.
-sh install-agent-skill.sh --uninstall
 ```
+
+Omit `--agent` to remove the skill from all supported locations. Install and uninstall operate on the exact `nemocua-cli` directory for the selected target.
+
+## Skills inside a sandbox
+
+`sandbox skill upload` installs task-specific instructions and resources into a native or Codex sandbox. It does not install the operator's CLI skill. Use it when the sandbox agent needs a domain workflow, then start a separate task to load that skill. See [Upload inputs and skills](/docs/docs/managed#upload-inputs-and-skills).

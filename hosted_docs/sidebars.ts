@@ -3,28 +3,25 @@
 
 const sidebars = {
   docs: [
-    {
-      type: 'category',
-      label: 'Quickstart',
-      items: ['quickstart/index', 'quickstart/installation'],
-    },
-    {
-      type: 'category',
-      label: 'Docs',
-      link: {type: 'doc', id: 'docs/index'},
-      items: [
-        'docs/managed',
-        'docs/tui',
-        'docs/codex',
-        'docs/agent-skills',
-        'docs/inference',
-        'docs/vm-byovm',
-        'docs/local-state',
-        'docs/lite',
-      ],
-    },
-    'architecture/index',
-    'cua-task-management/index',
+    {type: 'category', label: 'Start here', items: [
+      'overview', 'quickstart/requirements', 'quickstart/access',
+      'quickstart/installation', 'quickstart/index', 'docs/lite',
+    ]},
+    {type: 'category', label: 'Understand NeMoCUA', items: [
+      'architecture/index', 'how-it-works/index', 'docs/lifecycles',
+    ]},
+    {type: 'category', label: 'Operate', items: [
+      'docs/gateway', 'docs/vm-byovm', 'docs/managed',
+      'cua-task-management/index', 'docs/inference', 'docs/tui', 'docs/codex',
+    ]},
+    {type: 'category', label: 'Integrate', items: [
+      'docs/agent-skills', 'docs/mcp', 'docs/transfers', 'docs/credentials',
+    ]},
+    {type: 'category', label: 'Reference and recovery', link: {type: 'doc', id: 'docs/index'}, items: [
+      'docs/cli-reference', 'docs/configuration', 'docs/actions',
+      'docs/local-state', 'docs/diagnostics',
+    ]},
+    'docs/maintaining',
   ],
 };
 

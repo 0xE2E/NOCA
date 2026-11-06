@@ -1,105 +1,74 @@
 ---
 title: Installation
-description: Install NeMoCUA CLI and the local agent skill.
+description: Select a CLI release, verify its archive, and install the executable.
 ---
 
-## Install the CLI
+Run these steps on the operator host after checking [requirements](/docs/quickstart/requirements) and [artifact access](/docs/quickstart/access).
 
-Download a CLI archive from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases). Choose `nemocua_<version>_<os>_<arch>.tar.gz` for your platform: `linux` or `darwin`, and `amd64` or `arm64`. Verify the archive against the same release's `checksums.txt` before extracting it. Keep the legal notices and third-party licenses included in the archive.
+## Select a CLI release
 
-Alternatively, build from source with the Go version used by CI (`1.26.9`):
+Choose a CLI release from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases). CLI tags use `vX.Y.Z` or development variants such as `vX.Y.Z-dev-vN`. Controller `services-v<version>` tags are separate.
+
+Download the matching `checksums.txt` and `nemocua_<version>_<os>_<arch>.tar.gz` into a fresh directory. Choose `linux` or `darwin`, and `amd64` or `arm64`, for the environment running the CLI. WSL2 uses Linux.
+
+Authenticated GitHub CLI can retrieve selected assets. Replace the tag/archive placeholders with exact release values:
 
 ```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA
-go build -o nemocua .
+gh release list --repo NVIDIA/NemoCUA
+gh release download '<cli-tag>' --repo NVIDIA/NemoCUA \
+  --pattern '<matching-cli-archive>.tar.gz' --pattern checksums.txt \
+  --dir ./nemocua-release
+```
+
+Retain the selected tag with your installation record. Hosted installer URLs marked pending migration are not installation endpoints.
+
+## Verify before extraction
+
+On Linux, change into the download directory and verify:
+
+```bash
+cd nemocua-release
+sha256sum --ignore-missing --check checksums.txt
+```
+
+On macOS:
+
+```bash
+cd nemocua-release
+shasum -a 256 --ignore-missing --check checksums.txt
+```
+
+Require the selected archive to appear in the output with `OK`. Stop if its hash differs. Extract that verified archive and install:
+
+```bash
+tar -xzf '<matching-cli-archive>.tar.gz'
 mkdir -p "$HOME/.local/bin"
 install -m 0755 nemocua "$HOME/.local/bin/nemocua"
 export PATH="$HOME/.local/bin:$PATH"
 nemocua version
 ```
 
-### Hosted installer pending migration
+Retain the included legal notices and third-party records. Add the PATH setting to your shell configuration if needed. Compare printed build/version information with the selected release.
 
-Installer and download URLs on this page are placeholders pending GitHub migration. Do not run the placeholder commands.
+## Build from source
 
-The checked-in installer uses GitHub release assets and verifies their checksums. Pin `NEMOCUA_INSTALL_VERSION` to a CLI release if the latest repository release contains services or an agent image instead. `NEMOCUA_INSTALL_BASE_URL` is a repository-style base URL, not a direct asset URL.
-
-After the URLs are updated, install the latest tagged release with:
+Use the Go version declared by the selected repository revision/CI. From an authenticated [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA) checkout:
 
 ```bash
-curl -LsSf https://docs-migration-pending.invalid/nemocua-cli/install.sh | sh
+go version
+go build -o nemocua .
+./nemocua version
 ```
 
-Pin a specific release with `NEMOCUA_INSTALL_VERSION`:
+A local build can report development metadata. Record `git rev-parse HEAD` with it; a branch name does not identify a release. Use that executable consistently during validation.
+
+## Optional local-agent skill
 
 ```bash
-NEMOCUA_INSTALL_VERSION=0.0.1 \
-  curl -LsSf https://docs-migration-pending.invalid/nemocua-cli/install.sh | sh
-```
-
-## Install Agent Skill
-
-Install the editable `nemocua-cli` skill for local Codex, Claude, and generic agents:
-
-```bash
+nemocua agent-skill install --dry-run
 nemocua agent-skill install
 ```
 
-Or use the hosted installer after its URL is updated:
+This installs guidance for local coding agents. It does not configure inference, create a target, or launch a task. See [Agent Skills](/docs/docs/agent-skills).
 
-```bash
-curl -LsSf https://docs-migration-pending.invalid/nemocua-cli/install-agent-skill.sh | sh
-```
-
-The packaged skill source lives in `agent_skills/nemocua-cli/`. The hosted archive URL will be updated after migration.
-
-## Direct release downloads
-
-These download links are placeholders. Their paths will be updated to match the GitHub release assets:
-
-- [Linux amd64](https://docs-migration-pending.invalid/nemocua-cli/releases/latest/nemocua_linux_amd64.tar.gz)
-- [Linux arm64](https://docs-migration-pending.invalid/nemocua-cli/releases/latest/nemocua_linux_arm64.tar.gz)
-- [macOS Intel](https://docs-migration-pending.invalid/nemocua-cli/releases/latest/nemocua_darwin_amd64.tar.gz)
-- [macOS Apple Silicon](https://docs-migration-pending.invalid/nemocua-cli/releases/latest/nemocua_darwin_arm64.tar.gz)
-- [Checksums](https://docs-migration-pending.invalid/nemocua-cli/releases/latest/checksums.txt)
-
-The final release URLs and archive paths will be set after migration.
-
-## Requirements
-
-- Linux amd64, Linux arm64, macOS Intel, macOS Apple Silicon, or Windows through WSL2 using the Linux CLI artifact.
-- `curl`, `tar`, and a POSIX shell for the installer.
-- Docker Desktop or Docker Engine for OpenShell-managed sandboxes.
-- OpenShell `v0.1.4`. NeMoCUA may use a compatible external binary or download verified fixed-release artifacts itself; it always owns the gateway lifecycle.
-- Network access to release artifacts and container registries.
-- Multipass for `nemocua vm create`, or SSH access for BYOVM target machines.
-
-### macOS with Colima
-
-On macOS, Colima is recommended as the Docker engine for OpenShell-managed sandboxes. Start Colima and confirm Docker can reach it:
-
-```bash
-colima start
-docker ps
-```
-
-If NeMoCUA or OpenShell cannot find Docker through the default socket, point `DOCKER_HOST` directly at the Colima socket:
-
-```bash
-export DOCKER_HOST=unix:///Users/<user>/.colima/default/docker.sock
-```
-
-Keep that environment variable in the terminal where you run `nemocua gateway start`. A NeMoCUA-owned gateway persists the absolute socket in its user-service environment so launchd or systemd does not depend on an interactive shell.
-
-## Start OpenShell
-
-```bash
-nemocua gateway start
-nemocua gateway status
-nemocua gateway info
-```
-
-NeMoCUA creates an isolated `nemocua-<suffix>` user service with TLS, mTLS user RPC authorization, OpenShell-managed sandbox bearer tokens, and file-backed gateway JWT signing keys, or starts the exact service recorded in its managed manifest when it is stopped. It does not attach to other OpenShell gateways.
-
-Official CLI, gateway, and sandbox archives are downloaded only from the NVIDIA `v0.1.4` release and verified against their matching SHA-256 manifest. Exact local executables are reused through a NeMoCUA-owned cache symlink; the external executable is never changed.
+Continue with [First autonomous task](/docs/quickstart) or [First Lite session](/docs/docs/lite).

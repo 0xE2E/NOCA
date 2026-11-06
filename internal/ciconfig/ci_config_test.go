@@ -49,7 +49,6 @@ type releaseTarget struct {
 }
 
 const repositoryURL = "https://github.com/NVIDIA/NemoCUA"
-const docsPlaceholderURL = "https://docs-migration-pending.invalid/nemocua-cli"
 
 func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 	workflow := readActionsWorkflow(t, "ci.yml")
@@ -63,6 +62,7 @@ func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "go"), []string{
 		"go test ./...", "go vet ./...", "go build ./...",
+		"render_cli_reference.py", "--check",
 		"golang.org/x/vuln/cmd/govulncheck@v1.8.0",
 		"github.com/uudashr/gocognit/cmd/gocognit@v1.2.1",
 		"-test -over 15", "git ls-files '*.go'",
@@ -214,44 +214,24 @@ func TestHostedDocsLinkToGitHubRepository(t *testing.T) {
 	}
 }
 
-func TestHostedDocsContentUsesMigrationPlaceholders(t *testing.T) {
-	indexPath := filepath.Join("..", "..", "hosted_docs", "src", "pages", "index.tsx")
-	indexContent, err := os.ReadFile(indexPath)
+func TestHostedDocsHomeLinksOperatorEntryPoints(t *testing.T) {
+	content, err := os.ReadFile(filepath.Join("..", "..", "hosted_docs", "src", "pages", "index.tsx"))
 	if err != nil {
-		t.Fatalf("ReadFile(%q) error = %v", indexPath, err)
+		t.Fatal(err)
 	}
-	index := string(indexContent)
+	index := string(content)
 	for _, want := range []string{
-		docsPlaceholderURL,
-		"curl -LsSf " + docsPlaceholderURL + "/install.sh | sh",
-		"placeholders pending GitHub migration",
-		"https://github.com/NVIDIA/NemoCUA/releases",
-		"--base-url https://integrate.api.nvidia.com",
-		"NeMoCUA CLI",
-		"A desktop for every agent",
-		"Give each agent a desktop it can control.",
-		"OpenShell",
-		"Docs",
-		"installStack",
-		"Computer Use Agent",
-		"/videos/nemocua.mp4",
-		"install-agent-skill.sh",
-		"nemocua agent-skill install",
-		"/docs/docs/agent-skills",
-		"Computer use demo",
-		"BYOVM",
-		"Inference Management",
-		"Linux amd64",
-		"Linux arm64",
-		"macOS Intel",
-		"macOS Apple Silicon",
+		"NeMoCUA CLI", "OpenShell", repositoryURL,
+		"/docs/overview", "/docs/quickstart/requirements", "/docs/quickstart/access",
+		"/docs/quickstart/installation", "/docs/quickstart", "/docs/docs/lite",
+		"/docs/docs/cli-reference", "/docs/docs/diagnostics",
 	} {
 		if !strings.Contains(index, want) {
-			t.Fatalf("hosted_docs/src/pages/index.tsx missing %q", want)
+			t.Errorf("hosted documentation home missing %q", want)
 		}
 	}
-	if strings.Contains(index, "Agentic task automation") {
-		t.Fatal("hosted docs homepage should focus on computer use, not generic agentic task automation")
+	if strings.Contains(index, "docs-migration-pending.invalid") {
+		t.Fatal("documentation home must not link to placeholder installer URLs")
 	}
 }
 
@@ -265,7 +245,7 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 		},
 		"hosted_docs/docs/docs/vm-byovm.md":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
 		"hosted_docs/docs/docs/managed.md":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
-		"hosted_docs/docs/docs/inference.md": {"--base-url https://integrate.api.nvidia.com", "internal Inference Hub"},
+		"hosted_docs/docs/docs/inference.md": {"--base-url https://integrate.api.nvidia.com", "https://inference-api.nvidia.com"},
 	} {
 		t.Run(path, func(t *testing.T) {
 			content, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(path)))

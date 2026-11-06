@@ -49,6 +49,11 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Check CLI reference against the built binary
+        run: |
+          go build -o "${RUNNER_TEMP}/nemocua-docs" .
+          python3 hosted_docs/scripts/render_cli_reference.py --binary "${RUNNER_TEMP}/nemocua-docs" --check
+
       - name: Lint
         uses: golangci/golangci-lint-action@v8
         with:
@@ -103,7 +108,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: hosted_docs/package-lock.json
 

@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "docusaurus start",
-    "build": "docusaurus build",
+    "start": "fern docs dev --port 3000",
+    "build": "npm run check:fern && npm run build:static",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "audit:ci": "node scripts/check-npm-audit.mjs",
@@ -13,7 +13,10 @@
     "check:image-size-parsers": "node scripts/check-image-size-parsers.mjs",
     "check:webpack-path-traversal": "node scripts/check-webpack-path-traversal.mjs",
     "check:deepmerge-prototype": "node scripts/check-deepmerge-prototype.mjs",
-    "check:serve-handler-globs": "node scripts/check-serve-handler-globs.mjs"
+    "check:serve-handler-globs": "node scripts/check-serve-handler-globs.mjs",
+    "start:static": "docusaurus start",
+    "check:fern": "fern check --local && fern docs md check && fern docs broken-links --strict",
+    "build:static": "docusaurus build"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",
@@ -33,10 +36,11 @@
     "typescript": "~5.6.2",
     "braces": "file:./vendor/braces",
     "deepmerge": "file:./vendor/deepmerge",
-    "minimatch": "file:./vendor/minimatch"
+    "minimatch": "file:./vendor/minimatch",
+    "fern-api": "5.168.0"
   },
   "engines": {
-    "node": ">=20.0"
+    "node": ">=22.0.0"
   },
   "overrides": {
     "argparse": "2.0.1",

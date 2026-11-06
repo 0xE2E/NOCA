@@ -1,8 +1,9 @@
 ---
-id: vm-byovm
-title: VM and BYOVM Targets
+title: Target machines
 description: Create, register, link, tunnel, and remove target machines.
 ---
+
+A target is the machine whose desktop, browser, and terminal the agent controls. It can be the operator machine, a local Multipass VM, an external VM, or a physical machine. Registration records the connection and controller metadata; linking a sandbox is a separate step.
 
 ## Register an existing machine
 
@@ -10,19 +11,96 @@ description: Create, register, link, tunnel, and remove target machines.
 nemocua vm add
 ```
 
-**This is the recommended path.** `vm add` registers an existing Multipass instance, external VM, or physical machine, stores the SSH/desktop metadata, and prepares the target machine where computer, browser, and terminal services run. BYOVM service packages are cached under `~/.nemocua/cache/services/`.
+| Command | Target | Provisioning |
+| --- | --- | --- |
+| `vm add` | Existing remote machine | Interactive registration and setup |
+| `vm add --kind byovm ...` | Existing SSH-accessible machine | Deploy signed computer, browser, and terminal controllers into an existing desktop environment |
+| `vm add --kind multipass ...` | Existing Multipass instance | Desktop access only, no controller deployment |
+| `vm add local` | Operator machine | Deploy the same controllers locally without SSH; use the existing desktop |
+| `vm create` | Managed Ubuntu 24.04 Multipass VM | Desktop, signed controllers, credentials, and noVNC tunnel |
 
-## Service package downloads
+### Unattended registration
 
-The CLI resolves signed service packages from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), not from a package registry. Service release tags use `services-v<version>` and are separate from CLI tags such as `vX.Y.Z`.
+With no flags, `vm add` is interactive. Supplying registration flags selects unattended setup, which requires `--name`, `--user`, and `--password-stdin`, plus `--host` for BYOVM or `--instance` for Multipass.
 
-Pin a version with `--service-tag` on either `vm add` or `vm create`. Both `0.0.66-dev-v44` and `v0.0.66-dev-v44` select `services-v0.0.66-dev-v44`. With no version, or with `latest`, the CLI selects the newest compatible published service release, including prereleases.
+```bash
+nemocua vm add --kind byovm --name desktop-1 --host <address> \
+  --user <ssh-user> --password-stdin < /path/to/private-password-file
+```
+
+`--port` defaults to 22. BYOVM registration detects the target OS and CPU architecture over SSH to select the controller package. `--os` supplies the OS setting for desktop provisioning and defaults to `ubuntu-24.04`; it does not override the detected controller-package platform. Use `--service-tag` to pin a controller package. Protect the password file and avoid placing secrets in command arguments.
+
+BYOVM registration installs controllers, not a desktop environment or noVNC server. Prepare the graphical session before registration. Linux prerequisite installation requires sudo access; Windows requires a running SSH server for remote registration.
+
+### Register the operator machine
+
+```bash
+nemocua vm add local --name local-desktop
+```
+
+`--name` defaults to `local`. `--host` overrides the advertised controller address; otherwise the CLI detects an address. Choose an address reachable from the sandbox. `--service-tag` selects the signed package. Local registration does not establish SSH/SFTP transport for artifact transfers.
+
+On Linux, run `sudo -v` before registration if prompted for prerequisite-installation access, and run NeMoCUA as the desktop user. On macOS, run as the logged-in desktop user without sudo.
+
+### Desktop requirements
+
+| Platform | Required desktop session |
+| --- | --- |
+| Linux | An X11 session accessible to the controller user, with the correct `DISPLAY` and X authority. Wayland is unsupported. `vm create` provisions an Xfce desktop; BYOVM and local registration use an existing desktop. |
+| Windows | A logged-in interactive desktop for screenshot and input control. An SSH connection alone does not provide an interactive desktop. |
+| macOS | An unlocked Aqua login session. Grant Screen Recording and Accessibility to the installed `computer-interaction-service` in System Settings → Privacy & Security, then restart controllers. |
+
+### Browser installation
+
+Browser provisioning occurs on the target machine. The agent sandbox does not install the target's browser. Browser packages and downloads are separate from the signed NeMoCUA controller archive.
+
+#### Linux
+
+Applies to `vm create`, BYOVM controller provisioning, and `vm add local`. Setup reuses detected Google Chrome/Chromium or `BROWSER_EXECUTABLE_PATH`. If none is found, setup installs **Chromium**.
+
+On targets with APT, setup tries `chromium`, then `chromium-browser`, then `snap install chromium` if Snap is available. With DNF or YUM, setup installs `chromium`. Installation requires package-repository access and sufficient privileges.
+
+Linux controller startup checks for Chrome/Chromium and its dependencies; restarting controllers does not rerun the browser installer. If installation fails or packages are unavailable, provision the browser and dependencies before retrying.
+
+#### Windows
+
+Setup uses `BROWSER_EXECUTABLE_PATH` if it names an existing browser. Otherwise, setup downloads **Chromium for Windows x64** to `C:\nemocua-browsers\chromium\chrome-win\chrome.exe` when that dedicated copy is absent. An existing copy is reused.
+
+`NEMOCUA_BROWSER_ROOT` changes the installation root; `NEMOCUA_CHROMIUM_URL` overrides the download URL.
+
+#### macOS
+
+**Setup does not install a browser.** It detects Google Chrome in `/Applications` or `~/Applications`, or Chromium in `/Applications`.
+
+Install one before starting controllers, set `BROWSER_EXECUTABLE_PATH` to another compatible executable, or set `BROWSER_CDP_URL` to an already-running compatible browser. Safari is not supported by the browser controller.
+
+### Browser control through CDP
+
+The browser controller controls Chrome/Chromium through the Chrome DevTools Protocol (CDP). The sandbox calls the browser controller over HTTPS on port 8001; it does not connect directly to the browser's debugging port.
+
+On Linux, the controller launcher starts or reuses a persistent browser and connects to its local CDP endpoint, defaulting to `http://127.0.0.1:35427`. `CDP_HOST` and `CDP_PORT` configure that endpoint. Windows uses the selected executable for browser sessions. macOS uses the detected/configured executable or attaches to `BROWSER_CDP_URL` when supplied.
+
+Browser settings belong to the target controller environment. Setting them only in the operator's shell does not configure a remote target. Browser profiles persist separately from agent task state; completing a task does not imply that browser cookies or downloads were removed.
+
+<a id="service-package-downloads" />
+
+## Controller package downloads
+
+For private releases, configure [GitHub release access](/docs/quickstart/access#github-releases) before provisioning. The CLI retries GitHub 401/403/404 responses using `GH_TOKEN`, `GITHUB_TOKEN`, or the active `gh auth` credential. GHCR image authentication is separate.
+
+The CLI resolves signed controller packages from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), not from a package registry. Controller release tags use `services-v<version>` and are separate from CLI tags such as `vX.Y.Z`.
+
+Pin a version with `--service-tag` on either `vm add` or `vm create`. Both `0.0.66-dev-v44` and `v0.0.66-dev-v44` select `services-v0.0.66-dev-v44`. With no version, or with `latest`, the CLI selects the newest compatible published controller release, including prereleases.
+
+For example, select the `services-v0.0.66-dev-v44` package when creating a local VM:
+
+```bash
+nemocua vm create --service-tag v0.0.66-dev-v44
+```
+
+Use the same `--service-tag` option with `vm add` or `vm add local` when provisioning an existing target. Replace the example version with the published controller release you intend to deploy.
 
 Each archive must have its matching signed `.manifest.json` asset. The CLI verifies the pair on download, cache reuse, and before deployment. An explicit version with a valid cached pair needs no GitHub request. A reused Multipass base is not retroactively verified by this archive check.
-
-Public releases are requested anonymously. If GitHub returns `401`, `403`, or `404`, the CLI retries once using `GH_TOKEN`, `GITHUB_TOKEN`, or the active `gh auth` credential. For private releases, run `gh auth login --hostname github.com`. These credentials are separate from Docker credentials used for GHCR images.
-
-With `AWS_ENV=1`, use an explicit service version and an S3 prefix containing both original signed files. Set `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` for your bucket or prefix. The AWS CLI uses its own credential chain; this path does not contact GitHub.
 
 ## Create a local Multipass VM
 
@@ -30,7 +108,7 @@ With `AWS_ENV=1`, use an explicit service version and an S3 prefix containing bo
 nemocua vm create
 ```
 
-`vm create` provisions a local Ubuntu 24.04 Multipass VM target, deploys NeMoCUA services, stores generated SSH/VNC credentials, and starts a detached localhost noVNC tunnel.
+`vm create` provisions a local Ubuntu 24.04 Multipass VM with Xfce, TigerVNC, noVNC, Epiphany, and the Chrome/Chromium browser required by controllers. It deploys the signed controllers, stores generated SSH/VNC credentials, and starts a detached localhost noVNC tunnel. It clones the reusable `nemocua-vm-base` and regenerates SSH, desktop, and controller credentials for each clone. The base must be stopped before reuse; a running base is rejected.
 
 ```text
 created vm vm-... at 192.168.2.x
@@ -46,13 +124,11 @@ nemocua vm credentials <vm-name>
 nemocua vm tunnel <vm-name>
 ```
 
-`vm credentials` prints SSH, VNC, noVNC, and `NOVNC_TUNNEL` details for the target machine. Multipass noVNC uses a localhost URL backed by `vm tunnel`; BYOVM noVNC can use the target-hosted URL directly when the network allows it.
+`vm credentials` reveals the stored connection credentials and available desktop/tunnel details. Managed Multipass noVNC uses a localhost URL backed by `vm tunnel`. A BYOVM target needs its own VNC/noVNC installation; controller registration alone does not create one.
 
-Prefer `vm tunnel` for BYOVM desktops as well: by default, its HTTP listener is bound to
-local loopback and forwards traffic over verified SSH to target port `6080`.
-A direct target-hosted HTTP noVNC URL does not provide that network encryption.
-Tool-service APIs are separate: computer, browser, and terminal use HTTPS on
-ports `8000`, `8001`, and `8002`.
+`vm tunnel` forwards an existing noVNC HTTP service over SSH. It defaults to a loopback listener and target port 6080. Use `--local-port` to select a host port, `--remote-port` for a different target port, and `--local-host` to change the bind address. Keep the command running while using the forwarded desktop.
+
+A direct target-hosted HTTP noVNC URL does not provide SSH tunnel encryption. Desktop access is separate from the HTTPS controller APIs on ports 8000, 8001, and 8002. Local targets registered without SSH do not support this SSH tunnel path.
 
 ## SSH security and diagnostics
 
@@ -84,7 +160,7 @@ nemocua sandbox create
 nemocua sandbox link <sandbox-name> <vm-name>
 ```
 
-A target machine may be linked to only one sandbox at a time. `vm list` shows the linked sandbox as a derived view from sandbox records.
+A registered target may be linked to one sandbox at a time. Linking requires configured HTTPS controllers, their CA certificate, and a controller token. Desktop-only Multipass registration is insufficient for tool execution until controllers are deployed. `vm list` shows the associated sandbox.
 
 ## Unlink or remove
 
@@ -94,7 +170,9 @@ nemocua vm remove <vm-name>
 nemocua vm destroy <vm-name>
 ```
 
-`unlink` restores the sandbox tool-service host to `services-vm`. `remove` deletes only the local VM registry record. `destroy` deletes a managed Multipass VM and removes its record.
+`unlink` removes the sandbox's controller policy and link configuration and restores the default controller host. `vm remove` unlinks associated sandboxes, updates their policy and relay state, removes stored controller CA material, and removes the target registration. It leaves the target machine running. If a later cleanup step fails, earlier successful unlink operations remain in effect.
+
+`vm destroy` additionally deletes a managed Multipass instance. It does not delete an external BYOVM or the operator machine. Inspect links and retain required artifacts before removal.
 
 ## Dashboard
 
@@ -102,4 +180,39 @@ nemocua vm destroy <vm-name>
 nemocua vm dashboard
 ```
 
-The dashboard opens a local web view for registered VM desktops.
+Use this dashboard for **local Multipass VMs** provisioned with NeMoCUA desktop access. The command starts a loopback web server and prints its URL. Open that URL in a browser and keep the command running while viewing the VM desktop.
+
+BYOVM and `vm add local` registrations provision controllers without the VNC desktop metadata required by this workflow. Use the target's separately configured remote-desktop client or its physical display for those targets.
+
+<a id="service-lifecycle-and-health" />
+
+## Controller lifecycle and health
+
+```bash
+nemocua vm list
+nemocua vm services status desktop-1
+nemocua vm services start desktop-1
+nemocua vm services restart desktop-1
+nemocua vm services stop desktop-1
+nemocua vm test desktop-1
+```
+
+`vm services status` reports the managed computer, browser, and terminal controllers. `start`, `stop`, and `restart` control those controllers; they do not create a target, install a desktop, or rerun Linux prerequisite installation.
+
+Remote `vm test` checks SSH connectivity; local targets use controller-health checks. `--ssh-details` reports negotiated SSH algorithms for remote targets. Verify each layer separately:
+
+1. Confirm target connectivity with `vm test`.
+2. Confirm the three controllers with `vm services status`.
+3. From a linked Lite sandbox, capture the desktop and initiate a browser session:
+
+```bash
+nemocua task session start lite-1
+nemocua task view lite-1
+nemocua task send lite-1 --service browser --method POST --path /session/initiate --json '{}'
+```
+
+Replace `lite-1` with your linked Lite sandbox. Reuse a running Lite session instead of starting another. Inspect the returned HTTP status and browser session ID, then navigate and clean up using the [browser request workflow](/docs/docs/actions#browser-sessions). See [Lite sessions](/docs/cua-task-management#lite-sessions) for session termination. A controller-health response alone does not verify screenshot permissions, browser launch, or browser navigation.
+
+Linking requires HTTPS controllers with the registered CA and token. Ports are 8000 for computer, 8001 for browser, and 8002 for terminal. Controller TLS trust is separate from SSH host-key trust. SSH success does not establish that the controllers are reachable from the sandbox.
+
+See [CLI Reference](/docs/docs/cli-reference#vm) for tunnel, dashboard, creation, and registration options.

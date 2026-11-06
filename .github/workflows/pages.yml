@@ -35,7 +35,7 @@ jobs:
         env:
           NEMOCUA_DOCS_URL: ${{ steps.pages.outputs.origin }}
           NEMOCUA_DOCS_BASE_URL: ${{ steps.pages.outputs.base_path }}/
-        run: npm run build
+        run: npm run build:static
       - uses: actions/upload-pages-artifact@v4
         with:
           path: hosted_docs/build

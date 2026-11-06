@@ -1,28 +1,41 @@
-# NeMoCUA CLI Docusaurus Docs
+# NeMoCUA CLI operator handbook
 
-This directory contains the Docusaurus site validated by the documentation job in `.github/workflows/ci.yml`. Site publication is not configured in this branch.
+The default local preview uses Fern 5.168.0 with the layout, organization, shared NVIDIA theme configuration, and article-style overview from PR #30. The expanded CLI handbook remains in `docs/`; `docs/index.yml` controls the Fern navigation.
 
-## Local development
+## Local preview
+
+Use Node.js 22 or newer:
 
 ```bash
-npm install
-npm run start
+npm ci
+npm start
 ```
 
-## Production build
+Open `http://localhost:3000/nemocua`. Fern provides the sidebar, search, Latest selector, page tools, and contents rail. The preview downloads a runtime on first use and needs internet access. Stop it with Ctrl+C.
+
+For the private shared NVIDIA theme, use `npx fern login` with an authorized account or provide `FERN_TOKEN` from your credential environment. Without access, local NVIDIA-color branding is used. Authentication is also required for checks against previously published redirect history.
+
+## Demo media
+
+The overview video is stored in Git LFS. After installing Git LFS, hydrate it from the repository root before previewing:
 
 ```bash
+git lfs install --local
+git lfs pull --include="hosted_docs/static/videos/nemocua.mp4"
+```
+
+## Validation and static publishing
+
+```bash
+npm run check:fern
 npm run build
-npm run serve
 ```
 
-The site URL is a placeholder pending GitHub migration:
+`build` runs Fern configuration/MDX/link validation and the retained static build. `npm run build:static` builds only Docusaurus for the existing GitHub Pages workflow; `npm run serve -- --host 127.0.0.1` previews that static output. `npm run start:static` opens the earlier static-site development view.
 
-```text
-https://docs-migration-pending.invalid/nemocua-cli/
-```
+The Fern preview uses `/nemocua`; the existing static build keeps its configured Pages base path, defaulting to `/NemoCUA/`. The Pages workflow resolves its actual origin/base path during deployment. Fern's configured destination is reserved and is not published by these commands.
 
-The GitHub Actions docs job builds the site but does not deploy it. Replace the `.invalid` site and installer URLs after migration. These placeholders are not download endpoints; CLI archives and checksums are packaged by `.github/workflows/release.yml`.
+The dependency graph retains Docusaurus for that publisher and adds the same 11 Fern-related lockfile entries as PR #30. Versions of existing packages are unchanged. Scope and notices are recorded in `THIRD_PARTY_NOTICES.md` and `third_party/licenses/npm/FERN_NOTICES.md`.
 
 ## URI resolver override
 
@@ -52,7 +65,7 @@ BDSA-2026-23494 ([CVE-2026-44907](https://github.com/advisories/GHSA-wx67-qw84-c
 
 The GitHub Actions documentation job runs a clean install, a zero-advisory npm audit, all three regression checks, and the production docs build. Additional dependency overrides preserve the same audited docs toolchain used by the original fixes. Compatible lockfile updates also clear findings in `baseline-browser-mapping`, `browserslist`, `dompurify`, `joi`, `nanoid`, and `postcss`.
 
-Run the checks locally with Node.js 20 or newer:
+Run the checks locally with Node.js 22 or newer:
 
 ```bash
 npm ci
@@ -62,3 +75,14 @@ npm run check:fast-uri-host
 npm run check:image-size-parsers
 npm run build
 ```
+
+## Command-reference maintenance
+
+The handbook describes the GitHub CLI implementation. Build the intended CLI revision and run:
+
+```bash
+python3 scripts/render_cli_reference.py --binary /absolute/path/to/nemocua
+python3 scripts/render_cli_reference.py --binary /absolute/path/to/nemocua --check
+```
+
+The Go CI job checks this reference against the compiled binary. The generator includes reviewed runtime/implementation notes; help text alone is a syntax source. Keep semantic corrections in the generator rather than editing generated tables. See [Maintain documentation](docs/docs/maintaining.md) for workflow validation and hosting boundaries.

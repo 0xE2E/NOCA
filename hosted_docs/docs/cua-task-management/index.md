@@ -1,119 +1,103 @@
 ---
-title: CUA Task Management
+title: Tasks
+description: Run autonomous tasks, answer requests, inspect persisted events, and control Lite sessions.
 ---
 
-# CUA Task Management
+Autonomous tasks run in native or Codex sandboxes. Lite sessions let local coding agents send computer, browser, and terminal requests to the linked target. The local coding agent supplies the reasoning; Lite does not run an autonomous planner. Both require an appropriate [sandbox](/docs/docs/managed) linked to a [target machine](/docs/docs/vm-byovm) before execution.
 
-Use `nemocua task` to start, inspect, and control computer-use tasks inside a sandbox. Task commands operate on a sandbox target, so create or select a sandbox first, then link it to a target machine before starting work.
-
-## Typical Workflow
-
-Create a sandbox, register or create a target machine, link them, then start a task:
+## Start and resume
 
 ```bash
-nemocua sandbox create --codex
-nemocua vm add ...
-nemocua sandbox link <sandbox> <vm>
-nemocua task start <sandbox> --task-id <id> --query "Open the browser and ..."
+nemocua task start cua-1 --task-id report-1 --query "Find the report and summarize its findings"
+nemocua task status cua-1 --task-id report-1
+nemocua task result cua-1 --task-id report-1
 ```
 
-See [VM and BYOVM](../docs/vm-byovm.md) for target-machine setup details. Watch progress with:
+Supply `--query` with an unused task ID to create a task. Omit `--query` to resume an existing resumable task:
 
 ```bash
-nemocua task status <sandbox> --task-id <id>
-nemocua task events <sandbox> --task-id <id> --limit 50
-nemocua task logs <sandbox> --task-id <id> --limit 100
+nemocua task start cua-1 --task-id report-1
 ```
 
-## Start Or Resume A Task
+Completed, failed, and stopped tasks cannot resume. Paused, interrupted, or awaiting-feedback tasks continue to reserve the sandbox until resumed or stopped. A second task cannot start while that reservation exists. Start waits for the runtime to acknowledge process ownership; successful launch does not imply task completion.
 
-Use `--query` when starting a new task:
+## Inspect state and results
+
+| Command | Purpose |
+| --- | --- |
+| `task list <sandbox>` | List persisted tasks |
+| `task status <sandbox> --task-id <id>` | Inspect state, errors, and pending approvals |
+| `task result <sandbox> --task-id <id>` | Read the saved result |
+| `task events <sandbox> --task-id <id> --limit 100` | Inspect structured persisted events |
+| `task logs <sandbox> --task-id <id> --limit 100` | Read task log entries |
+| `sandbox log <sandbox>` | Open the interactive log viewer |
+
+CLI state names include `starting`, `running`, `awaiting_feedback`, `paused`, `interrupted`, `completed`, `failed`, and `stopped`. Runtime planning is reported as starting, pausing as running, and successful completion as completed. Recheck status after a control request.
+
+## Pause, stop, and provide guidance
 
 ```bash
-nemocua task start <sandbox> --task-id <id> --query "Find the latest report and summarize it"
+nemocua task pause cua-1 --task-id report-1
+nemocua task inject cua-1 --task-id report-1 --message "Use the report in the shared folder"
+nemocua task start cua-1 --task-id report-1
+nemocua task stop cua-1 --task-id report-1
 ```
 
-Omit `--query` to resume the same task ID:
+Pause requests a resumable interruption. Inject adds guidance to the task context; it does not answer a pending feedback request. Stop waits for confirmed stopped state before clearing matching host active-task tracking. Stop does not delete persisted task history.
+
+`task plan list`, `task plan show`, and `task destroy` are exposed commands but are unsupported for native and Codex runtimes. Sandbox destruction removes its stored task data.
+
+## Questions and approvals
+
+List and answer requests for information:
 
 ```bash
-nemocua task start <sandbox> --task-id <id>
+nemocua task feedback list cua-1 --task-id report-1
+nemocua task feedback show cua-1 --task-id report-1 --request-id <request-id>
+nemocua task respond cua-1 --task-id report-1 --request-id <request-id> --message "Use the signed-in session"
+nemocua task start cua-1 --task-id report-1
 ```
 
-`task start` requires a linked target machine:
+Approval requests appear in `task status`; they are distinct from the input requests listed by `task feedback`. Answer an approval with a decision:
 
 ```bash
-nemocua sandbox link <sandbox> <vm>
+nemocua task respond cua-1 --task-id report-1 --request-id <request-id> --decision approve
 ```
 
-## Inspect A Task
+Use `deny` to reject it, then resume when appropriate. `--message` and `--decision` are alternative response forms. Native `task start --approve-tools` enables automatic approval of ordinary tools when creating a task. Supplying it on resume does not change the existing task policy. Artifact overwrite still requires explicit approval. Codex rejects the `--approve-tools` option and executes tools under its runtime and sandbox restrictions.
 
-Check task state, output, events, feedback, and saved plans:
+## Logs and recovery
+
+Task events are persisted in the sandbox's SQLite task store. Log commands read snapshots; they do not stream model tokens. The compact viewer can omit payload detail, so use `task events` and `task result` when investigating missing output. The Codex sandbox viewer identifies whether it is showing the active task or persisted events across tasks while idle.
+
+`agent.log` contains process stdout and stderr. It can be empty while a task is progressing because structured events are stored separately. Check the task ID, status, event records, and sandbox instance before concluding that logging failed. If no events were created, inspect startup errors, gateway access, router configuration, and target controller health. See [Diagnostics and Recovery](/docs/docs/diagnostics).
+
+## Lite sessions
+
+A local coding agent starts a Lite session, discovers controller routes, reads observations, and sends the actions needed to complete a task. NeMoCUA executes the requests and records their results.
 
 ```bash
-nemocua task list <sandbox>
-nemocua task status <sandbox> --task-id <id>
-nemocua task result <sandbox> --task-id <id>
-nemocua task events <sandbox> --task-id <id> --limit 50
-nemocua task feedback list <sandbox> --task-id <id>
-nemocua task feedback show <sandbox> --task-id <id> --request-id <request-id>
-nemocua task plan list <sandbox> --task-id <id>
-nemocua task plan show <sandbox> --task-id <id> --latest
-nemocua task plan show <sandbox> --task-id <id> --version <version>
+nemocua task session start lite-1 --session-id inspect-1
+nemocua sandbox tools lite-1
+nemocua task view lite-1
+nemocua task session status lite-1 --limit 20
+nemocua task session terminate lite-1 --status succeeded
 ```
 
-## Control A Task
+Omit `--session-id` to generate one. Only one session can run at a time. `--force` marks a running session interrupted before replacing it. Termination accepts `succeeded`, `failed`, or `interrupted`. Session status can inspect the running, most recent, or specified session without a target link; start, view, send, and terminate require a link. Lite sessions persist request records independently of autonomous task history.
 
-Pause, stop, inject guidance, respond to feedback, or destroy task state:
+### Send a request
+
+Observe the desktop first. Substitute the returned `state_id` in the action:
 
 ```bash
-nemocua task pause <sandbox> --task-id <id>
-nemocua task stop <sandbox> --task-id <id>
-nemocua task inject <sandbox> --task-id <id> --message "Use Browser 1"
-nemocua task respond <sandbox> --task-id <id> --request-id <request-id> --message "Proceed"
-nemocua task destroy <sandbox> --task-id <id>
+nemocua task view lite-1
+nemocua task send lite-1 --service computer --method POST --path /mouse/click \
+  --json '{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":120,"y":48}}}'
 ```
 
-`stop` and `destroy` clear matching local active-task tracking after the sandbox command succeeds.
+Select `computer`, `browser`, or `terminal`; methods are `GET`, `POST`, or `DELETE`. `--timeout` accepts 1–600 seconds and defaults to 60. Supply JSON through `--json` and query parameters through repeatable `--param key=value`.
 
-## Agent Questions
+Only routes in `sandbox tools` are allowed. Paths containing query strings, fragments, percent escapes, backslashes, repeated slashes, or dot segments are rejected. A response contains `status_code`, `headers`, and `body`; an HTTP error can be returned as response data, so inspect the status code as well as the CLI exit status.
 
-If the agent needs input, it asks through the feedback mechanism. Answer the request through the feedback surface, then resume the task so execution can continue:
-
-```bash
-nemocua task feedback list <sandbox> --task-id <id>
-nemocua task feedback show <sandbox> --task-id <id> --request-id <request-id>
-nemocua task respond <sandbox> --task-id <id> --request-id <request-id> --message "Use the signed-in browser session"
-nemocua task start <sandbox> --task-id <id>
-```
-
-## Logs
-
-Read task logs directly or open the interactive sandbox log viewer:
-
-```bash
-nemocua task logs <sandbox> --task-id <id> --limit 100
-nemocua sandbox log <sandbox>
-```
-
-For Codex sandboxes, task logs read persisted SQLite events. The sandbox log viewer shows the active task, or all persisted task events when idle, with a note identifying the scope.
-
-## Sandbox Options
-
-Create a Codex-backed sandbox, or toggle parser enablement for a NeMoCUA agent sandbox:
-
-```bash
-nemocua sandbox create --codex
-nemocua sandbox create --parser
-nemocua sandbox edit <sandbox> --parser
-nemocua sandbox edit <sandbox> --no-parser
-```
-
-`--parser` toggles parser enablement for the sandbox agent config. It does not change the linked target machine.
-
-## Important Behavior
-
-- One active task is allowed per sandbox target.
-- A second `task start` is rejected when another task is active on the same target.
-- Starting with the same task ID and no `--query` resumes that task.
-- Task commands use CLI flags and command output; there is no stdin task message flow.
-- `nemocua task session`, `nemocua task view`, and `nemocua task send` are Lite direct-service commands for sandboxes created with `--lite`; they do not create persisted tasks.
+Browser session IDs and terminal operation IDs are separate from the Lite session ID. See [Actions and Tools](/docs/docs/actions) for request contracts and examples.
