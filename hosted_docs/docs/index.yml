@@ -23,6 +23,9 @@ navigation:
   - section: Using NeMoCUA
     skip-slug: true
     contents:
+      - page: CLI guide
+        path: ./docs/index.md
+        slug: docs/docs
       - page: Managed gateway
         path: ./docs/gateway.md
         slug: docs/docs/gateway
@@ -90,9 +93,6 @@ navigation:
   - section: Reference
     skip-slug: true
     contents:
-      - page: Topic Map
-        path: ./docs/index.md
-        slug: docs/docs
       - page: CLI Reference
         path: ./docs/cli-reference.md
         slug: docs/docs/cli-reference

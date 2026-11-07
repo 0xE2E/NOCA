@@ -22,6 +22,8 @@ Creating a sandbox does not create a target. Linking gives the sandbox access to
 
 ## Choose a starting path
 
+The [CLI guide](/docs/docs) connects the setup, operation, integration, and recovery workflows in one place.
+
 | Your goal | Start with |
 | --- | --- |
 | Run a native autonomous task | [First autonomous task](/docs/quickstart) |
