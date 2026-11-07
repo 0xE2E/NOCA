@@ -20,6 +20,8 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          lfs: true
       - uses: actions/configure-pages@v5
         id: pages
       - uses: actions/setup-node@v4

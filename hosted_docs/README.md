@@ -37,6 +37,17 @@ The Fern preview uses `/nemocua`; the existing static build keeps its configured
 
 The dependency graph retains Docusaurus for that publisher and adds the same 11 Fern-related lockfile entries as PR #30. Versions of existing packages are unchanged. Scope and notices are recorded in `THIRD_PARTY_NOTICES.md` and `third_party/licenses/npm/FERN_NOTICES.md`.
 
+## Fern automation
+
+The workflows from PR #30 use the `nvidia` Fern organization and the pinned CLI version in `fern/fern.config.json`:
+
+- `check-docs.yml` validates PRs, default-branch pushes, manual runs, and reusable calls from the publisher. It checks configuration, MDX, and strict links; authentication enables the published redirect-history check.
+- `preview-docs.yml` publishes a preview and updates its URL comment for documentation PRs from this repository. Fork PRs are skipped.
+- `staging-docs.yml` publishes a staging preview for default-branch documentation changes or a manual run on that branch.
+- `publish-docs.yml` validates before publishing release and docs-only tags. Manual publication is restricted to the default branch or a tag and uses the `production` GitHub environment.
+
+Publishing requires the repository's `FERN_TOKEN` for the NVIDIA organization. Configure the `production` environment's reviewers and branch/tag rules before using it. These workflows coexist with the retained Pages publisher; running local preview or build commands does not run them or publish documentation.
+
 ## URI resolver override
 
 Addresses BDSA-2026-33753 (`uri-js`) and BDSA-2026-32596 (`fast-uri`).

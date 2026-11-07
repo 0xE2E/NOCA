@@ -19,7 +19,9 @@ The default preview is Fern at `http://localhost:3000/nemocua`, matching PR #30'
 
 `npm run build` validates Fern and builds the retained static site. Use `npm run build:static` and `npm run serve -- --host 127.0.0.1` for the existing Docusaurus/Pages output. Its base path is separate from Fern's `/nemocua` path. Check navigation, long tables, diagrams, narrow-screen layout, and media in the frontend being reviewed.
 
-The current GitHub Pages workflow remains a static publisher. Fern preview does not publish or establish readiness of the reserved Fern destination, private access policy, shared theme access, or hosting cutover.
+The current GitHub Pages workflow remains a static publisher. The Fern workflows validate PRs, publish previews for documentation PRs from this repository, stage default-branch documentation changes, and validate before production publication on release/docs-only tags or an eligible manual run. Publishing needs the NVIDIA organization's `FERN_TOKEN`; production runs use the `production` GitHub environment. Configure its reviewers and branch/tag rules before publishing.
+
+Local preview and build commands do not publish or establish readiness of the reserved Fern destination, private access policy, shared theme access, or hosting cutover.
 
 ## Regenerate the command reference
 

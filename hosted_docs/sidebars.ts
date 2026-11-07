@@ -8,7 +8,13 @@ const sidebars = {
       'quickstart/installation', 'quickstart/index', 'docs/lite',
     ]},
     {type: 'category', label: 'Understand NeMoCUA', items: [
-      'architecture/index', 'how-it-works/index', 'docs/lifecycles',
+      'architecture/index', 'how-it-works/index',
+      {type: 'category', label: 'Agent', items: [
+        'how-it-works/agent/index', 'how-it-works/agent/planning-and-completion',
+        'how-it-works/agent/state-and-recovery', 'how-it-works/agent/context-compaction',
+        'how-it-works/agent/limits-retries-and-audit', 'how-it-works/agent/lite-mode',
+      ]},
+      'docs/lifecycles',
     ]},
     {type: 'category', label: 'Operate', items: [
       'docs/gateway', 'docs/vm-byovm', 'docs/managed',
