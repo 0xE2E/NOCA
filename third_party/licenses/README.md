@@ -16,7 +16,7 @@ epoch separators such as `1:9.6p1-3ubuntu13.20`.
 | --- | --- |
 | [go/](go/) | Go module notices, using the module path and version. Includes declared dependencies and exact-version license references. |
 | [go-stdlib/](go-stdlib/) | Go toolchain licenses, patent grants, and incorporated-code notices. |
-| [npm/](npm/) | Retained documentation package notices and license declarations. This is not a complete notice collection for the documentation website. |
+| [`npm/`](npm/README.md) | Upstream license files and bundled notices for documentation dependencies, with a coverage table for all 11 current lockfile entries. BAML’s wrapper license conflict and the native packages’ missing license texts are documented explicitly. |
 | [python/](python/) | Python distribution notices, source references, wheel notices, and embedded-package evidence from controller archives and agent images. |
 | [rust/](rust/) | Rust crate notices, source declarations, and matching Cargo lock references. Reference directories retain their optional, build, test, or other-target scope in the inventories. |
 | [native/](native/) | Native library, compiler/runtime, data, and operating-system component notices. |
@@ -43,6 +43,9 @@ changes.
 - [CLI dependency inventory](../../THIRD_PARTY_DEPENDENCIES.csv) and
   [documentation inventory](../../THIRD_PARTY_NPM_DEPENDENCIES.csv) describe their
   own dependency graphs. Runtime inclusion can depend on the target platform.
+  Documentation package executables are not included in CLI release archives,
+  but the collected notice records are. See
+  [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) for distribution scope.
 
 Sharing a notice does not merge the product or platform evidence. A source-lock
 reference does not establish that the crate ships in a binary. Inventory rows
