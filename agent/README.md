@@ -22,6 +22,8 @@ Prediction limits and readable model/tool events: [budgets and audit traces](doc
 
 MCP registration, local BM25 search and deferred tool loading: [MCP discovery](docs/mcp.md).
 
+Linux saved credential references, runtime delivery, and migration: [credential storage](docs/credential-storage.md).
+
 VM file transfers through the host relay: [host VM transfers](docs/host-vm-transfer.md).
 
 Model-free direct service requests (`lite-start`, `lite-request`, `lite-view`, ...): [Lite mode](docs/lite.md).
