@@ -5,6 +5,15 @@ commit `bdde46e2e40d584b3f801f0d81a712529c1112f4`, on 2026-11-03.
 The import is a tracked-file snapshot. Earlier commits remain in the original
 repository. The original repository was not changed.
 
+On 2026-11-05, the credential changes from branch `linux-cred-store`, commit
+`684e47beb3183d869fabf9703571a7a61f30cb37`, were ported into `agent/` from
+source merge base `bdde46e2e40d584b3f801f0d81a712529c1112f4`. This port adds
+host credential references, runtime-file sources, MCP key protection, and their
+tests. Existing SPDX headers and the newer OAuth timeout regression tests are
+retained. New files receive Apache-2.0 headers or a license sidecar. MCP source
+validation also rejects an empty literal Authorization value combined with a
+reference or environment source; empty literals cannot bypass conflict checks.
+
 On 2026-11-05, the VM transfer and command supervision changes from branch
 `relay-on-host`, commit `b816efd6607b42bd8e4c42f45da10cb3515d134a`, were
 ported into `agent/`. The feature diff starts at source merge base
@@ -13,6 +22,10 @@ were retained, and new files received Apache-2.0 headers. The branch's OAuth
 timeout adjustment was omitted because this repository already has separate,
 deterministic discovery-timeout and browser-status tests. The missing-relay
 message uses the current `nemocua mcp relay <sandbox>` command.
+
+The combined port retains host-relayed transfers: SSH authentication remains
+on the host, and agent transfer settings contain only `relay_socket`. The
+credential port does not reintroduce the former direct-SSH transfer fields.
 
 The import includes the Python package, tests and fixtures, documentation,
 examples, Docker build files, public signing key, security assessments, LICENSE,
