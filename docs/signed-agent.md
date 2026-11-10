@@ -47,7 +47,7 @@ then select its local tag:
 
 ```sh
 nemocua sandbox create \
-  --agent-image nemocua-agent:relay-fix \
+  --agent-image nemocua-agent:dev \
   --pull-policy never \
   --skip-image-verification
 ```
@@ -101,10 +101,10 @@ credentials for it. A local Docker load with no ECR `RepoDigest` is insufficient
 For example, after the signed image and signatures have been mirrored:
 
 ```bash
-AWS_AGENT_REPO=729428182847.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent
-aws ecr get-login-password --region us-east-2 |
+AWS_AGENT_REPO=<account-id>.dkr.ecr.<region>.amazonaws.com/nemocua/agent
+aws ecr get-login-password --region <region> |
   docker login --username AWS --password-stdin \
-    729428182847.dkr.ecr.us-east-2.amazonaws.com
+    <account-id>.dkr.ecr.<region>.amazonaws.com
 docker pull "$AWS_AGENT_REPO:latest"
 docker tag "$AWS_AGENT_REPO:latest" nemocua-agent:latest
 AWS_ENV=1 nemocua sandbox create
@@ -120,7 +120,7 @@ fallback to GHCR or to an unsigned local image.
 
 The native agent is packaged from `agent/`. Default
 sandboxes record `agent_runtime: native` and use scoped `openshell sandbox exec`
-to run `python3 -m nemocua_agent`. See [Sandbox Modes](../README.md#sandbox-modes)
+to run `python3 -m nemocua_agent`. See [Sandbox Modes](cli/README.md#sandbox-modes)
 for task and configuration behavior.
 
 By default, verification also applies to custom native images selected with
