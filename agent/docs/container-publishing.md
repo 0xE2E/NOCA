@@ -8,7 +8,7 @@ Go CLI's sandbox provisioning have separate inventories and release reviews.
 
 | Requirement | Implementation and evidence |
 | --- | --- |
-| Defined licenses for all added packages | [License registry](../compliance/licenses.json), 101 reviewed package/version identities. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
+| Defined licenses for all added packages | [License registry](../compliance/licenses.json), 101 reviewed package/version identities per image. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
 | Terms for incorporated native code | [Source plan](../compliance/source-plan.json), 19 native components, wheel notices, and publisher SBOM declarations. Selected FreeType FTL and zstd BSD options are explicit. |
 | GPL/LGPL use and NVIDIA connections | [Use and linking report](../compliance/COPYLEFT_USAGE.md). Source-package copyright terms retain their per-file scope. |
 | Approved managed base | Ubuntu 24.04, approval reference Bug 4960044, from `nvcr.io/nvidia/base/ubuntu`. Pinned digest below. |
@@ -35,6 +35,12 @@ new digest, then qualify both Linux architectures. The approval reference was
 supplied for Ubuntu 24.04; this record does not create or close an approval.
 The image's `/opt/nvidia/ubuntu-base-image/` files identify its package versions
 and build. Those metadata files alone are not source delivery.
+
+Expat is pinned to `libexpat1=2.6.1-2ubuntu0.9` in both the build and runtime
+APT installation steps. The same exact revision is recorded in the license
+registry and source plan for AMD64 and ARM64. A mirror must provide that revision
+for the build to proceed. Matching sources and distribution patches are delivered
+inside each final image.
 
 ## Source delivery locations
 
