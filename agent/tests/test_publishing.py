@@ -57,6 +57,24 @@ class PublishingChecks(unittest.TestCase):
         plan, *_ = self.checks.check_config(root)
         self.assertIn(f"FROM {plan['base_image']} AS base", (root / "Dockerfile").read_text().splitlines())
 
+    def test_expat_install_pins_match_the_reviewed_binary_and_source(self):
+        """Keep both image stages on the exact reviewed Expat revision."""
+        root = SCRIPT.parents[1]
+        plan, registry, *_ = self.checks.check_config(root)
+        packages = [p for p in registry["packages"] if p["kind"] == "ubuntu" and p["name"] == "libexpat1"]
+        sources = [p for p in plan["primary_sources"] if p["kind"] == "ubuntu" and p["source_package"] == "expat"]
+        self.assertEqual(len(packages), 1)
+        self.assertEqual(len(sources), 1)
+        self.assertEqual(packages[0]["version"], sources[0]["source_version"])
+        self.assertNotIn("platforms", packages[0])
+        self.assertNotIn("platforms", sources[0])
+        dockerfile = (root / "Dockerfile").read_text().replace("\\\n", " ")
+        for stage in ("build", "runtime"):
+            with self.subTest(stage=stage):
+                body = dockerfile.split(f"FROM base AS {stage}\n", 1)[1].split("\nFROM ", 1)[0]
+                install = next(line for line in body.splitlines() if line.startswith("RUN ") and "apt-get install" in line)
+                self.assertIn(f"libexpat1={packages[0]['version']}", install.split())
+
     def test_unpinned_or_unapproved_base_images_are_rejected(self):
         """Reject mutable tags, other base images, and malformed digests."""
         for base in (

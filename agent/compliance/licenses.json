@@ -738,9 +738,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
-      "name": "Ubuntu expat 2.6.1-2ubuntu0.8 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8.txt",
+      "id": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9",
+      "name": "Ubuntu expat 2.6.1-2ubuntu0.9 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9.txt",
       "sha256": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -1273,13 +1273,13 @@
     {
       "kind": "ubuntu",
       "name": "libexpat1",
-      "version": "2.6.1-2ubuntu0.8",
-      "expression": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
+      "version": "2.6.1-2ubuntu0.9",
+      "expression": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9",
       "upstream_declaration": "Per-file declarations: MIT",
       "source_package": "expat",
-      "source_version": "2.6.1-2ubuntu0.8",
+      "source_version": "2.6.1-2ubuntu0.9",
       "evidence": [
-        "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.8/copyright"
+        "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.9/copyright"
       ]
     },
     {
