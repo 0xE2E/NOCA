@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -101,7 +102,7 @@ func TestGitHubCIRunsNativeMacOSChecksForTrustedEvents(t *testing.T) {
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "macos"), []string{
 		"go test ./...", "go vet ./...", "go build -trimpath",
-		`"${RUNNER_TEMP}/nemocua-macos" version`, `"${RUNNER_TEMP}/nemocua-macos" --help`,
+		`"${RUNNER_TEMP}/noca-macos" version`, `"${RUNNER_TEMP}/noca-macos" --help`,
 	})
 }
 
@@ -132,9 +133,9 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "build"), []string{
 		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH",
-		"buildinfo.Version", "buildinfo.Commit", "buildinfo.Date", "nemocua_",
+		"buildinfo.Version", "buildinfo.Commit", "buildinfo.Date", "noca_",
 		"cp LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md",
-		"nemocua LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
+		"noca LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
 		"THIRD_PARTY_NPM_DEPENDENCIES.csv", "cp -R third_party", "tar -C package -czf",
 	})
 }
@@ -142,13 +143,13 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 func TestGitHubReleaseChecksOnlyNativeMacOSBinary(t *testing.T) {
 	workflow := readActionsWorkflow(t, "release.yml")
 	for _, step := range workflow.Jobs["build"].Steps {
-		if !strings.Contains(step.Run, "./package/nemocua version") {
+		if !strings.Contains(step.Run, "./package/noca version") {
 			continue
 		}
 		if step.If != "matrix.goos == 'darwin' && matrix.goarch == 'arm64'" {
 			t.Fatal("macOS startup check must run only on the native ARM64 target")
 		}
-		if !strings.Contains(step.Run, "./package/nemocua --help") {
+		if !strings.Contains(step.Run, "./package/noca --help") {
 			t.Fatal("macOS startup check must include --help")
 		}
 		return
@@ -170,8 +171,8 @@ func TestGitHubReleasePublishesAssetsAfterAllBuilds(t *testing.T) {
 		t.Fatal("only the publishing job should have contents write permission")
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "publish"), []string{
-		"sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh agent-image.json > checksums.txt",
-		"tar -czf dist/nemocua-cli.tar.gz", "LICENSE NOTICE", "cp scripts/install.sh scripts/install-agent-skill.sh dist/",
+		"sha256sum noca_*.tar.gz noca-cli.tar.gz install.sh install-agent-skill.sh agent-image.json > checksums.txt",
+		"tar -czf dist/noca-cli.tar.gz", "LICENSE NOTICE", "cp scripts/install.sh scripts/install-agent-skill.sh dist/",
 		"gh release upload", "dist/*.manifest.json", "dist/*checksums.txt", "dist/*.sh",
 	})
 }
@@ -193,6 +194,23 @@ func TestGitHubReleaseQualifiesBothNativeAgentImages(t *testing.T) {
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "agent"), []string{
 		"docker tag nemocua-agent:release", "docker push", "release-image.py record", "--revision",
 	})
+}
+
+func TestAgentImagePublisherMatchesCLIRepositoryAndPermissions(t *testing.T) {
+	workflow := readActionsWorkflow(t, "release.yml")
+	repository := workflow.Env["AGENT_IMAGE_REPOSITORY"]
+	if repository != sandboxpkg.DefaultAgentImageRepo {
+		t.Fatalf("release image repository %q differs from CLI default %q", repository, sandboxpkg.DefaultAgentImageRepo)
+	}
+	script := readRepositoryFile(t, "agent/scripts/release-image.py")
+	if !strings.Contains(script, `REPOSITORY = "`+repository+`"`) {
+		t.Fatal("image publisher must use the workflow and CLI image repository")
+	}
+	for _, name := range []string{"agent", "agent_publish"} {
+		if workflow.Jobs[name].Permissions["packages"] != "write" {
+			t.Errorf("%s must have package write permission", name)
+		}
+	}
 }
 
 func TestGitHubReleaseSignsImagesBeforePublishingAssets(t *testing.T) {
@@ -423,16 +441,16 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			"git clone " + repositoryURL + ".git", "go build -o nemocua .",
-			"DOCKER_HOST", "nemocua gateway start", "nemocua router provider create",
-			"nemocua sandbox create", "nemocua task start", "nemocua task result",
+			"git clone https://github.com/NVIDIA/NOCA.git", "go build -o noca .",
+			"DOCKER_HOST", "noca gateway start", "noca router provider create",
+			"noca sandbox create", "noca task start", "noca task result",
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
 			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
 			"NEMOCUA_INSTALL_VERSION", "NEMOCUA_INSTALL_DIR", "~/.local/bin",
-			"SHA-256", "checksums.txt", "nemocua version",
+			"SHA-256", "checksums.txt", "noca version",
 			"/docs/quickstart/requirements#operator-host",
-			"nemocua agent-skill install", "/docs/docs/artifacts-and-skills#release-installer",
+			"noca agent-skill install", "/docs/docs/artifacts-and-skills#release-installer",
 		},
 		"hosted_docs/docs/quickstart/requirements.mdx": {
 			"Linux amd64 or arm64", "macOS Apple Silicon (arm64)", "Windows through WSL2",
@@ -453,14 +471,14 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 	for path, fragments := range map[string][]string{
 		"README.md": {
 			"hosted_docs/docs/quickstart/index.mdx",
-			"ghcr.io/nvidia/nemocua",
+			"ghcr.io/nvidia/noca",
 		},
 		"docs/cli/README.md": {
 			"services-v<version>",
 			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
 		},
 		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
-		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
+		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/noca:latest", "Cosign", "signature"},
 		"hosted_docs/docs/docs/inference.mdx": {"--type nvidia --from-existing", "NVIDIA providers default to the public API endpoint"},
 	} {
 		t.Run(path, func(t *testing.T) {
@@ -485,7 +503,7 @@ func TestInstallerScriptUsesGitHubReleaseArtifacts(t *testing.T) {
 	}
 	script := string(content)
 	for _, want := range []string{
-		"nemocua_${tag#v}_${os}_${arch}.tar.gz",
+		"noca_${tag#v}_${os}_${arch}.tar.gz",
 		"/releases/latest/download",
 		"/releases/download/${tag}",
 		"checksums.txt",
@@ -531,15 +549,15 @@ func TestArtifactsAndSkillsPageDocumentsLocalAgentSkillInstallFlow(t *testing.T)
 	page := readRepositoryFile(t, path)
 	for _, want := range []string{
 		"## Local-agent skill",
-		"nemocua agent-skill install",
+		"noca agent-skill install",
 		"--agent codex",
 		"--dry-run",
-		"~/.codex/skills/nemocua-cli",
-		"~/.claude/skills/nemocua-cli",
-		"~/.agents/skills/nemocua-cli",
-		"nemocua agent-skill uninstall",
+		"~/.codex/skills/noca-cli",
+		"~/.claude/skills/noca-cli",
+		"~/.agents/skills/noca-cli",
+		"noca agent-skill uninstall",
 		"curl -fsSL " + repositoryURL + "/releases/latest/download/install-agent-skill.sh | sh",
-		"NEMOCUA_AGENT_SKILL_VERSION", "nemocua-cli.tar.gz", "checksums.txt", "SHA-256",
+		"NEMOCUA_AGENT_SKILL_VERSION", "noca-cli.tar.gz", "checksums.txt", "SHA-256",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("%s missing %q", path, want)
@@ -604,8 +622,8 @@ func TestGoToolchainSecurityBaseline(t *testing.T) {
 		t.Fatal("go.mod has no Go version directive")
 	}
 	minimum := match[1]
-	if version.Compare("go"+minimum, "go1.26.11") < 0 {
-		t.Fatalf("Go minimum %s predates the GO-2026-6859 fix", minimum)
+	if version.Compare("go"+minimum, "go1.26.12") < 0 {
+		t.Fatalf("Go minimum %s predates the GO-2026-7049, GO-2026-7051, and GO-2026-7052 fixes", minimum)
 	}
 	for _, name := range []string{"ci.yml", "release.yml"} {
 		if got := readActionsWorkflow(t, name).Env["GO_VERSION"]; got != minimum {
