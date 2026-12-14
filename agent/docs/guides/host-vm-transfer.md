@@ -6,7 +6,7 @@ The agent transfer configuration contains only the relay socket path:
 
 ```toml
 [transfer]
-relay_socket = "/sandbox/.nemocua/mcp/relay/socket"
+relay_socket = "/sandbox/.noca/mcp/relay/socket"
 ```
 
 The `NOCA_AGENT_TRANSFER__RELAY_SOCKET` environment variable can set the same

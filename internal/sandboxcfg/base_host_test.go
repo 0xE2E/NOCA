@@ -29,7 +29,7 @@ func TestServicesRewriteConfiguresCA(t *testing.T) {
 		t.Fatalf("stdout = %q", stdout)
 	}
 	for _, want := range []string{
-		`ca_file = "/app/config/nemocua-service-ca.pem"`,
+		`ca_file = "/app/config/noca-service-ca.pem"`,
 	} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("rewritten config missing %q:\n%s", want, output)

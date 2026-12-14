@@ -31,7 +31,7 @@ func TestLiveNativeCredentialDelivery(t *testing.T) {
 		command := exec.Command(python, "-c", SecureNativeServicesScript(string(public)))
 		command.Stdin = strings.NewReader(token)
 		output, err := command.CombinedOutput()
-		if err != nil || !bytes.Contains(output, []byte("NEMOCUA_RUNTIME_CREDENTIAL_READY")) {
+		if err != nil || !bytes.Contains(output, []byte("NOCA_RUNTIME_CREDENTIAL_READY")) {
 			t.Fatalf("native delivery failed: %v, %s", err, output)
 		}
 	}

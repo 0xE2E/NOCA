@@ -17,7 +17,7 @@ Host paths below use the default state root, `~/.noca`.
 | Host MCP registry | `~/.noca/mcp/servers.yaml` | MCP commands and host relay workers |
 | Sandbox runtime | `/app/config/config.toml` | Native runtime; Codex harness also reads its model/controller settings |
 | Codex engine | `/app/.codex/config.toml` in the packaged image | Codex-specific provider and execution settings |
-| Sandbox MCP registry | `/sandbox/.nemocua/mcp/servers.yaml` | Native runtime discovery and execution metadata |
+| Sandbox MCP registry | `/sandbox/.noca/mcp/servers.yaml` | Native runtime discovery and execution metadata |
 | Target controllers | Per-controller configuration and process environment | Independent target-side services; see [Controller configuration](/docs/how-it-works/controllers/configuration) |
 
 Global `--config` selects only the host CLI YAML. `NOCA_CREDENTIAL_ROOT` changes the state root used by host resource managers, including router and registry paths; it does not change the CLI YAML search path. `credentials --root` overrides the metadata root for that command group only. Use an absolute root consistently across commands and their managed processes.
@@ -142,8 +142,8 @@ Fraction-based compaction uses context capacity after reserving output tokens (`
 | `[parser]` | `enabled` defaults false. Packaged `model` is `noca/parser`, `base_url` is the router's `/v1/completions`, `api_key` is `dummy`, and `timeout_seconds` is 30. Optional `ca_file` supplies trust. Enabling requires a parser URL. |
 | `[skills]` | `enabled` defaults true. `NOCA_SKILLS_DIR` selects the native skill directory. |
 | `[mcp]` | `registry_file`, inline `servers`, `max_results` (default 1, range 1–10), `description_limit` (default 600, range 80–600), and positive `timeout_seconds` (default 30). Inline definitions override same-name registry entries. |
-| `[transfer]` | `relay_socket` defaults to `/sandbox/.nemocua/mcp/relay/socket`. The socket setting does not create a host worker or target transport. |
-| `state_dir` | `/app/.nemocua_runs` in the packaged image; standalone schema default is `~/.nemocua-agent` |
+| `[transfer]` | `relay_socket` defaults to `/sandbox/.noca/mcp/relay/socket`. The socket setting does not create a host worker or target transport. |
+| `state_dir` | `/app/.noca_runs` in the packaged image; standalone schema default is `~/.noca-agent` |
 
 Linking supplies target endpoints, bearer authentication, CA trust, and network policy. Parser edits only change enablement. MCP registration and synchronization are described in [MCP](/docs/docs/mcp); controller server settings remain independent of these agent-client settings.
 

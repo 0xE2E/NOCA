@@ -15,7 +15,7 @@ import (
 	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
-const sandboxLocalMCPRegistryPath = "/sandbox/.nemocua/mcp/servers.yaml"
+const sandboxLocalMCPRegistryPath = "/sandbox/.noca/mcp/servers.yaml"
 
 type localMCPRegistryRunner interface {
 	Run(context.Context, ...string) (openshell.Result, error)
@@ -106,7 +106,7 @@ func syncLocalMCPRegistry(ctx context.Context, runtime localMCPRegistryRunner, s
 		return fmt.Errorf("sync local MCP registry: sandbox runtime is required")
 	}
 
-	if _, err := runtime.Run(ctx, "sandbox", "exec", "-n", sandboxID, "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.nemocua/mcp"); err != nil {
+	if _, err := runtime.Run(ctx, "sandbox", "exec", "-n", sandboxID, "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.noca/mcp"); err != nil {
 		return fmt.Errorf("create sandbox local MCP registry directory: %w", err)
 	}
 	if _, err := runtime.Run(ctx, "sandbox", "upload", sandboxID, registryPath, sandboxLocalMCPRegistryPath); err != nil {

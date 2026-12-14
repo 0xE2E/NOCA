@@ -377,7 +377,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.nemocua_runs", "tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.noca_runs", "tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("last args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -420,7 +420,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", runtime.args, wantArgs)
 	}

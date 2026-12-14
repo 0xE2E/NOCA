@@ -702,7 +702,7 @@ The router does not send the route alias or model to the upstream parser. It use
 
 **Managed lite:** Creates a native-agent sandbox (same image, Cosign verification, and VM linking as the default mode) marked `lite: true`, for harnesses that do their own reasoning. Each command runs the agent's matching `lite-*` command inside the sandbox through `openshell sandbox exec`. One Lite session runs at a time; `task session start --force` ends the running session as `interrupted` before starting the replacement. `task view` captures a screenshot, saves it in the sandbox, and returns its `state_id`, which computer action routes (`/actions`, `/mouse/*`, `/keyboard/*`) require. `task send` accepts only the routes listed by `noca sandbox tools <sandbox>` and returns the service status, headers, and body as data, including HTTP error statuses. `task session status` shows the session with its recent requests, and `task session terminate` defaults to `succeeded`. Sessions and redacted request records are kept in `lite.sqlite3` in the agent state directory. Lite sandboxes created before Lite moved to the native agent show `noca (recreate required)` and are unsupported; recreate them.
 
-`noca sandbox tools <sandbox>` asks the sandbox image for its current catalog. Codex sandboxes use `/app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.nemocua_runs tools`; Lite sandboxes return the allowed route catalog from the native agent's `lite-tools` command. Full native sandboxes do not support this catalog command. The command prints a table by default and returns the raw catalog with `--output json`.
+`noca sandbox tools <sandbox>` asks the sandbox image for its current catalog. Codex sandboxes use `/app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.noca_runs tools`; Lite sandboxes return the allowed route catalog from the native agent's `lite-tools` command. Full native sandboxes do not support this catalog command. The command prints a table by default and returns the raw catalog with `--output json`.
 
 ```bash
 noca sandbox create --lite
@@ -1157,7 +1157,7 @@ include ignored files. Transfers target the agent sandbox, not the linked deskto
 Skill uploads require a directory containing `SKILL.md` with YAML `name` and
 `description`; the name must match the directory. Scripts, references, assets, and
 ignored files are included. Symlinks and special files are rejected for skill bundles.
-The name `nemocua-runtime` is reserved for the built-in Codex skill and cannot be uploaded.
+The name `noca-runtime` is reserved for the built-in Codex skill and cannot be uploaded.
 Codex skills go to the writable `/app/.codex-home/skills/<name>` directory. Start a new Codex task to load uploaded skills.
 Native skills go to the installed `nemocua_agent.skill_library.SKILLS_DIR`, discovered
 inside the sandbox, or the package-adjacent `skills/` folder when no loader exists.

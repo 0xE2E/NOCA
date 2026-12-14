@@ -266,7 +266,7 @@ func testNativeSkillsProbeLayout(t *testing.T, python, layout string) {
 
 func TestReservedCodexSkillRejectedBeforeRuntime(t *testing.T) {
 	installTaskSandboxRecord(t, sandbox.Record{ID: "upload-test", Mode: "managed", AgentRuntime: "codex"})
-	source := filepath.Join(t.TempDir(), "nemocua-runtime")
+	source := filepath.Join(t.TempDir(), "noca-runtime")
 	if err := os.Mkdir(source, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -352,11 +352,11 @@ func TestUploadCollisionErrorIsConcise(t *testing.T) {
 }
 
 func TestNativeSkillMayUseRuntimeName(t *testing.T) {
-	source := filepath.Join(t.TempDir(), "nemocua-runtime")
+	source := filepath.Join(t.TempDir(), "noca-runtime")
 	if err := os.Mkdir(source, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(source, "SKILL.md"), []byte("---\nname: nemocua-runtime\ndescription: Native skill\n---\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(source, "SKILL.md"), []byte("---\nname: noca-runtime\ndescription: Native skill\n---\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := validateUploadTarget(sandbox.Record{AgentRuntime: "native"}, source, true); err != nil {

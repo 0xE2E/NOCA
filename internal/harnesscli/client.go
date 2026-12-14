@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	DefaultRunsDir = "/app/.nemocua_runs"
+	DefaultRunsDir = "/app/.noca_runs"
 	noTTYFlag      = "--no-tty"
 	pythonBinary   = "python3"
 	sandboxCommand = "sandbox"

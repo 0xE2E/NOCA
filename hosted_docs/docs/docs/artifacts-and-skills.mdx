@@ -109,7 +109,7 @@ that support each finding and distinguish missing information from contradiction
 noca sandbox skill upload cua-1 ./report-review
 ```
 
-The destination is the runtime's skill directory. Native placement is discovered from the installed skill library; current CLI-built images expose its writable skill area at `/app/skills`. Codex uses `/app/.codex-home/skills/<name>`. The name `nemocua-runtime` is reserved for Codex's built-in skill.
+The destination is the runtime's skill directory. Native placement is discovered from the installed skill library; current CLI-built images expose its writable skill area at `/app/skills`. Codex uses `/app/.codex-home/skills/<name>`. The name `noca-runtime` is reserved for Codex's built-in skill.
 
 Uploads reject an existing destination. Use a distinct skill name when needed. Start a new task to load the uploaded catalog; an already-running task does not automatically refresh its instructions. Lite supports file uploads but not sandbox skill uploads.
 

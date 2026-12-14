@@ -646,11 +646,11 @@ The default host state root is `~/.noca/`. `--config` selects the CLI configurat
 | Sandbox path | Purpose |
 |---|---|
 | `/app/config/config.toml` | Runtime models, controllers, parser, and limits; linking updates controller settings and trust. |
-| `/sandbox/.nemocua/mcp/` | Synchronized MCP registry and protected relay socket. |
-| `/app/.nemocua_runs/tasks.sqlite3` | Autonomous tasks, plans, checkpoints, feedback, and audit events. |
-| `/app/.nemocua_runs/lite.sqlite3` | Lite sessions and request history. |
-| `/app/.nemocua_runs/` | Runtime-managed artifacts and per-task diagnostics, including `<task-id>/agent.log`. |
-| `/tmp/nemocua-agent-<uid>/` | Task-specific local command workspaces. These are temporary and do not replace durable task history. |
+| `/sandbox/.noca/mcp/` | Synchronized MCP registry and protected relay socket. |
+| `/app/.noca_runs/tasks.sqlite3` | Autonomous tasks, plans, checkpoints, feedback, and audit events. |
+| `/app/.noca_runs/lite.sqlite3` | Lite sessions and request history. |
+| `/app/.noca_runs/` | Runtime-managed artifacts and per-task diagnostics, including `<task-id>/agent.log`. |
+| `/tmp/noca-agent-<uid>/` | Task-specific local command workspaces. These are temporary and do not replace durable task history. |
 
 State has three independent lifetimes: host registries persist between CLI invocations, sandbox databases/artifacts remain until sandbox removal, and installed controllers/target files remain on the target. A host registry record contains metadata, not a backup of the other two stores. See [Diagnostics](/docs/docs/diagnostics#evidence-locations) for evidence locations.
 

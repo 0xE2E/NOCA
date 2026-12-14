@@ -110,7 +110,7 @@ agent container. It does not create another container or namespace. `local_comma
 is retained as an alias with the same restrictions. `local_file` retains its
 read/write/list/exists/mkdir interface.
 
-All three resolve relative paths under `/tmp/nemocua-agent-<uid>/<task-key>`.
+All three resolve relative paths under `/tmp/noca-agent-<uid>/<task-key>`.
 The executor's trusted task workspace determines the key (including the state
 store identity); the model cannot select another task through a tool argument.
 `task_command` returns this directory as `cwd`. Files survive subsequent steps
@@ -159,7 +159,7 @@ values. The commands below forward already-set credential environment variables.
 docker volume create nemocua-state
 docker run --rm --init --read-only --tmpfs /tmp \
   --mount type=bind,src=/absolute/path/agent.toml,dst=/config/agent.toml,readonly \
-  --mount type=volume,src=nemocua-state,dst=/var/lib/nemocua \
+  --mount type=volume,src=nemocua-state,dst=/var/lib/noca \
   -e NOCA_AGENT_MODELS__DEFAULT__API_KEY \
   -e NOCA_AGENT_SERVICES__AUTH_TOKEN \
   noca-agent:dev --config /config/agent.toml run \
@@ -176,7 +176,7 @@ Repeat the same mounts and environment for subsequent `status`, `respond`,
 ```
 
 The runtime uses UID/GID **10001** and defaults `NOCA_AGENT_STATE_DIR` to
-`/var/lib/nemocua`. A new named volume inherits that directory's ownership. Linux
+`/var/lib/noca`. A new named volume inherits that directory's ownership. Linux
 bind mounts must already be writable by UID 10001; the image does not run a root
 ownership-fixing entrypoint. Keep the same mount path across replacements because
 saved artifact paths are absolute. Task state, artifacts, workspace files and

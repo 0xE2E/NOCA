@@ -494,8 +494,8 @@ func EmbeddedFiles(cfg PackageConfig) (map[string]string, error) {
 	}
 	if nativeRuntime(cfg) {
 		files["Dockerfile"] += "\nUSER root\nCOPY prepare_native_skills.py /tmp/prepare_native_skills.py\nRUN python3 /tmp/prepare_native_skills.py && rm /tmp/prepare_native_skills.py\nUSER sandbox\n"
-		files["Dockerfile"] += "\nRUN umask 077 && mkdir -p /sandbox/.nemocua/mcp && printf 'servers: {}\\n' > /sandbox/.nemocua/mcp/servers.yaml\n"
-		files["Dockerfile"] += "\nRUN python3 -m nemocua_agent list --help >/dev/null && python3 -m nemocua_agent --config /app/config/config.toml --state-dir /app/.nemocua_runs config --check >/dev/null\n"
+		files["Dockerfile"] += "\nRUN umask 077 && mkdir -p /sandbox/.noca/mcp && printf 'servers: {}\\n' > /sandbox/.noca/mcp/servers.yaml\n"
+		files["Dockerfile"] += "\nRUN python3 -m nemocua_agent list --help >/dev/null && python3 -m nemocua_agent --config /app/config/config.toml --state-dir /app/.noca_runs config --check >/dev/null\n"
 	}
 	if codexRuntime(cfg) {
 		files["Dockerfile"] += "\nUSER root\nRUN mkdir -p /app/.codex-home && chown -R sandbox:sandbox /app/.codex-home\nUSER sandbox\n"

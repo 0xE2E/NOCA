@@ -742,7 +742,7 @@ func (f *localMCPSyncRuntime) matchStage(args []string) string {
 		return "host resolution"
 	case len(args) == 6 && args[0] == "policy" && args[1] == "set" && args[2] == "--policy" && args[3] != "" && args[4] == "--wait" && args[5] == f.sandboxID:
 		return "policy apply"
-	case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", f.sandboxID, "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.nemocua/mcp"}):
+	case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", f.sandboxID, "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.noca/mcp"}):
 		return "registry mkdir"
 	case len(args) == 5 && args[0] == "sandbox" && args[1] == "upload" && args[2] == f.sandboxID && args[3] != "" && args[4] == sandboxLocalMCPRegistryPath:
 		return "registry upload"

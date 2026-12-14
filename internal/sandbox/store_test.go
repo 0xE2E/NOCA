@@ -823,7 +823,7 @@ func TestManagerCreateManagedSynchronizesLocalMCPPolicyAndDiscovery(t *testing.T
 				case len(args) == 6 && args[0] == "policy" && args[1] == "set" && args[2] == "--policy" && args[3] != "" && args[4] == "--wait" && args[5] == "sbx_fixed":
 					syncStages = append(syncStages, "policy apply")
 					return openshell.Result{}, nil
-				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_fixed", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.nemocua/mcp"}):
+				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_fixed", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.noca/mcp"}):
 					syncStages = append(syncStages, "registry mkdir")
 					return openshell.Result{}, nil
 				case len(args) == 5 && args[0] == "sandbox" && args[1] == "upload" && args[2] == "sbx_fixed" && args[3] != "" && args[4] == sandboxLocalMCPRegistryPath:
@@ -895,7 +895,7 @@ func TestManagerCreateManagedContinuesWithWarningWhenLocalMCPSyncFails(t *testin
 				case reflect.DeepEqual(args, []string{"policy", "get", "sbx_sync_failure", "--base"}):
 					syncStages = append(syncStages, "policy read")
 					return openshell.Result{}, wantErr
-				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_sync_failure", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.nemocua/mcp"}):
+				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_sync_failure", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.noca/mcp"}):
 					syncStages = append(syncStages, "registry mkdir")
 					return openshell.Result{}, nil
 				case len(args) == 5 && args[0] == "sandbox" && args[1] == "upload" && args[2] == "sbx_sync_failure" && args[4] == sandboxLocalMCPRegistryPath:
@@ -941,7 +941,7 @@ func TestManagerCreateManagedReconcilesMissingLocalMCPRegistryWithoutWarning(t *
 			compat: openshell.Compatibility{SandboxPackage: "noca-ubuntu-24.04"},
 			runFunc: func(args ...string) (openshell.Result, error) {
 				switch {
-				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_empty", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.nemocua/mcp"}):
+				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_empty", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.noca/mcp"}):
 					syncStages = append(syncStages, "registry mkdir")
 					return openshell.Result{}, nil
 				case len(args) == 5 && args[0] == "sandbox" && args[1] == "upload" && args[2] == "sbx_empty" && args[4] == sandboxLocalMCPRegistryPath:

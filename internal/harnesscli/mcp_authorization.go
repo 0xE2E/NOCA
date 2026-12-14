@@ -45,7 +45,7 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 	if !ok {
 		return 0, "", errors.New("invalid MCP broker public key")
 	}
-	args := []string{"--config", sandboxcfg.ConfigPath, "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir),
+	args := []string{"--config", sandboxcfg.ConfigPath, "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir),
 		"secure-launch", "--scope-id", scopeID, "--broker-key", key, "--operation", operation, "--task-id", taskID, "--log-file", logPath}
 	if operation == "run" && scope["approve_tools"] == true {
 		args = append(args, "--approve-tools")

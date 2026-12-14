@@ -123,7 +123,7 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):
 class TransferRelayTests(unittest.IsolatedAsyncioTestCase):
     def settings(self):
         return SimpleNamespace(mcp=SimpleNamespace(servers={}), transfer=SimpleNamespace(
-            relay_socket=Path('/sandbox/.nemocua/mcp/relay/socket')))
+            relay_socket=Path('/sandbox/.noca/mcp/relay/socket')))
 
     async def test_unmanaged_transfer_cannot_contact_host(self):
         token = module.runtime_identity.set(None)

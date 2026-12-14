@@ -14,7 +14,7 @@ import (
 const (
 	DefaultToolServerBaseHost = "services-vm"
 	ConfigPath                = "/app/config/config.toml"
-	ServiceTLSCAPath          = "/app/config/nemocua-service-ca.pem"
+	ServiceTLSCAPath          = "/app/config/noca-service-ca.pem"
 )
 
 type CommandRunner interface {

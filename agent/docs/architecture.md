@@ -193,7 +193,7 @@ characters. What that tool returns is history. A step cannot cite it as its own 
 ## State and recovery
 
 Everything a task needs to continue is stored under the state directory
-(`~/.nemocua-agent` by default, configurable with `state_dir`):
+(`~/.noca-agent` by default, configurable with `state_dir`):
 
 - A SQLite database with the task, plan, step results, human requests and responses,
   control requests, events, and consumed usage.

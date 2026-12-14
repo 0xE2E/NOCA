@@ -234,7 +234,7 @@ The agent stores Lite state in `<state_dir>/lite.sqlite3`, separate from `tasks.
 noca task send sbx_lite --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 
 # OpenShell exec argv
-openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.nemocua/mcp/servers.yaml] --state-dir /app/.nemocua_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
+openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.noca/mcp/servers.yaml] --state-dir /app/.noca_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 ```
 
 Lite sandboxes require `agent_runtime: native` and the current native agent commands. Create Lite sandboxes with `noca sandbox create --lite`.
@@ -269,11 +269,11 @@ The CLI invokes the harness entrypoint with an internal runs directory:
 ```sh
 # Native runtime
 python3 -m nemocua_agent --config /app/config/config.toml \
-  --mcp-registry /sandbox/.nemocua/mcp/servers.yaml \
-  --state-dir /app/.nemocua_runs <command> ...
+  --mcp-registry /sandbox/.noca/mcp/servers.yaml \
+  --state-dir /app/.noca_runs <command> ...
 # Codex runtime
 python3 /app/run_with_harness.py --config /app/config/config.toml \
-  --state-dir /app/.nemocua_runs <command> ...
+  --state-dir /app/.noca_runs <command> ...
 ```
 
 The runtime `--state-dir` value is an internal CLI implementation detail and is not exposed as a public NOCA flag.
@@ -373,10 +373,10 @@ Sandbox list, status, and info output derive an `interface` value from this meta
 
 ### 6.2 In-Sandbox Logs
 
-Native and Codex task launches redirect stdout and stderr to `<state-dir>/<task-id>/agent.log`. The default state directory is `/app/.nemocua_runs`, so the default path is:
+Native and Codex task launches redirect stdout and stderr to `<state-dir>/<task-id>/agent.log`. The default state directory is `/app/.noca_runs`, so the default path is:
 
 ```text
-/app/.nemocua_runs/<task-id>/agent.log
+/app/.noca_runs/<task-id>/agent.log
 ```
 
 The standard launcher uses `>agent.log 2>&1`, so each start or resume replaces that file's previous process output. Native launches using the MCP broker pass the same destination through `secure-launch --log-file`.

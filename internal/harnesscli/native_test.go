@@ -146,7 +146,7 @@ func TestNativeMCPCheckUsesSyncedRegistryAndDoesNotCreateTask(t *testing.T) {
 		if command != "mcp-check" || strings.Join(rest, " ") != "--server custom" {
 			t.Fatalf("unexpected command %q with args %v", command, rest)
 		}
-		if !strings.Contains(strings.Join(args, " "), "--mcp-registry /sandbox/.nemocua/mcp/servers.yaml") {
+		if !strings.Contains(strings.Join(args, " "), "--mcp-registry /sandbox/.noca/mcp/servers.yaml") {
 			t.Fatal("check did not use sandbox registry")
 		}
 		return nativeResponse(`{"server":"custom","tool_count":4}`), nil

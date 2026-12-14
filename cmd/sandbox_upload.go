@@ -215,8 +215,8 @@ func validateUploadTarget(record sandbox.Record, source string, skill bool) erro
 	if record.Lite || (record.AgentRuntime != sandboxpkg.RuntimeNative && record.AgentRuntime != sandboxpkg.RuntimeCodex) {
 		return fmt.Errorf("skill uploads require a native or Codex sandbox")
 	}
-	if record.AgentRuntime == sandboxpkg.RuntimeCodex && filepath.Base(source) == "nemocua-runtime" {
-		return fmt.Errorf("skill name nemocua-runtime is reserved for the built-in Codex skill; choose a different name")
+	if record.AgentRuntime == sandboxpkg.RuntimeCodex && filepath.Base(source) == "noca-runtime" {
+		return fmt.Errorf("skill name noca-runtime is reserved for the built-in Codex skill; choose a different name")
 	}
 	return validateUploadSkill(source, record.AgentRuntime == sandboxpkg.RuntimeNative)
 }

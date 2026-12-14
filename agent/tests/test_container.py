@@ -124,7 +124,7 @@ print(json.dumps({'uid': os.getuid(), 'package': nemocua_agent.__file__,
         self.addCleanup(self.docker, "volume", "rm", volume)
         # Environment configuration works with remote Docker daemons (including
         # CI's docker:dind), where host bind-mount paths are unavailable.
-        options = ("--mount", f"type=volume,src={volume},dst=/var/lib/nemocua",
+        options = ("--mount", f"type=volume,src={volume},dst=/var/lib/noca",
                    "-e", "NOCA_AGENT_MODELS__DEFAULT__MODEL=test",
                    "-e", "NOCA_AGENT_MODELS__DEFAULT__BASE_URL=https://example.com/v1")
         # Real orchestrator/store/SDK, with a deterministic planning question.

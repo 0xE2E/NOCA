@@ -66,7 +66,7 @@ func assertNativeCompatibilityArgv(t *testing.T, args []string, supported bool) 
 	}
 	want := []string{"python3", "-m", "nemocua_agent", "--config", sandboxcfg.ConfigPath}
 	if supported {
-		want = append(want, "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml")
+		want = append(want, "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml")
 	}
 	want = append(want, "--state-dir", "/custom/runs")
 	if !reflect.DeepEqual(args[marker+1:state+2], want) {

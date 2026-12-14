@@ -169,7 +169,7 @@ relay socket path:
 
 ```toml
 [transfer]
-relay_socket = "/sandbox/.nemocua/mcp/relay/socket"
+relay_socket = "/sandbox/.noca/mcp/relay/socket"
 ```
 
 `NOCA_AGENT_TRANSFER__RELAY_SOCKET` sets the same path. The older `host`, `username`,
@@ -201,7 +201,7 @@ These are explained in [Budgets, retries and audit](guides/budgets-and-audit.md)
 [Context compaction](guides/context-compaction.md). Limits bound requests, not tokens, cost
 or wall-clock time.
 
-`state_dir` defaults to `~/.nemocua-agent`. In a sandbox or container, mount a
+`state_dir` defaults to `~/.noca-agent`. In a sandbox or container, mount a
 persistent volume there so tasks survive restarts.
 
 ## Secrets

@@ -82,7 +82,7 @@ func TestCodexCustomImageKeepsRuntimeConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"ghcr.io/example/test-codex@sha256:abc", "mkdir -p /app/.codex-home", "chown -R sandbox:sandbox /app/.codex-home", "ENV NOCA_AGENT_STATE_DIR=/app/.nemocua_runs"} {
+	for _, want := range []string{"ghcr.io/example/test-codex@sha256:abc", "mkdir -p /app/.codex-home", "chown -R sandbox:sandbox /app/.codex-home", "ENV NOCA_AGENT_STATE_DIR=/app/.noca_runs"} {
 		if !strings.Contains(files["Dockerfile"], want) {
 			t.Fatalf("Dockerfile missing %q", want)
 		}

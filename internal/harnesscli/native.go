@@ -32,7 +32,7 @@ func nativeUnsupported(command string) error {
 
 func nativeArgv(runsDir string) []string {
 	return []string{"python3", "-m", "nemocua_agent", "--config", sandboxcfg.ConfigPath,
-		"--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir)}
+		"--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir)}
 }
 
 func (c *Client) nativeSupportsMCP(ctx context.Context, target string) (bool, error) {

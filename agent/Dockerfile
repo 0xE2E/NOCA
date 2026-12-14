@@ -34,7 +34,7 @@ FROM base AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     LANG=C.UTF-8 \
-    NOCA_AGENT_STATE_DIR=/var/lib/nemocua \
+    NOCA_AGENT_STATE_DIR=/var/lib/noca \
     SHELL=/bin/bash
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -49,7 +49,7 @@ RUN apt-get update \
     && ln -s /usr/bin/python3.12 /usr/local/bin/python3.12 \
     && groupadd --gid 10001 agent \
     && useradd --uid 10001 --gid agent --create-home --shell /bin/bash agent \
-    && install -d -o agent -g agent -m 700 /var/lib/nemocua
+    && install -d -o agent -g agent -m 700 /var/lib/noca
 COPY --from=build /wheels /wheels
 # Ubuntu marks its Python environment as externally managed. Install the locked
 # application wheels into /usr/local; leave APT-managed files under /usr intact.

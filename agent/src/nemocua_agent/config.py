@@ -157,7 +157,7 @@ class ParserSettings(SettingsModel):
 
 
 class TransferSettings(SettingsModel):
-    relay_socket: Path = Path("/sandbox/.nemocua/mcp/relay/socket")
+    relay_socket: Path = Path("/sandbox/.noca/mcp/relay/socket")
 
 
 class Limits(SettingsModel):
@@ -328,7 +328,7 @@ class Settings(SettingsModel):
     skills: SkillSettings = Field(default_factory=SkillSettings)
     transfer: TransferSettings = Field(default_factory=TransferSettings)
     mcp: MCPSettings = Field(default_factory=MCPSettings)
-    state_dir: Path = Field(default_factory=lambda: Path.home() / ".nemocua-agent")
+    state_dir: Path = Field(default_factory=lambda: Path.home() / ".noca-agent")
 
     def model_for(self, role: str) -> ModelSettings:
         if role not in ROLES:

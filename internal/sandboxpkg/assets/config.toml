@@ -1,7 +1,7 @@
-state_dir = "/app/.nemocua_runs"
+state_dir = "/app/.noca_runs"
 
 [mcp]
-registry_file = "/sandbox/.nemocua/mcp/servers.yaml"
+registry_file = "/sandbox/.noca/mcp/servers.yaml"
 
 [models.default]
 model = "noca/general"
