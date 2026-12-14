@@ -57,8 +57,8 @@ const (
 // CLI uses the operator's existing Docker credentials (for example after
 // `gh auth token | docker login ghcr.io -u <user> --password-stdin`).
 const (
-	RegistryUsernameEnv = "NEMOCUA_REGISTRY_USERNAME"
-	RegistryTokenEnv    = "NEMOCUA_REGISTRY_TOKEN"
+	RegistryUsernameEnv = "NOCA_REGISTRY_USERNAME"
+	RegistryTokenEnv    = "NOCA_REGISTRY_TOKEN"
 )
 
 const (
@@ -524,7 +524,7 @@ func nativeRuntime(cfg PackageConfig) bool {
 // processes; Codex keeps its previous /app home, where its configuration lives.
 func sandboxEnv(cfg PackageConfig) string {
 	if nativeRuntime(cfg) {
-		return "HOME=/sandbox\nNEMOCUA_SKILLS_DIR=/app/skills\n"
+		return "HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n"
 	}
 	return "HOME=/app\n"
 }
@@ -561,7 +561,7 @@ func runtimeEnv(cfg PackageConfig) string {
 	}
 	if nativeRuntime(cfg) {
 		// Uploaded skills live outside the immutable agent package.
-		lines = append(lines, `export NEMOCUA_SKILLS_DIR="/app/skills"`)
+		lines = append(lines, `export NOCA_SKILLS_DIR="/app/skills"`)
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

@@ -69,8 +69,8 @@ ca_file = "/path/to/service-ca.pem"
 Provide secrets through the environment, then check the configuration and run a task:
 
 ```sh
-export NEMOCUA_AGENT_MODELS__DEFAULT__API_KEY="<your-model-api-key>"
-export NEMOCUA_AGENT_SERVICES__AUTH_TOKEN="<your-service-token>"
+export NOCA_AGENT_MODELS__DEFAULT__API_KEY="<your-model-api-key>"
+export NOCA_AGENT_SERVICES__AUTH_TOKEN="<your-service-token>"
 
 noca-agent --config agent.toml config --check
 noca-agent --config agent.toml run --task-id demo \

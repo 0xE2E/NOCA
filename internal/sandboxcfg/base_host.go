@@ -61,7 +61,7 @@ func SetSandboxParserEnabled(ctx context.Context, runtime CommandRunner, sandbox
 }
 
 func BuildParserEnabledRewriteScript(enabled bool) string {
-	return lockedConfigRewrite(fmt.Sprintf(`awk -v enabled=%t 'BEGIN { in_parser=0; section_found=0; updated=0 } /^\[/ { if (in_parser && !updated) { print "enabled = " enabled; updated=1 } in_parser = ($0 == "[parser]"); if (in_parser) section_found=1 } { if (in_parser && $0 ~ /^enabled[[:space:]]*=/) { print "enabled = " enabled; updated=1; next } print } END { if (!section_found) { print ""; print "[parser]"; print "enabled = " enabled } else if (in_parser && !updated) { print "enabled = " enabled } }' "$NEMOCUA_CONFIG"`, enabled), fmt.Sprintf("enabled = %t", enabled))
+	return lockedConfigRewrite(fmt.Sprintf(`awk -v enabled=%t 'BEGIN { in_parser=0; section_found=0; updated=0 } /^\[/ { if (in_parser && !updated) { print "enabled = " enabled; updated=1 } in_parser = ($0 == "[parser]"); if (in_parser) section_found=1 } { if (in_parser && $0 ~ /^enabled[[:space:]]*=/) { print "enabled = " enabled; updated=1; next } print } END { if (!section_found) { print ""; print "[parser]"; print "enabled = " enabled } else if (in_parser && !updated) { print "enabled = " enabled } }' "$NOCA_CONFIG"`, enabled), fmt.Sprintf("enabled = %t", enabled))
 }
 
 func BuildNativeServicesRewriteScript(host, authHeader, authToken, caFile string) string {
@@ -70,7 +70,7 @@ func BuildNativeServicesRewriteScript(host, authHeader, authToken, caFile string
 in_services && /^(base_host|auth_header|auth_token|ca_file)[[:space:]]*=/ { next }
 { print }
 END { if (!found) exit 11 }`
-	return lockedConfigRewrite(fmt.Sprintf(`NC_HOST=%s NC_HEADER=%s NC_TOKEN=%s NC_CA=%s awk %s "$NEMOCUA_CONFIG"`,
+	return lockedConfigRewrite(fmt.Sprintf(`NC_HOST=%s NC_HEADER=%s NC_TOKEN=%s NC_CA=%s awk %s "$NOCA_CONFIG"`,
 		shellQuote(host), shellQuote(authHeader), shellQuote(authToken), shellQuote(caFile), shellQuote(program)), fmt.Sprintf(`base_host = "%s"`, host))
 }
 

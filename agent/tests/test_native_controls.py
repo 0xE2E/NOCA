@@ -12,13 +12,13 @@ import unittest
 from uuid import uuid4
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG") and os.environ.get("NEMOCUA_NATIVE_VM"),
+@unittest.skipUnless(os.environ.get("NOCA_NATIVE_ORCHESTRATOR_CONFIG") and os.environ.get("NOCA_NATIVE_VM"),
                      "requires a real model and exclusively assigned Multipass POSIX VM")
 class NativeControlTests(unittest.TestCase):
     def test_browser_approvals_restore_the_real_session(self):
         state = Path(tempfile.mkdtemp(prefix="nemocua-native-browser-approval-"))
         print("Native browser approval evidence:", state, flush=True)
-        prefix = ["noca-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
+        prefix = ["noca-agent", "--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
         count = 0
 
         def invoke(command, *args):
@@ -52,8 +52,8 @@ class NativeControlTests(unittest.TestCase):
 
     def test_clarification_approval_and_denial_through_fresh_processes(self):
         commands = [["noca-agent"]]
-        if os.environ.get("NEMOCUA_OUTER_CLI"):
-            commands.append([os.environ["NEMOCUA_OUTER_CLI"], "task"])
+        if os.environ.get("NOCA_OUTER_CLI"):
+            commands.append([os.environ["NOCA_OUTER_CLI"], "task"])
         for prefix in commands:
             with self.subTest(command=prefix):
                 state = Path(tempfile.mkdtemp(prefix="nemocua-native-controls-"))
@@ -67,9 +67,9 @@ class NativeControlTests(unittest.TestCase):
                     flags = ["--task-id", "human", "--state-dir", str(state), *args]
                     if len(prefix) == 2:
                         invocation = prefix + ["start" if command == "run" else command, "--local",
-                            "--agent-config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], *flags]
+                            "--agent-config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], *flags]
                     else:
-                        invocation = prefix + ["--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"],
+                        invocation = prefix + ["--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"],
                             "--state-dir", str(state), command, "--task-id", "human", *args]
                     process = subprocess.run(invocation,
                         capture_output=True, text=True, timeout=600)
@@ -81,7 +81,7 @@ class NativeControlTests(unittest.TestCase):
                     return payload.get("data", payload.get("error"))
 
                 def actual():
-                    process = subprocess.run(["multipass", "exec", os.environ["NEMOCUA_NATIVE_VM"], "--", "python3", "-c",
+                    process = subprocess.run(["multipass", "exec", os.environ["NOCA_NATIVE_VM"], "--", "python3", "-c",
                         "from pathlib import Path; import sys; p=Path(sys.argv[1]); sys.stdout.write(p.read_text() if p.exists() else '')",
                         target], capture_output=True, text=True, timeout=30, check=True)
                     return process.stdout
@@ -136,7 +136,7 @@ class NativeControlTests(unittest.TestCase):
     def test_pause_during_real_command_then_resume_without_duplicate_write(self):
         self._control_during_real_command("pause")
 
-    @unittest.skipUnless(os.environ.get("NEMOCUA_OUTER_CLI"), "requires the built outer CLI")
+    @unittest.skipUnless(os.environ.get("NOCA_OUTER_CLI"), "requires the built outer CLI")
     def test_outer_stop_settles_real_command_and_rejects_resume(self):
         self._control_during_real_command("stop", outer=True)
 
@@ -144,12 +144,12 @@ class NativeControlTests(unittest.TestCase):
         state = Path(tempfile.mkdtemp(prefix=f"nemocua-native-{control}-"))
         target = f"/tmp/nemocua-{control}-" + uuid4().hex
         print(f"Native {control} evidence:", state, flush=True)
-        prefix = ["noca-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
+        prefix = ["noca-agent", "--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
 
         def invocation(command, *args):
             if outer:
-                return [os.environ["NEMOCUA_OUTER_CLI"], "task", "start" if command == "run" else command,
-                        "--local", "--agent-config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"],
+                return [os.environ["NOCA_OUTER_CLI"], "task", "start" if command == "run" else command,
+                        "--local", "--agent-config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"],
                         "--state-dir", str(state), "--task-id", "pause", *args]
             return prefix + [command, "--task-id", "pause", *args]
 
@@ -162,7 +162,7 @@ class NativeControlTests(unittest.TestCase):
             return payload.get("data", payload.get("error"))
 
         def actual():
-            return subprocess.run(["multipass", "exec", os.environ["NEMOCUA_NATIVE_VM"], "--", "python3", "-c",
+            return subprocess.run(["multipass", "exec", os.environ["NOCA_NATIVE_VM"], "--", "python3", "-c",
                 "from pathlib import Path; import sys; p=Path(sys.argv[1]); sys.stdout.write(p.read_text() if p.exists() else '')",
                 target], capture_output=True, text=True, check=True, timeout=30).stdout
 

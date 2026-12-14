@@ -267,7 +267,7 @@ with store.runner('t', new_task=('test', 'sequential')) as token:
     async def test_config_exposes_positive_substep_limit_to_harness(self):
         from nemocua_agent.config import load_settings, Limits
         from pydantic import ValidationError
-        settings = load_settings(self.root / "agent.toml", environ={"NEMOCUA_AGENT_LIMITS__MAX_SUBSTEPS": "7"})
+        settings = load_settings(self.root / "agent.toml", environ={"NOCA_AGENT_LIMITS__MAX_SUBSTEPS": "7"})
         self.assertEqual(settings.limits.max_substeps, 7)
         for invalid in (0, -1):
             with self.assertRaises(ValidationError):

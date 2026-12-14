@@ -271,7 +271,7 @@ func TestAgentCIAndReleasesShareContainerQualification(t *testing.T) {
 	assertWorkflowFragments(t, string(content), []string{
 		"pull: true", "no-cache-filters: build,runtime,source-bundle", "load: true", "target: wheel",
 		"test_container.py", "check-publishing.py", "--bundle-dir /opt/nemocua/open-source",
-		"NEMOCUA_TEST_INSTALLED=1", "test_release_image.py",
+		"NOCA_TEST_INSTALLED=1", "test_release_image.py",
 		"python scripts/check-publishing.py",
 	})
 	sourceCheck := strings.Index(string(content), "python -m unittest discover -s tests -p test_publishing.py -v")
@@ -466,7 +466,7 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
 			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
-			"NEMOCUA_INSTALL_VERSION", "NEMOCUA_INSTALL_DIR", "~/.local/bin",
+			"NOCA_INSTALL_VERSION", "NOCA_INSTALL_DIR", "~/.local/bin",
 			"SHA-256", "checksums.txt", "noca version",
 			"/docs/quickstart/requirements#operator-host",
 			"noca agent-skill install", "/docs/docs/artifacts-and-skills#release-installer",
@@ -554,7 +554,7 @@ func TestInstallerScriptUsesGitHubReleaseArtifacts(t *testing.T) {
 		"/releases/download/${tag}",
 		"checksums.txt",
 		"sha256sum -c",
-		"NEMOCUA_INSTALL_BASE_URL",
+		"NOCA_INSTALL_BASE_URL",
 		repositoryURL,
 	} {
 		if !strings.Contains(script, want) {
@@ -572,9 +572,9 @@ func TestAgentSkillInstallerScriptDocumentsPublishedSkill(t *testing.T) {
 	script := string(content)
 	for _, want := range []string{
 		"$skill_name.tar.gz",
-		"NEMOCUA_AGENT_SKILL_BASE_URL",
+		"NOCA_AGENT_SKILL_BASE_URL",
 		repositoryURL,
-		"NEMOCUA_AGENT_SKILL_VERSION",
+		"NOCA_AGENT_SKILL_VERSION",
 		"/releases/latest/download",
 		"/releases/download/${tag}",
 		"checksums.txt",
@@ -603,7 +603,7 @@ func TestArtifactsAndSkillsPageDocumentsLocalAgentSkillInstallFlow(t *testing.T)
 		"~/.agents/skills/noca-cli",
 		"noca agent-skill uninstall",
 		"curl -fsSL " + repositoryURL + "/releases/latest/download/install-agent-skill.sh | sh",
-		"NEMOCUA_AGENT_SKILL_VERSION", "noca-cli.tar.gz", "checksums.txt", "SHA-256",
+		"NOCA_AGENT_SKILL_VERSION", "noca-cli.tar.gz", "checksums.txt", "SHA-256",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("%s missing %q", path, want)

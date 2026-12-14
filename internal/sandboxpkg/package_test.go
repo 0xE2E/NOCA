@@ -82,7 +82,7 @@ func TestCodexCustomImageKeepsRuntimeConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"ghcr.io/example/test-codex@sha256:abc", "mkdir -p /app/.codex-home", "chown -R sandbox:sandbox /app/.codex-home", "ENV NEMOCUA_AGENT_STATE_DIR=/app/.nemocua_runs"} {
+	for _, want := range []string{"ghcr.io/example/test-codex@sha256:abc", "mkdir -p /app/.codex-home", "chown -R sandbox:sandbox /app/.codex-home", "ENV NOCA_AGENT_STATE_DIR=/app/.nemocua_runs"} {
 		if !strings.Contains(files["Dockerfile"], want) {
 			t.Fatalf("Dockerfile missing %q", want)
 		}
@@ -193,7 +193,7 @@ func TestEmbeddedFilesIncludeRuntimeEnv(t *testing.T) {
 	if strings.Contains(runtimeEnv, "SANDBOX_NAME") {
 		t.Fatalf("runtime.env should not include sandbox-specific values: %q", runtimeEnv)
 	}
-	if strings.Contains(runtimeEnv, "NEMOCUA_PROVIDER_API_KEY") {
+	if strings.Contains(runtimeEnv, "NOCA_PROVIDER_API_KEY") {
 		t.Fatalf("runtime.env should not include Codex provider key by default: %q", runtimeEnv)
 	}
 	if !strings.Contains(runtimeEnv, `export all_proxy="$ALL_PROXY"`) {
@@ -328,7 +328,7 @@ func TestEmbeddedFilesIncludeCodexConfigWhenConfigured(t *testing.T) {
 
 	codexConfig := files[".codex/config.toml"]
 	for _, want := range []string{
-		`env_key = "NEMOCUA_PROVIDER_API_KEY"`,
+		`env_key = "NOCA_PROVIDER_API_KEY"`,
 		`sandbox_mode = "danger-full-access"`,
 		`model_context_window = 200000`,
 	} {
@@ -350,7 +350,7 @@ func TestCodexProviderKeyComesFromMainConfig(t *testing.T) {
 	}
 
 	runtimeEnv := files["runtime.env"]
-	if strings.Contains(runtimeEnv, `NEMOCUA_PROVIDER_API_KEY`) {
+	if strings.Contains(runtimeEnv, `NOCA_PROVIDER_API_KEY`) {
 		t.Fatalf("runtime.env must not override main-config credentials:\n%s", runtimeEnv)
 	}
 }
@@ -865,17 +865,17 @@ func TestProtectedRuntimeKeepsWorkspaceHomeAndSkillsWritableOutsideCode(t *testi
 	if !strings.Contains(native["Dockerfile"], "WORKDIR /app/workspace") {
 		t.Fatal("native image must use a sandbox-writable OpenShell workspace")
 	}
-	if native[SandboxEnvFile] != "HOME=/sandbox\nNEMOCUA_SKILLS_DIR=/app/skills\n" {
+	if native[SandboxEnvFile] != "HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n" {
 		t.Fatalf("native sandbox env = %q, want protected HOME and external skills", native[SandboxEnvFile])
 	}
-	if !strings.Contains(native["runtime.env"], `export NEMOCUA_SKILLS_DIR="/app/skills"`) {
+	if !strings.Contains(native["runtime.env"], `export NOCA_SKILLS_DIR="/app/skills"`) {
 		t.Fatal("native runtime.env must point uploaded skills outside the agent package")
 	}
 	codex, err := EmbeddedFiles(PackageConfig{BaseImage: CodexSandboxBaseImage})
 	if err != nil {
 		t.Fatalf("EmbeddedFiles(codex) error = %v", err)
 	}
-	if codex[SandboxEnvFile] != "HOME=/app\n" || strings.Contains(codex["runtime.env"], "NEMOCUA_SKILLS_DIR") {
+	if codex[SandboxEnvFile] != "HOME=/app\n" || strings.Contains(codex["runtime.env"], "NOCA_SKILLS_DIR") {
 		t.Fatalf("codex keeps its /app home and no native skills setting: env=%q", codex[SandboxEnvFile])
 	}
 }

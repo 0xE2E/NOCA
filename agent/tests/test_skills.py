@@ -205,7 +205,7 @@ class ExecutorSkillTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(library["desktop-basics"].description, seen["instructions"])
         self.assertNotIn(library["desktop-basics"].instructions, seen["instructions"])
 
-        await self.run_step(model, skills=["media-recipe"], environ={"NEMOCUA_AGENT_SKILLS__ENABLED": "false"})
+        await self.run_step(model, skills=["media-recipe"], environ={"NOCA_AGENT_SKILLS__ENABLED": "false"})
         self.assertNotIn("# Skill: media-recipe", seen["instructions"])
 
     async def test_executor_sees_catalog_and_loads_a_skill_without_approval(self):
@@ -253,7 +253,7 @@ class ExecutorSkillTests(unittest.IsolatedAsyncioTestCase):
             return ModelResponse(parts=[ToolCallPart(
                 "terminate", {"status": "failed", "conclusion": "nothing to do", "evidence": []})])
 
-        await self.run_step(model, environ={"NEMOCUA_AGENT_SKILLS__ENABLED": "false"})
+        await self.run_step(model, environ={"NOCA_AGENT_SKILLS__ENABLED": "false"})
         self.assertNotIn("load_capability", seen["tools"])
         self.assertNotIn("media-recipe", seen["instructions"])
 
@@ -344,7 +344,7 @@ class OrchestratorSkillTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_disabled_skills_hide_the_catalog_from_the_planner(self):
         self.plans[0]["steps"][0]["skills"] = []
-        state = await self.invoke(environ={"NEMOCUA_AGENT_SKILLS__ENABLED": "false"})
+        state = await self.invoke(environ={"NOCA_AGENT_SKILLS__ENABLED": "false"})
         self.assertEqual(state["status"], "succeeded", state["final"])
         self.assertNotIn("skills", self.planner_contexts[0])
         self.assertNotIn("# Skill:", self.executor_instructions[0])

@@ -9,5 +9,5 @@ model_context_window = 200000
 
 [model_providers.nemocua_proxy]
 name = "NeMoCUA OpenAI-Compatible Provider"
-env_key = "NEMOCUA_PROVIDER_API_KEY"
+env_key = "NOCA_PROVIDER_API_KEY"
 wire_api = "responses"

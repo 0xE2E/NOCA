@@ -134,12 +134,12 @@ class ExecutableRunnerTests(unittest.TestCase):
 
         self.assertIn('SERVICE_TLS_SCHEME="https"', linux_runner)
         self.assertIn(
-            'if [ -z "$NEMOCUA_SERVICE_TLS_CERT_FILE" ] || [ -z "$NEMOCUA_SERVICE_TLS_KEY_FILE" ]; then',
+            'if [ -z "$NOCA_SERVICE_TLS_CERT_FILE" ] || [ -z "$NOCA_SERVICE_TLS_KEY_FILE" ]; then',
             linux_runner,
         )
         self.assertIn('set "SERVICE_TLS_SCHEME=https"', windows_runner)
-        self.assertIn('if "%NEMOCUA_SERVICE_TLS_CERT_FILE%"=="" (', windows_runner)
-        self.assertIn('if "%NEMOCUA_SERVICE_TLS_KEY_FILE%"=="" (', windows_runner)
+        self.assertIn('if "%NOCA_SERVICE_TLS_CERT_FILE%"=="" (', windows_runner)
+        self.assertIn('if "%NOCA_SERVICE_TLS_KEY_FILE%"=="" (', windows_runner)
 
     def test_run_executables_enables_hidden_mode_for_browser_and_terminal(self):
         runner_contents = RUN_EXECUTABLES_BAT.read_text(encoding="utf-8")
@@ -155,7 +155,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         runner_contents = RUN_EXECUTABLES_SH.read_text(encoding="utf-8")
 
         self.assertIn(
-            'START_MODE="${NEMOCUA_EXECUTABLE_START_MODE:-${NEMOCUA_START_MODE:-background}}"',
+            'START_MODE="${NOCA_EXECUTABLE_START_MODE:-${NOCA_START_MODE:-background}}"',
             runner_contents,
         )
         self.assertIn('if [ "$START_MODE" = "background" ]; then', runner_contents)
@@ -163,8 +163,8 @@ class ExecutableRunnerTests(unittest.TestCase):
     def test_linux_run_executables_writes_background_logs_and_pid_files(self):
         runner_contents = RUN_EXECUTABLES_SH.read_text(encoding="utf-8")
 
-        self.assertIn('NEMOCUA_SERVICE_AUTH_TOKEN_FILE="${NEMOCUA_SERVICE_AUTH_TOKEN_FILE:-$SCRIPT_DIR/service-auth-token}"', runner_contents)
-        self.assertIn('nohup env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$NEMOCUA_SERVICE_AUTH_TOKEN_FILE"', runner_contents)
+        self.assertIn('NOCA_SERVICE_AUTH_TOKEN_FILE="${NOCA_SERVICE_AUTH_TOKEN_FILE:-$SCRIPT_DIR/service-auth-token}"', runner_contents)
+        self.assertIn('nohup env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NOCA_SERVICE_AUTH_TOKEN_FILE="$NOCA_SERVICE_AUTH_TOKEN_FILE"', runner_contents)
         self.assertIn('> "$SCRIPT_DIR/logs/${service_key}.log" 2>&1 &', runner_contents)
         self.assertIn('echo $! > "$SCRIPT_DIR/logs/${service_key}.pid"', runner_contents)
         self.assertIn(
@@ -239,7 +239,7 @@ class ExecutableRunnerTests(unittest.TestCase):
             "apt-get",
             "dnf install",
             "yum install",
-            "NEMOCUA_SUDO_PASSWORD",
+            "NOCA_SUDO_PASSWORD",
             "install_linux_packages",
             "run_privileged",
         ):
@@ -310,7 +310,7 @@ class ExecutableRunnerTests(unittest.TestCase):
 
         for marker in (
             'export BROWSER_CDP_URL="http://${CDP_HOST}:${CDP_PORT}"',
-            'export BROWSER_USER_DATA_DIR="${BROWSER_USER_DATA_DIR:-$NEMOCUA_BROWSER_ROOT/profile/default}"',
+            'export BROWSER_USER_DATA_DIR="${BROWSER_USER_DATA_DIR:-$NOCA_BROWSER_ROOT/profile/default}"',
             'export BROWSER_CDP_LAUNCHER="$CHROME_LAUNCHER"',
             "Starting persistent Chromium",
             "launch-persistent-chromium.sh",
@@ -318,7 +318,7 @@ class ExecutableRunnerTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, runner_contents)
         self.assertNotIn("browser-env.sh", runner_contents)
-        self.assertNotIn("NEMOCUA_BROWSER_ENV_FILE", runner_contents)
+        self.assertNotIn("NOCA_BROWSER_ENV_FILE", runner_contents)
 
     def test_linux_run_executables_has_no_python_or_playwright_runtime_setup(self):
         runner_contents = RUN_EXECUTABLES_SH.read_text(encoding="utf-8")
@@ -340,7 +340,7 @@ class ExecutableRunnerTests(unittest.TestCase):
 
         for marker in (
             "install-nemocua-chromium.ps1",
-            "NEMOCUA_CHROMIUM_URL",
+            "NOCA_CHROMIUM_URL",
             "BROWSER_EXECUTABLE_PATH",
             "BROWSER_USER_DATA_DIR",
             r"chromium\chrome-win\chrome.exe",
@@ -414,7 +414,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         self.assertIn("$HOME/snap/chromium/common/nemocua-profile/default", launcher_contents)
         self.assertIn("--no-first-run", launcher_contents)
         self.assertIn("--force-renderer-accessibility=complete", launcher_contents)
-        self.assertIn("NEMOCUA_FORCE_BROWSER_USER_DATA_DIR", launcher_contents)
+        self.assertIn("NOCA_FORCE_BROWSER_USER_DATA_DIR", launcher_contents)
 
     @unittest.skipIf(os.name == "nt", "requires a POSIX shell launcher")
     def test_persistent_chromium_launcher_enables_complete_accessibility_tree(self):
@@ -504,7 +504,7 @@ class ExecutableRunnerTests(unittest.TestCase):
             "pw-browsers",
             "ms-playwright",
             "chromium-latest-linux",
-            "NEMOCUA_CHROMIUM_SNAPSHOT_DIR",
+            "NOCA_CHROMIUM_SNAPSHOT_DIR",
             "commondatastorage.googleapis.com",
             "select_playwright_chromium",
             "find_playwright_chromium",
@@ -540,7 +540,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         runner_contents = RUN_EXECUTABLES_BAT.read_text(encoding="utf-8")
 
         self.assertIn(
-            'if "%NEMOCUA_SERVICE_AUTH_TOKEN_FILE%"=="" set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%SCRIPT_DIR%service-auth-token"',
+            'if "%NOCA_SERVICE_AUTH_TOKEN_FILE%"=="" set "NOCA_SERVICE_AUTH_TOKEN_FILE=%SCRIPT_DIR%service-auth-token"',
             runner_contents,
         )
 

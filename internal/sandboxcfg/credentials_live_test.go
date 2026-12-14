@@ -15,10 +15,10 @@ import (
 )
 
 func TestLiveNativeCredentialDelivery(t *testing.T) {
-	if runtime.GOOS != "linux" || os.Getenv("NEMOCUA_CREDENTIAL_CONSUMERS_LIVE") != "1" {
+	if runtime.GOOS != "linux" || os.Getenv("NOCA_CREDENTIAL_CONSUMERS_LIVE") != "1" {
 		t.Skip("isolated Linux container with installed agent required")
 	}
-	python := os.Getenv("NEMOCUA_CREDENTIAL_TEST_PYTHON")
+	python := os.Getenv("NOCA_CREDENTIAL_TEST_PYTHON")
 	if python == "" {
 		python = "python3"
 	}

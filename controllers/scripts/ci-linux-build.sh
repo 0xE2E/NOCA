@@ -14,10 +14,10 @@ dnf install -y file gcc gcc-c++ make libffi-devel bash curl git ca-certificates 
     ncurses-devel gdbm-devel xz-devel tk tcl tcl-devel patch cmake perl-core \
     gperf ninja-build freetype-devel
 bash scripts/build_secure_linux_runtime.sh
-export NEMOCUA_NATIVE_PREFIX=/opt/nemocua-native
+export NOCA_NATIVE_PREFIX=/opt/nemocua-native
 # The native builder runs in a child shell; select its CLI here too so it uses
 # the same OpenSSL build as the libraries selected below.
-export PATH="$NEMOCUA_NATIVE_PREFIX/bin:$PATH"
+export PATH="$NOCA_NATIVE_PREFIX/bin:$PATH"
 export LD_LIBRARY_PATH="/opt/nemocua-native/lib:/usr/local/lib:${LD_LIBRARY_PATH:-}"
 export PKG_CONFIG_PATH=/opt/nemocua-native/lib/pkgconfig
 export CPPFLAGS=-I/opt/nemocua-native/include
@@ -36,5 +36,5 @@ venv/bin/python -m unittest discover -s tests -p 'test*.py' -v
 venv/bin/python -m unittest discover -s computer_controller/tests -p 'test*.py' -v
 venv/bin/python -m computer_controller.scripts.generate_openapi --check
 bash scripts/build_executables.sh
-bash scripts/verify_linux_artifacts.sh dist "${NEMOCUA_BUILD_ARCH:?Select x86_64 or arm64}"
+bash scripts/verify_linux_artifacts.sh dist "${NOCA_BUILD_ARCH:?Select x86_64 or arm64}"
 venv/bin/python scripts/stage_package.py --platform linux --output artifacts-linux

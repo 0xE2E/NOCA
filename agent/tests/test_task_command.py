@@ -79,7 +79,7 @@ class TaskCommandEnvironmentTests(unittest.IsolatedAsyncioTestCase):
                     'PATH': os.defpath, 'LANG': 'C', 'LC_ALL': 'C', 'OPENSHELL': 'true',
                     'HOME': '/parent-home', 'TMPDIR': '/parent-tmp',
                     'XDG_CACHE_HOME': '/parent-cache', 'PYTHONDONTWRITEBYTECODE': '0',
-                    'API_TOKEN': 'secret', 'NEMOCUA_AGENT_AUTH_TOKEN': 'agent-secret',
+                    'API_TOKEN': 'secret', 'NOCA_AGENT_AUTH_TOKEN': 'agent-secret',
                 }
                 # Exercise a real Bash child on every platform; Linux guard behavior
                 # is covered separately by TaskCommandTests.
@@ -100,7 +100,7 @@ class TaskCommandEnvironmentTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(environment['XDG_CACHE_HOME'], str(root / '.cache'))
                 self.assertEqual(environment['PYTHONDONTWRITEBYTECODE'], '1')
                 self.assertNotIn('API_TOKEN', environment)
-                self.assertFalse(any(key.startswith('NEMOCUA_AGENT_') for key in environment))
+                self.assertFalse(any(key.startswith('NOCA_AGENT_') for key in environment))
 
 
 @unittest.skipUnless(sys.platform == 'linux', 'requires deployed Linux write guard')

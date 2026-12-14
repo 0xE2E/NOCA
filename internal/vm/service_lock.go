@@ -229,8 +229,8 @@ try {
   [Console]::WriteLine('another service operation is in progress'); exit 75
  }
  $startupGate.ReleaseMutex(); $startupGate.Dispose()
- $env:NEMOCUA_SERVICE_LOCK_OWNER = [Guid]::NewGuid().ToString('N')
- $lease = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, ('Global\NeMoCUAServiceOwner-' + $env:NEMOCUA_SERVICE_LOCK_OWNER))
+ $env:NOCA_SERVICE_LOCK_OWNER = [Guid]::NewGuid().ToString('N')
+ $lease = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, ('Global\NeMoCUAServiceOwner-' + $env:NOCA_SERVICE_LOCK_OWNER))
  # Windows PowerShell ConsoleStream can block on SSH pipes. Read the OS handle
  # directly, as PowerShell's SSH remoting transport does (PowerShell issue 14478).
  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class NeMoCUAStandardInput { [DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int kind); }'

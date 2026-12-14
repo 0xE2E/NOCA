@@ -41,12 +41,12 @@ def main():
             current_dir = Path(__file__).parent
             sys.path.insert(0, str(current_dir))
 
-        browser_root = os.getenv("NEMOCUA_BROWSER_ROOT") or (
+        browser_root = os.getenv("NOCA_BROWSER_ROOT") or (
             r"C:\nemocua-browsers"
             if sys.platform == "win32"
             else os.path.expanduser("~/.nemocua-browsers")
         )
-        os.environ.setdefault("NEMOCUA_BROWSER_ROOT", browser_root)
+        os.environ.setdefault("NOCA_BROWSER_ROOT", browser_root)
         os.environ.setdefault(
             "BROWSER_USER_DATA_DIR",
             os.path.join(browser_root, "profile", "default"),

@@ -10,7 +10,7 @@ import (
 
 // Dir returns the noca config directory (~/.nemocua).
 func Dir() string {
-	if root := os.Getenv("NEMOCUA_CREDENTIAL_ROOT"); root != "" {
+	if root := os.Getenv("NOCA_CREDENTIAL_ROOT"); root != "" {
 		return root
 	}
 	home, _ := os.UserHomeDir()

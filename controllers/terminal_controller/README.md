@@ -57,8 +57,8 @@ from pathlib import Path
 import ssl
 import httpx
 
-trust = ssl.create_default_context(cafile=os.environ["NEMOCUA_SERVICE_TLS_CA_FILE"])
-token = Path(os.environ["NEMOCUA_SERVICE_AUTH_TOKEN_FILE"]).read_text().strip()
+trust = ssl.create_default_context(cafile=os.environ["NOCA_SERVICE_TLS_CA_FILE"])
+token = Path(os.environ["NOCA_SERVICE_AUTH_TOKEN_FILE"]).read_text().strip()
 
 import time
 
@@ -124,7 +124,7 @@ Stop a foreground server with Ctrl-C. Shutdown requests cancellation of tracked
 operations; see [native process ownership](../docs/terminal.md#shutdown-and-native-process-ownership)
 for the limits of shell cleanup. Readiness of the HTTP `/health` route does not prove
 that a particular command will succeed. `/openapi.json` and `/docs` describe the
-running API; set `NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false` to protect those endpoints.
+running API; set `NOCA_SERVICE_AUTH_PUBLIC_DOCS=false` to protect those endpoints.
 
 For packaged operation, launch `dist/terminal_controller` or
 `dist\terminal_controller.exe` with the same environment. On Windows,

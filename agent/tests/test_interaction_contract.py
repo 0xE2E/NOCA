@@ -3,7 +3,7 @@
 
 """Optional comparison against the actual service OpenAPI and golden actions.
 
-Set NEMOCUA_SERVICES_ROOT to the main-ax checkout and install jsonschema to run.
+Set NOCA_SERVICES_ROOT to the main-ax checkout and install jsonschema to run.
 No service process or desktop is used.
 """
 
@@ -19,15 +19,15 @@ from nemocua_agent.interaction_models import Action
 import test_interaction as fixtures
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_SERVICES_ROOT"),
-                     "set NEMOCUA_SERVICES_ROOT for service contract comparison")
+@unittest.skipUnless(os.environ.get("NOCA_SERVICES_ROOT"),
+                     "set NOCA_SERVICES_ROOT for service contract comparison")
 class ServiceContractTests(unittest.IsolatedAsyncioTestCase):
     asyncSetUp = fixtures.InteractionTests.asyncSetUp
 
     async def test_requests_validate_against_service_openapi(self):
         from jsonschema import Draft202012Validator
 
-        root = Path(os.environ["NEMOCUA_SERVICES_ROOT"])
+        root = Path(os.environ["NOCA_SERVICES_ROOT"])
         contract = root / "computer_interaction/tests/fixtures/contracts/v1"
         spec = json.loads((contract / "openapi.json").read_text())
         requests = []

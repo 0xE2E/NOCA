@@ -59,7 +59,7 @@ class CredentialTests(unittest.TestCase):
             module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
             with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
                     tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
-                        "NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()), "NEMOCUA_CREDENTIAL_ROOT": vault}):
+                        "NOCA_CREDENTIAL_COMMAND": str(command.resolve()), "NOCA_CREDENTIAL_ROOT": vault}):
                 settings = Settings(mcp={"registry_file": Path(directory).resolve() / "servers.yaml", "servers": {
                     "documents": {"url": "https://example.invalid/mcp", "oauth": {}}}})
 
@@ -87,7 +87,7 @@ class CredentialTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "POSIX executable ownership and permissions")
     def test_path_discovery_accepts_a_trusted_system_executable(self):
         """Keep direct runs working with executables in protected system directories."""
-        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": ""}), \
+        with patch.dict(os.environ, {"NOCA_CREDENTIAL_COMMAND": ""}), \
                 patch.object(credentials.shutil, "which", return_value="/bin/sh") as which:
             self.assertEqual(credentials._credential_command(), str(Path("/bin/sh").resolve()))
             which.assert_called_once_with("noca")
@@ -100,12 +100,12 @@ class CredentialTests(unittest.TestCase):
             root.chmod(0o777)
             command = root / "noca"
             command.write_text("#!/bin/sh\nexit 0\n"); command.chmod(0o755)
-            with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "", "PATH": str(root)}), \
+            with patch.dict(os.environ, {"NOCA_CREDENTIAL_COMMAND": "", "PATH": str(root)}), \
                     patch.object(subprocess, "run") as run:
                 with self.assertRaisesRegex(ConfigurationError, "^credential_access_denied$"):
                     credentials.protect_key(b"synthetic-cache-key")
                 run.assert_not_called()
-            with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": str(command)}):
+            with patch.dict(os.environ, {"NOCA_CREDENTIAL_COMMAND": str(command)}):
                 self.assertEqual(credentials._credential_command(), str(command))
 
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
@@ -120,7 +120,7 @@ class CredentialTests(unittest.TestCase):
             module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
             with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
                     tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
-                        "NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()), "NEMOCUA_CREDENTIAL_ROOT": vault}):
+                        "NOCA_CREDENTIAL_COMMAND": str(command.resolve()), "NOCA_CREDENTIAL_ROOT": vault}):
                 winner = credentials.protect_key(Fernet.generate_key())
 
                 def publish_winner(source, destination):
@@ -163,8 +163,8 @@ class CredentialTests(unittest.TestCase):
                         settings = Settings(mcp={"registry_file": root / "servers.yaml", "servers": {
                             "documents": {"url": "https://example.invalid/mcp", "oauth": {}}}})
                         error = error_type("synthetic publication failure")
-                        environment = {"NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()),
-                                       "NEMOCUA_CREDENTIAL_ROOT": vault}
+                        environment = {"NOCA_CREDENTIAL_COMMAND": str(command.resolve()),
+                                       "NOCA_CREDENTIAL_ROOT": vault}
                         with patch.dict(os.environ, environment), \
                                 patch(module + ".protect_key", wraps=credentials.protect_key), \
                                 patch(module + ".os." + operation, side_effect=error), \
@@ -236,8 +236,8 @@ class CredentialTests(unittest.TestCase):
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         with tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as directory:
-            environment = {"NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()),
-                           "NEMOCUA_CREDENTIAL_ROOT": directory}
+            environment = {"NOCA_CREDENTIAL_COMMAND": str(command.resolve()),
+                           "NOCA_CREDENTIAL_ROOT": directory}
             with patch.dict(os.environ, environment), patch.object(mcp_host.sys, "platform", "linux"):
                 marker = mcp_host.protect_key(b"synthetic-cache-key")
                 self.assertTrue(marker.startswith(credentials.KEY_PREFIX))
@@ -280,7 +280,7 @@ class CredentialTests(unittest.TestCase):
                                     if source == "toml":
                                         data[field + "_ref"] = value
                                     else:
-                                        key = "NEMOCUA_AGENT_" + section.replace(".", "__").upper() + "__" + field.upper() + "_REF"
+                                        key = "NOCA_AGENT_" + section.replace(".", "__").upper() + "__" + field.upper() + "_REF"
                                         environ[key] = value
                                     config.write_text(f"[{section}]\n" + "\n".join(f"{key}={json.dumps(item)}" for key, item in data.items()))
                                     with self.assertRaisesRegex(ConfigurationError, "must not be blank") as caught:
@@ -291,14 +291,14 @@ class CredentialTests(unittest.TestCase):
 
     def test_bridge_passes_values_only_on_stdin_and_returns_reference(self):
         completed = type("Result", (), {"returncode": 0, "stdout": json.dumps({"reference": REF}).encode(), "stderr": b""})()
-        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/noca"}), patch("subprocess.run", return_value=completed) as run:
+        with patch.dict(os.environ, {"NOCA_CREDENTIAL_COMMAND": "/trusted/noca"}), patch("subprocess.run", return_value=completed) as run:
             self.assertEqual(credentials.create("provider", "id", b"synthetic-secret"), REF)
             self.assertNotIn("synthetic-secret", repr(run.call_args.args))
             self.assertEqual(run.call_args.kwargs["input"], b"synthetic-secret")
 
     def test_backend_diagnostics_are_not_exposed(self):
         completed = type("Result", (), {"returncode": 1, "stdout": b"", "stderr": b"credential_locked secret-must-not-appear"})()
-        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/noca"}), patch("subprocess.run", return_value=completed):
+        with patch.dict(os.environ, {"NOCA_CREDENTIAL_COMMAND": "/trusted/noca"}), patch("subprocess.run", return_value=completed):
             with self.assertRaisesRegex(ConfigurationError, "^credential_locked$"):
                 credentials.read(REF)
 

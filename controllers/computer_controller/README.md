@@ -25,8 +25,8 @@ host binding `0.0.0.0:8000`. Override the port for standalone launches with:
 COMPUTER_INTERACTION_PORT=18003 python -m computer_controller.run_server
 ```
 
-Prepare TLS and `NEMOCUA_SERVICE_AUTH_TOKEN_FILE` using the [standalone credential example](../docs/deployment.md#standalone-credentials-and-tls). Configure `NEMOCUA_SERVICE_TLS_CA_FILE` for the example clients. The server token file contains literal tokens; a tab-separated scope list can restrict computer access.
-`NEMOCUA_SERVICE_TLS_CERT_FILE` and `NEMOCUA_SERVICE_TLS_KEY_FILE` are mandatory
+Prepare TLS and `NOCA_SERVICE_AUTH_TOKEN_FILE` using the [standalone credential example](../docs/deployment.md#standalone-credentials-and-tls). Configure `NOCA_SERVICE_TLS_CA_FILE` for the example clients. The server token file contains literal tokens; a tab-separated scope list can restrict computer access.
+`NOCA_SERVICE_TLS_CERT_FILE` and `NOCA_SERVICE_TLS_KEY_FILE` are mandatory
 for both source and executable launches; startup fails when either file is
 missing or invalid. HTTPS clients must trust the CA that issued the configured
 server certificate.
@@ -43,7 +43,7 @@ Production exposes authenticated health, diagnostics, accessibility observation,
 screenshots, artifacts, `/actions`, and mouse/keyboard convenience routes.
 Actions require a `state_id` obtained from an observation and an explicit target.
 Use authenticated `/docs` or `/openapi.json` for the live contract.
-Public documentation access defaults to disabled; `NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=true` enables it explicitly. Generate or check its
+Public documentation access defaults to disabled; `NOCA_SERVICE_AUTH_PUBLIC_DOCS=true` enables it explicitly. Generate or check its
 OpenAPI snapshot with:
 
 ```bash
@@ -62,8 +62,8 @@ from pathlib import Path
 import ssl
 import httpx
 
-trust = ssl.create_default_context(cafile=os.environ["NEMOCUA_SERVICE_TLS_CA_FILE"])
-token = Path(os.environ["NEMOCUA_SERVICE_AUTH_TOKEN_FILE"]).read_text().strip()
+trust = ssl.create_default_context(cafile=os.environ["NOCA_SERVICE_TLS_CA_FILE"])
+token = Path(os.environ["NOCA_SERVICE_AUTH_TOKEN_FILE"]).read_text().strip()
 
 with httpx.Client(base_url="https://localhost:8000", verify=trust,
                   headers={"Authorization": "Bearer " + token}, timeout=45) as client:

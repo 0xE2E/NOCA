@@ -36,7 +36,7 @@ func inspectDigestRunner(ref string) DockerCommandRunner {
 }
 
 func TestVerifyBaseImagePinsDigestAndUsesEmbeddedKey(t *testing.T) {
-	t.Setenv("NEMOCUA_AGENT_SIGNATURE_REPOSITORY", "")
+	t.Setenv("NOCA_AGENT_SIGNATURE_REPOSITORY", "")
 	ref := DefaultAgentImageRepo + "@" + signedTestDigest
 	var keyPath string
 	var progress bytes.Buffer
@@ -192,7 +192,7 @@ func TestSelectImageDigestRejectsMissingAndWrongRepository(t *testing.T) {
 }
 
 func TestAWSVerificationUsesECRAndMirroredClaims(t *testing.T) {
-	t.Setenv("NEMOCUA_AGENT_SIGNATURE_REPOSITORY", "")
+	t.Setenv("NOCA_AGENT_SIGNATURE_REPOSITORY", "")
 	repo := "111122223333.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent"
 	ref := repo + "@" + signedTestDigest
 	manager := &Manager{CommandRunner: inspectDigestRunner(ref)}
@@ -211,7 +211,7 @@ func TestAWSVerificationUsesECRAndMirroredClaims(t *testing.T) {
 }
 
 func TestSignatureRepositoryOverride(t *testing.T) {
-	t.Setenv("NEMOCUA_AGENT_SIGNATURE_REPOSITORY", "private.example/approved-signatures")
+	t.Setenv("NOCA_AGENT_SIGNATURE_REPOSITORY", "private.example/approved-signatures")
 	env := signatureEnvironment(DefaultAgentImageRepo+"@"+signedTestDigest, nil)
 	if env["COSIGN_REPOSITORY"] != "private.example/approved-signatures" {
 		t.Fatalf("signature repository = %q", env["COSIGN_REPOSITORY"])

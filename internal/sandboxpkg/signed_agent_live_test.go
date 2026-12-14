@@ -22,8 +22,8 @@ import (
 // Opt-in only: needs Docker, Cosign, private registry access, and apt/pip access
 // for the derived image build. No gateway, VM, provider, or model call is made.
 func TestLiveSignedAgentSandboxBuildAndNativeProtocol(t *testing.T) {
-	if os.Getenv("NEMOCUA_RUN_SIGNED_AGENT_SMOKE") != "1" {
-		t.Skip("set NEMOCUA_RUN_SIGNED_AGENT_SMOKE=1 to run the Docker smoke test")
+	if os.Getenv("NOCA_RUN_SIGNED_AGENT_SMOKE") != "1" {
+		t.Skip("set NOCA_RUN_SIGNED_AGENT_SMOKE=1 to run the Docker smoke test")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 	defer cancel()

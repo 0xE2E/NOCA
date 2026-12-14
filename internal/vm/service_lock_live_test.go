@@ -23,11 +23,11 @@ import (
 var liveTestHome, _ = os.UserHomeDir()
 
 // Explicit opt-in: these tests stop and restart the requested real VM.
-// NEMOCUA_LIFECYCLE_TEST_VM=<registry name> go test ./internal/vm -run TestLiveServiceLifecycle -v
+// NOCA_LIFECYCLE_TEST_VM=<registry name> go test ./internal/vm -run TestLiveServiceLifecycle -v
 func TestLiveServiceLifecycle(t *testing.T) {
-	id := os.Getenv("NEMOCUA_LIFECYCLE_TEST_VM")
+	id := os.Getenv("NOCA_LIFECYCLE_TEST_VM")
 	if id == "" {
-		t.Skip("set NEMOCUA_LIFECYCLE_TEST_VM to authorize a live lifecycle test")
+		t.Skip("set NOCA_LIFECYCLE_TEST_VM to authorize a live lifecycle test")
 	}
 	t.Setenv("HOME", liveTestHome)
 	home := liveTestHome
@@ -56,7 +56,7 @@ func TestLiveServiceLifecycle(t *testing.T) {
 	liveCheckLockContention(t, ctx, i, c, opts)
 	liveCheckOwnerCancellation(t, ctx, i, c, opts)
 	liveCheckCommandCancellation(t, ctx, i, c, opts)
-	if os.Getenv("NEMOCUA_LIFECYCLE_LOCK_ONLY") == "1" {
+	if os.Getenv("NOCA_LIFECYCLE_LOCK_ONLY") == "1" {
 		return
 	}
 	// Always attempt recovery if a later assertion fails after stop.
@@ -443,7 +443,7 @@ func assertLiveServicePIDs(t *testing.T, before, after ServiceLifecycleStatus) {
 
 func liveTestRecord(t *testing.T) Record {
 	t.Helper()
-	id := os.Getenv("NEMOCUA_LIFECYCLE_TEST_VM")
+	id := os.Getenv("NOCA_LIFECYCLE_TEST_VM")
 	if id == "" {
 		t.Skip("live VM opt in")
 	}

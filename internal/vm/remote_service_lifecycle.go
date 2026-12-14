@@ -286,7 +286,7 @@ func linuxServiceDefinitionsScript(stageDir string) string {
 	return fmt.Sprintf(`stage=%s
 token_file="$stage/service-auth-token"
 ca_file="$stage/service-tls/ca.pem"
-auth_token="${NEMOCUA_SERVICE_RUNTIME_TOKEN:-}"
+auth_token="${NOCA_SERVICE_RUNTIME_TOKEN:-}"
 if [ -z "$auth_token" ] && [ -s "$token_file" ]; then auth_token=$(tail -n 1 "$token_file" | tr -d '\r\n'); fi
 credential_curl() {
   escaped_auth=$(printf '%%s' "$auth_token" | sed 's/\\/\\\\/g;s/"/\\"/g')
@@ -487,7 +487,7 @@ for required in run_executables.sh service-auth-token service-tls/server-cert.pe
   if [ ! -s "$stage/$required" ]; then echo "active NeMoCUA services stage is missing $required: $stage" >&2; exit 1; fi
 done
 cd "$stage"
-nohup env NEMOCUA_SERVICE_START_MODE=background NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NEMOCUA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NEMOCUA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/nemocua-services-lifecycle.log" 2>&1 < /dev/null &
+nohup env NOCA_SERVICE_START_MODE=background NOCA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NOCA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NOCA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/nemocua-services-lifecycle.log" 2>&1 < /dev/null &
 printf 'NEMOCUA_SERVICES_LAUNCH_STARTED=true\n'
 `, shellQuote(stageDir))
 	return shellCommandPrefix + shellQuote(script)

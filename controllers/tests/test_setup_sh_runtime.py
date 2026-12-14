@@ -127,7 +127,7 @@ fi
     def test_supports_background_start_mode_with_logs_and_pid_files(self):
         setup_contents = START_SH.read_text(encoding="utf-8")
 
-        self.assertIn('NEMOCUA_START_MODE:-terminal', setup_contents)
+        self.assertIn('NOCA_START_MODE:-terminal', setup_contents)
         self.assertIn('logs/${service_dir}.log', setup_contents)
         self.assertIn('logs/${service_dir}.pid', setup_contents)
         self.assertIn('echo $! > "$SCRIPT_DIR/logs/${service_dir}.pid"', setup_contents)

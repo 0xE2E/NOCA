@@ -303,7 +303,7 @@ func TestStartLinuxServicesLaunchesStoppedBundleWithoutChangingCredentials(t *te
 		t.Fatalf("status = %#v", status)
 	}
 	joined := strings.Join(commands, "\n")
-	for _, want := range []string{"NEMOCUA_SERVICE_START_MODE=background", "run_executables.sh", "nemocua-services-lifecycle.log", "/health/ready"} {
+	for _, want := range []string{"NOCA_SERVICE_START_MODE=background", "run_executables.sh", "nemocua-services-lifecycle.log", "/health/ready"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("Linux start commands missing %q:\n%s", want, joined)
 		}

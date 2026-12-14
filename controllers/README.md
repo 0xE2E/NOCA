@@ -119,11 +119,11 @@ The convenience scripts `./setup.sh` and `setup.bat` create `venv`, install Pyth
 Follow [standalone credentials and TLS](docs/deployment.md#standalone-credentials-and-tls) to prepare credentials, including a complete localhost development example. Export these variables in each service terminal, using absolute paths:
 
 ```bash
-export NEMOCUA_SERVICE_AUTH_TOKEN_FILE=/absolute/path/service-auth-token
-export NEMOCUA_SERVICE_TLS_CERT_FILE=/absolute/path/server-cert.pem
-export NEMOCUA_SERVICE_TLS_KEY_FILE=/absolute/path/server-key.pem
-export NEMOCUA_SERVICE_TLS_CA_FILE=/absolute/path/ca.pem
-export NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false
+export NOCA_SERVICE_AUTH_TOKEN_FILE=/absolute/path/service-auth-token
+export NOCA_SERVICE_TLS_CERT_FILE=/absolute/path/server-cert.pem
+export NOCA_SERVICE_TLS_KEY_FILE=/absolute/path/server-key.pem
+export NOCA_SERVICE_TLS_CA_FILE=/absolute/path/ca.pem
+export NOCA_SERVICE_AUTH_PUBLIC_DOCS=false
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
@@ -171,7 +171,7 @@ Start with the individual READMEs for complete authenticated examples:
 
 All examples trust the configured server certificate and send a bearer token. The services have different response envelopes: computer uses `ok/data`, browser returns route-specific values such as `session_id` or `result`, and terminal returns command fields such as `success`, `output`, and `return_code`.
 
-Interactive documentation is served at `https://localhost:8000/docs`, `:8001/docs`, and `:8002/docs`, with schemas at `/openapi.json`. Computer docs require authentication by default; browser and terminal default to public documentation. Setting `NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false` makes all three consistent. Fetch protected schemas with an authenticated client; a browser address-bar request does not add a bearer header.
+Interactive documentation is served at `https://localhost:8000/docs`, `:8001/docs`, and `:8002/docs`, with schemas at `/openapi.json`. Computer docs require authentication by default; browser and terminal default to public documentation. Setting `NOCA_SERVICE_AUTH_PUBLIC_DOCS=false` makes all three consistent. Fetch protected schemas with an authenticated client; a browser address-bar request does not add a bearer header.
 
 ## Native executables and remote hosts
 
@@ -187,7 +187,7 @@ after preparing the native toolchain and dependencies described in
 
 ```bash
 # Linux/macOS, using the environment created above:
-NEMOCUA_BUILD_VENV="$PWD/.venv" ./scripts/build_executables.sh
+NOCA_BUILD_VENV="$PWD/.venv" ./scripts/build_executables.sh
 ```
 
 ```batch

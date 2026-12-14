@@ -41,7 +41,7 @@ var vmCmd = &cobra.Command{
 
 const (
 	defaultServiceReleaseAPIURL = vm.DefaultServiceReleaseAPIURL
-	servicePackageS3URIEnv      = "NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI"
+	servicePackageS3URIEnv      = "NOCA_SERVICE_PACKAGE_S3_BASE_URI"
 	defaultServicePackageS3URI  = ""
 	defaultSSHPort              = 22
 	loopbackIPv4Address         = "127.0.0.1"
@@ -469,7 +469,7 @@ var newVMManager = func() vmManager {
 	manager.PlatformDetector = vm.SSHPlatformDetector{}
 	manager.ServicePackages = vm.ServicePackageManager{
 		CacheDir:      config.ServicePackagesCacheDir(),
-		Version:       strings.TrimSpace(viper.GetString("nemocua_services_version")),
+		Version:       strings.TrimSpace(viper.GetString("noca_services_version")),
 		AWS:           awsEnvironmentEnabled(),
 		S3BaseURI:     servicePackageS3BaseURI(),
 		ReleaseAPIURL: configString("service_release_api_url", defaultServiceReleaseAPIURL),
@@ -509,7 +509,7 @@ func vmServiceVersionFromFlagOrConfig(cmd *cobra.Command) string {
 	if value := normalizeServiceTag(mustGetString(cmd, serviceTagFlagName)); value != "" {
 		return value
 	}
-	return strings.TrimSpace(viper.GetString("nemocua_services_version"))
+	return strings.TrimSpace(viper.GetString("noca_services_version"))
 }
 
 func normalizeServiceTag(tag string) string {

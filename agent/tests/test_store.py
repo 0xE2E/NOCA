@@ -27,7 +27,7 @@ class StoreTests(unittest.TestCase):
         self.store = Store(self.root, create=True, busy_timeout=0.05)
         self.store.create_task("t", "build and verify", "parallel")
         self.child_env = dict(os.environ)
-        if not self.child_env.get("NEMOCUA_TEST_INSTALLED"):
+        if not self.child_env.get("NOCA_TEST_INSTALLED"):
             self.child_env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
 
     def result(self, step="s"):

@@ -54,10 +54,10 @@ class ConfigurationTests(unittest.TestCase):
         self.config.write_text(VALID.replace('state_dir = "state"', 'state_dir = "file-state"'))
         settings = load_settings(self.config, environ={})
         self.assertEqual(settings.state_dir, self.root / "file-state")
-        env = {"NEMOCUA_AGENT_CONFIG": str(self.config),
-               "NEMOCUA_AGENT_STATE_DIR": "env-state",
-               "NEMOCUA_AGENT_MODELS__DEFAULT__MODEL": "env-model",
-               "NEMOCUA_AGENT_LIMITS__CONCURRENCY": "2"}
+        env = {"NOCA_AGENT_CONFIG": str(self.config),
+               "NOCA_AGENT_STATE_DIR": "env-state",
+               "NOCA_AGENT_MODELS__DEFAULT__MODEL": "env-model",
+               "NOCA_AGENT_LIMITS__CONCURRENCY": "2"}
         settings = load_settings(environ=env)
         self.assertEqual(settings.state_dir, Path.cwd() / "env-state")
         self.assertEqual(settings.model_for("planner").model, "env-model")
@@ -66,7 +66,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(settings.state_dir, self.root / "cli-state")
 
     def test_explicit_config_file_wins_over_env_file(self):
-        load_settings(self.config, environ={"NEMOCUA_AGENT_CONFIG": "/missing.toml"}).validate_execution()
+        load_settings(self.config, environ={"NOCA_AGENT_CONFIG": "/missing.toml"}).validate_execution()
 
     def test_role_override_is_explicit(self):
         self.config.write_text(VALID + '\n[models.planner]\nmodel="planner"\nbase_url="https://planner.example/v1"\n')
@@ -82,8 +82,8 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIsNone(settings.model_for("browser_use").api_key)
         self.assertEqual(settings.model_for("planner").model, "test-model")
         settings = load_settings(self.config, environ={
-            "NEMOCUA_AGENT_MODELS__BROWSER_USE__MODEL": "browser-override",
-            "NEMOCUA_AGENT_MODELS__BROWSER_USE__API_KEY": "browser-secret",
+            "NOCA_AGENT_MODELS__BROWSER_USE__MODEL": "browser-override",
+            "NOCA_AGENT_MODELS__BROWSER_USE__API_KEY": "browser-secret",
         })
         self.assertEqual(settings.model_for("browser_use").model, "browser-override")
         self.assertNotIn("browser-secret", settings.model_dump_json())
@@ -92,7 +92,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_partial_browser_override_does_not_inherit_default(self):
         for field, value in (("MODEL", "browser"), ("BASE_URL", "https://browser-model.example")):
             with self.subTest(field=field), self.assertRaises(ConfigurationError):
-                load_settings(self.config, environ={"NEMOCUA_AGENT_MODELS__BROWSER_USE__" + field: value})
+                load_settings(self.config, environ={"NOCA_AGENT_MODELS__BROWSER_USE__" + field: value})
 
     def test_explicit_roles_without_default_and_missing_browser(self):
         roles = ("planner", "computer_use", "browser_use", "terminal_use", "vision")
@@ -109,11 +109,11 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIsNone(load_settings(self.config, environ={}).limits.max_model_requests)
         self.config.write_text(VALID + '\n[limits]\nmax_model_requests=80\n')
         self.assertEqual(load_settings(self.config, environ={}).limits.max_model_requests, 80)
-        settings = load_settings(self.config, environ={"NEMOCUA_AGENT_LIMITS__MAX_MODEL_REQUESTS": "120"})
+        settings = load_settings(self.config, environ={"NOCA_AGENT_LIMITS__MAX_MODEL_REQUESTS": "120"})
         self.assertEqual(settings.limits.max_model_requests, 120)
         for value in ("0", "-1", "1.5", "inf", "bad"):
             with self.subTest(value=value), self.assertRaises(ConfigurationError):
-                load_settings(self.config, environ={"NEMOCUA_AGENT_LIMITS__MAX_MODEL_REQUESTS": value})
+                load_settings(self.config, environ={"NOCA_AGENT_LIMITS__MAX_MODEL_REQUESTS": value})
 
     def test_redaction_in_json_and_repr(self):
         self.config.write_text(VALID + '\n[parser]\napi_key="parser-secret"\n')
@@ -131,7 +131,7 @@ class ConfigurationTests(unittest.TestCase):
             "SERVICES__AUTH_HEADER": "secret-header\r\nX: bad",
         }.items():
             with self.subTest(key=key), self.assertRaises(ConfigurationError) as caught:
-                load_settings(self.config, environ={"NEMOCUA_AGENT_" + key: value})
+                load_settings(self.config, environ={"NOCA_AGENT_" + key: value})
             self.assertNotIn(value, str(caught.exception))
             self.assertNotIn("secret-", str(caught.exception))
 
@@ -141,7 +141,7 @@ class ConfigurationTests(unittest.TestCase):
             with self.assertRaises(ConfigurationError):
                 load_settings(self.config, environ={})
         with self.assertRaises(ConfigurationError):
-            load_settings(environ={"NEMOCUA_AGENT_LIMITS__TYPO": "1"})
+            load_settings(environ={"NOCA_AGENT_LIMITS__TYPO": "1"})
 
     def test_invalid_limits_and_token_budgets(self):
         for key, value in {
@@ -152,7 +152,7 @@ class ConfigurationTests(unittest.TestCase):
             "PARSER__TIMEOUT_SECONDS": "inf",
         }.items():
             with self.subTest(key=key), self.assertRaises(ConfigurationError):
-                load_settings(self.config, environ={"NEMOCUA_AGENT_" + key: value})
+                load_settings(self.config, environ={"NOCA_AGENT_" + key: value})
 
     def test_missing_service_and_parser_settings(self):
         self.config.write_text('[models.default]\nmodel="x"\nbase_url="https://example.com"\n')
@@ -160,7 +160,7 @@ class ConfigurationTests(unittest.TestCase):
             load_settings(self.config, environ={}).validate_execution()
         self.config.write_text(VALID)
         with self.assertRaisesRegex(ConfigurationError, "parser.base_url"):
-            load_settings(self.config, environ={"NEMOCUA_AGENT_PARSER__ENABLED": "true"}).validate_execution()
+            load_settings(self.config, environ={"NOCA_AGENT_PARSER__ENABLED": "true"}).validate_execution()
 
     def test_ca_paths_relative_to_file_and_environment(self):
         ca = self.root / "ca.pem"
@@ -169,7 +169,7 @@ class ConfigurationTests(unittest.TestCase):
         settings = load_settings(self.config, environ={})
         self.assertEqual(settings.services.ca_file, ca)
         with self.assertRaisesRegex(ConfigurationError, "CA file"):
-            load_settings(self.config, environ={"NEMOCUA_AGENT_SERVICES__CA_FILE": "does-not-exist.pem"})
+            load_settings(self.config, environ={"NOCA_AGENT_SERVICES__CA_FILE": "does-not-exist.pem"})
 
     def test_invalid_files_and_storage(self):
         for text in ('broken = [', 'services = "bad"'):
@@ -184,16 +184,16 @@ class ConfigurationTests(unittest.TestCase):
     def test_invalid_paths_are_clean_errors(self):
         for value in ("", "bad\x00path"):
             with self.subTest(value=repr(value)), self.assertRaises(ConfigurationError):
-                load_settings(environ={"NEMOCUA_AGENT_STATE_DIR": value})
+                load_settings(environ={"NOCA_AGENT_STATE_DIR": value})
 
     def test_all_configuration_can_come_from_environment(self):
         settings = load_settings(environ={
-            "NEMOCUA_AGENT_STATE_DIR": str(self.root / "state"),
-            "NEMOCUA_AGENT_MODELS__DEFAULT__MODEL": "local-model",
-            "NEMOCUA_AGENT_MODELS__DEFAULT__BASE_URL": "http://localhost:9000/v1",
-            "NEMOCUA_AGENT_SERVICES__COMPUTER_USE_URL": "http://localhost:8000",
-            "NEMOCUA_AGENT_SERVICES__BROWSER_URL": "https://localhost:8001",
-            "NEMOCUA_AGENT_SERVICES__TERMINAL_USE_URL": "https://localhost:8002",
+            "NOCA_AGENT_STATE_DIR": str(self.root / "state"),
+            "NOCA_AGENT_MODELS__DEFAULT__MODEL": "local-model",
+            "NOCA_AGENT_MODELS__DEFAULT__BASE_URL": "http://localhost:9000/v1",
+            "NOCA_AGENT_SERVICES__COMPUTER_USE_URL": "http://localhost:8000",
+            "NOCA_AGENT_SERVICES__BROWSER_URL": "https://localhost:8001",
+            "NOCA_AGENT_SERVICES__TERMINAL_USE_URL": "https://localhost:8002",
         })
         settings.validate_execution()
         self.assertIsNone(settings.models["default"].api_key)
@@ -212,16 +212,16 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_model_names_and_reasoning_are_normalized(self):
         settings = load_settings(self.config, environ={
-            "NEMOCUA_AGENT_MODELS__DEFAULT__MODEL": " model ",
-            "NEMOCUA_AGENT_MODELS__DEFAULT__REASONING_EFFORT": " high ",
-            "NEMOCUA_AGENT_PARSER__MODEL": " parser ",
+            "NOCA_AGENT_MODELS__DEFAULT__MODEL": " model ",
+            "NOCA_AGENT_MODELS__DEFAULT__REASONING_EFFORT": " high ",
+            "NOCA_AGENT_PARSER__MODEL": " parser ",
         })
         self.assertEqual(settings.model_for("default").model, "model")
         self.assertEqual(settings.model_for("default").reasoning_effort, "high")
         self.assertEqual(settings.parser.model, "parser")
         for key in ("PARSER__MODEL", "MODELS__DEFAULT__REASONING_EFFORT"):
             with self.subTest(key=key), self.assertRaisesRegex(ConfigurationError, "blank"):
-                load_settings(self.config, environ={"NEMOCUA_AGENT_" + key: " "})
+                load_settings(self.config, environ={"NOCA_AGENT_" + key: " "})
 
     def test_missing_home_is_actionable(self):
         with patch("pathlib.Path.home", side_effect=RuntimeError("unavailable")):
@@ -263,7 +263,7 @@ class ReviewConfigurationTests(unittest.TestCase):
             settings = load_settings(path, environ={})
             self.assertEqual(settings.model_for("terminal_use").profile_model, "gpt-5.6-sol")
             settings = load_settings(path, environ={
-                "NEMOCUA_AGENT_MODELS__DEFAULT__PROFILE_MODEL": "gpt-4.1"})
+                "NOCA_AGENT_MODELS__DEFAULT__PROFILE_MODEL": "gpt-4.1"})
             self.assertEqual(settings.model_for("terminal_use").profile_model, "gpt-4.1")
 
     def test_schema_compatibility_is_explicit_and_scoped_to_a_model(self):
@@ -277,19 +277,19 @@ class ReviewConfigurationTests(unittest.TestCase):
             self.assertEqual(settings.model_for("computer_use").schema_compatibility, "tagged_unions")
             self.assertEqual(settings.model_for("planner").schema_compatibility, "native")
             settings = load_settings(config, environ={
-                "NEMOCUA_AGENT_MODELS__COMPUTER_USE__SCHEMA_COMPATIBILITY": "native"})
+                "NOCA_AGENT_MODELS__COMPUTER_USE__SCHEMA_COMPATIBILITY": "native"})
             self.assertEqual(settings.model_for("computer_use").schema_compatibility, "native")
             with self.assertRaises(ConfigurationError):
                 load_settings(config, environ={
-                    "NEMOCUA_AGENT_MODELS__COMPUTER_USE__SCHEMA_COMPATIBILITY": "universal"})
+                    "NOCA_AGENT_MODELS__COMPUTER_USE__SCHEMA_COMPATIBILITY": "universal"})
 
     def test_runtime_service_host_and_explicit_url_precedence(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config.toml"
             path.write_text('[services]\nbase_host="saved.example"\nbrowser_port=9001\n')
             services = load_settings(path, environ={
-                "NEMOCUA_AGENT_SERVICES__BASE_HOST": "runtime.example",
-                "NEMOCUA_AGENT_SERVICES__TERMINAL_USE_URL": "https://other.example/terminal",
+                "NOCA_AGENT_SERVICES__BASE_HOST": "runtime.example",
+                "NOCA_AGENT_SERVICES__TERMINAL_USE_URL": "https://other.example/terminal",
             }).services
             self.assertEqual(services.computer_use_url, "https://runtime.example:8000")
             self.assertEqual(services.browser_url, "https://runtime.example:9001")

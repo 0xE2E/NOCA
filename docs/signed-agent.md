@@ -33,7 +33,7 @@ agent signing job.
 
 The GitHub CLI release workflow builds native AMD64 and ARM64 images, signs
 both platform manifests and the multi-platform index with this same key, and stores its
-signatures in the GHCR `signatures` repository. `NEMOCUA_AGENT_SIGNATURE_REPOSITORY` can select another private
+signatures in the GHCR `signatures` repository. `NOCA_AGENT_SIGNATURE_REPOSITORY` can select another private
 signature repository. It does not change the trusted key or disable verification.
 
 ## Local development images
@@ -88,7 +88,7 @@ The `latest` tag must refer to an image signed with this key. Publishing a signe
 With verification enabled, cached images still need access to their signature repository. If the cache path
 does not create a temporary login, Cosign uses the operator's existing Docker
 registry credentials. Use `--pull-policy always` to obtain the temporary login
-from `NEMOCUA_REGISTRY_USERNAME`/`NEMOCUA_REGISTRY_TOKEN` when they are set. `never` is not a fully offline verification mode.
+from `NOCA_REGISTRY_USERNAME`/`NOCA_REGISTRY_TOKEN` when they are set. `never` is not a fully offline verification mode.
 
 ## AWS
 
@@ -111,7 +111,7 @@ AWS_ENV=1 noca sandbox create
 ```
 
 Cosign reads signatures from `$AWS_AGENT_REPO/signatures` by default. If the
-mirror uses another ECR repository, set `NEMOCUA_AGENT_SIGNATURE_REPOSITORY` to
+mirror uses another ECR repository, set `NOCA_AGENT_SIGNATURE_REPOSITORY` to
 that repository. Mirrored signatures can retain the original GHCR repository
 identity, but their digest must match the selected ECR digest. There is no
 fallback to GHCR or to an unsigned local image.
@@ -164,7 +164,7 @@ The smoke test needs a current signed image compatible with main, Docker,
 private registry access, and Cosign:
 
 ```bash
-NEMOCUA_RUN_SIGNED_AGENT_SMOKE=1 \
+NOCA_RUN_SIGNED_AGENT_SMOKE=1 \
 NOCA_COSIGN_BIN="$HOME/go/bin/cosign" \
   go test ./internal/sandboxpkg \
     -run '^TestLiveSignedAgentSandboxBuildAndNativeProtocol$' -v -count=1

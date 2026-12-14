@@ -4,7 +4,7 @@
 """Prepare the writable skill upload directory for the installed agent.
 
 Runs as root only during CLI sandbox image construction. Agents that read
-NEMOCUA_SKILLS_DIR keep their package immutable: packaged skills are copied to
+NOCA_SKILLS_DIR keep their package immutable: packaged skills are copied to
 /app/skills. Older agents without that setting get the previous adjacent link.
 """
 import importlib.util

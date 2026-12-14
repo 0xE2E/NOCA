@@ -225,8 +225,8 @@ func nativeSkillsProbeFixture(t *testing.T, layout string) (string, string) {
 		// The bundled constant intentionally differs from the active upload path.
 		// This catches probes that ignore the loader's environment override.
 		expected = filepath.Join(root, "external-skills")
-		t.Setenv("NEMOCUA_SKILLS_DIR", expected)
-		loader := "from pathlib import Path\nimport os\nSKILLS_DIR = Path(__file__).parent / 'skills'\ndef skills_directory():\n    return Path(os.environ.get('NEMOCUA_SKILLS_DIR', SKILLS_DIR))\n"
+		t.Setenv("NOCA_SKILLS_DIR", expected)
+		loader := "from pathlib import Path\nimport os\nSKILLS_DIR = Path(__file__).parent / 'skills'\ndef skills_directory():\n    return Path(os.environ.get('NOCA_SKILLS_DIR', SKILLS_DIR))\n"
 		if err := os.WriteFile(filepath.Join(pkg, "skill_library.py"), []byte(loader), 0644); err != nil {
 			t.Fatal(err)
 		}

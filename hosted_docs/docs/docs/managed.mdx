@@ -78,9 +78,9 @@ The flag defaults to false. It changes image-signature verification only; regist
 
 Public image pulls can use anonymous access. Private images and signature repositories require Docker credentials with read permission. For GHCR, this includes package access and `read:packages`. Pass the token from your credential source to `docker login ghcr.io --username '<user>' --password-stdin`.
 
-For GHCR pulls, the CLI also accepts `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN`. When used for a pull, it creates a temporary Docker configuration, shares it with verification and creation, and removes it afterward. Custom registries use existing Docker credentials. A local hit under `missing` or `never` skips temporary login; verification then uses existing Docker credentials.
+For GHCR pulls, the CLI also accepts `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN`. When used for a pull, it creates a temporary Docker configuration, shares it with verification and creation, and removes it afterward. Custom registries use existing Docker credentials. A local hit under `missing` or `never` skips temporary login; verification then uses existing Docker credentials.
 
-Signatures default to `<image-repository>/signatures`; `NEMOCUA_AGENT_SIGNATURE_REPOSITORY` overrides that location. A different repository does not change the embedded verification key. Install Cosign on the operator host using the [executable lookup rules](/docs/quickstart/requirements#cosign-lookup).
+Signatures default to `<image-repository>/signatures`; `NOCA_AGENT_SIGNATURE_REPOSITORY` overrides that location. A different repository does not change the embedded verification key. Install Cosign on the operator host using the [executable lookup rules](/docs/quickstart/requirements#cosign-lookup).
 
 ## Native tasks
 

@@ -22,11 +22,11 @@ from test_config import VALID
 
 
 @unittest.skipUnless(
-    os.environ.get("NEMOCUA_LEGACY_ROOT"), "set NEMOCUA_LEGACY_ROOT for source comparisons"
+    os.environ.get("NOCA_LEGACY_ROOT"), "set NOCA_LEGACY_ROOT for source comparisons"
 )
 class LegacyClientTests(unittest.IsolatedAsyncioTestCase):
     def method(self, file, classname, name):
-        path = Path(os.environ["NEMOCUA_LEGACY_ROOT"]) / file
+        path = Path(os.environ["NOCA_LEGACY_ROOT"]) / file
         cls = next(
             n
             for n in ast.parse(path.read_text()).body

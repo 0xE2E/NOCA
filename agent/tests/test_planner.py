@@ -458,12 +458,12 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls), 4)
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_LEGACY_ROOT"), "set NEMOCUA_LEGACY_ROOT for source comparisons")
+@unittest.skipUnless(os.environ.get("NOCA_LEGACY_ROOT"), "set NOCA_LEGACY_ROOT for source comparisons")
 class LegacyPlannerComparisonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Run the actual pure converter, without importing legacy startup/config.
-        source = Path(os.environ["NEMOCUA_LEGACY_ROOT"]) / "app/workflow/parallel_planner.py"
+        source = Path(os.environ["NOCA_LEGACY_ROOT"]) / "app/workflow/parallel_planner.py"
         tree = ast.parse(source.read_text(encoding="utf-8"))
         owner = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "ParallelPlanner")
         convert = deepcopy(next(n for n in owner.body if isinstance(n, ast.FunctionDef)

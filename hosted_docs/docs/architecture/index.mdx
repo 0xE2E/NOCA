@@ -202,7 +202,7 @@ CLI and signed controller packages use [NVIDIA/NOCA GitHub Releases](https://git
 
 CLI releases also qualify and publish signed native/Lite agent images for Linux AMD64 and ARM64, with image digests recorded in `agent-image.json`. Native/Lite agent images use `ghcr.io/nvidia/noca`; image signature verification is enabled by default. `--skip-image-verification` explicitly permits unsigned development images. The optional Codex image is pinned to `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`. Image selection, pull policy, and verification are separate controls.
 
-The CLI binary, deployed agent image, target controller package, and model configuration have independent versions and lifecycles. Installing another CLI release does not replace the runtime in an existing sandbox or redeploy target controllers. Pin installer versions with `NEMOCUA_INSTALL_VERSION` or `NEMOCUA_AGENT_SKILL_VERSION` when the latest repository release is not a CLI release.
+The CLI binary, deployed agent image, target controller package, and model configuration have independent versions and lifecycles. Installing another CLI release does not replace the runtime in an existing sandbox or redeploy target controllers. Pin installer versions with `NOCA_INSTALL_VERSION` or `NOCA_AGENT_SKILL_VERSION` when the latest repository release is not a CLI release.
 
 Image-registry, model-provider, controller, and MCP credentials are configured independently. See [Installation](/docs/quickstart/installation) for CLI archives and [Agent images](/docs/docs/managed#images) for image verification and pull policies.
 
@@ -621,7 +621,7 @@ An omitted `public_url` uses the same fixed endpoint; it is not computed from an
 
 ### Local state
 
-The default host state root is `~/.nemocua/`. `--config` selects the CLI configuration file; it does not relocate every registry. `NEMOCUA_CREDENTIAL_ROOT` overrides paths resolved through the shared config/credential root; some runtime-managed paths remain under their explicit home directories.
+The default host state root is `~/.nemocua/`. `--config` selects the CLI configuration file; it does not relocate every registry. `NOCA_CREDENTIAL_ROOT` overrides paths resolved through the shared config/credential root; some runtime-managed paths remain under their explicit home directories.
 
 #### Host state
 

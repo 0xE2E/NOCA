@@ -20,7 +20,7 @@ Host paths below use the default state root, `~/.nemocua`.
 | Sandbox MCP registry | `/sandbox/.nemocua/mcp/servers.yaml` | Native runtime discovery and execution metadata |
 | Target controllers | Per-controller configuration and process environment | Independent target-side services; see [Controller configuration](/docs/how-it-works/controllers/configuration) |
 
-Global `--config` selects only the host CLI YAML. `NEMOCUA_CREDENTIAL_ROOT` changes the state root used by host resource managers, including router and registry paths; it does not change the CLI YAML search path. `credentials --root` overrides the metadata root for that command group only. Use an absolute root consistently across commands and their managed processes.
+Global `--config` selects only the host CLI YAML. `NOCA_CREDENTIAL_ROOT` changes the state root used by host resource managers, including router and registry paths; it does not change the CLI YAML search path. `credentials --root` overrides the metadata root for that command group only. Use an absolute root consistently across commands and their managed processes.
 
 ## Host defaults
 
@@ -28,8 +28,8 @@ Global `--config` selects only the host CLI YAML. `NEMOCUA_CREDENTIAL_ROOT` chan
 
 Selects the controller package version. An explicit `--service-tag` takes precedence.
 
-- **YAML key:** `nemocua_services_version`
-- **Environment override:** `NEMOCUA_SERVICES_VERSION`
+- **YAML key:** `noca_services_version`
+- **Environment override:** `NOCA_SERVICES_VERSION`
 
 ### Release metadata endpoint
 
@@ -43,7 +43,7 @@ Selects the release metadata endpoint for controller packages.
 Selects the package location for the AWS package source.
 
 - **YAML key:** `service_package_s3_base_uri`
-- **First environment override:** `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI`
+- **First environment override:** `NOCA_SERVICE_PACKAGE_S3_BASE_URI`
 - **Fallback environment override:** `SERVICE_PACKAGE_S3_BASE_URI`
 
 For these keys, environment values override YAML; unset settings use built-in defaults. Selecting an alternate package source does not disable package signature verification. A host YAML edit affects subsequent CLI reads, not an already-running router or agent.
@@ -93,7 +93,7 @@ The following applies to the native runtime. Codex has its own engine settings; 
 
 ### Precedence and paths
 
-From lowest to highest priority: schema defaults, selected TOML, `NEMOCUA_AGENT_` environment overrides, explicit runtime path arguments. An explicit configuration path wins over `NEMOCUA_AGENT_CONFIG`. Nested overrides use double underscores, such as `NEMOCUA_AGENT_LIMITS__MAX_STEPS=200`.
+From lowest to highest priority: schema defaults, selected TOML, `NOCA_AGENT_` environment overrides, explicit runtime path arguments. An explicit configuration path wins over `NOCA_AGENT_CONFIG`. Nested overrides use double underscores, such as `NOCA_AGENT_LIMITS__MAX_STEPS=200`.
 
 TOML-relative paths resolve from the configuration directory. Environment/runtime paths resolve from the agent's working directory. Unknown fields fail validation. Configured CA paths must be existing regular files; a selected MCP registry must exist and validate. Host-shell exports do not automatically propagate into the sandbox.
 
@@ -140,7 +140,7 @@ Fraction-based compaction uses context capacity after reserving output tokens (`
 | --- | --- |
 | `[services]` | `base_host`, `computer_use_port`, `browser_port`, `terminal_use_port`, or explicit `computer_use_url`, `browser_url`, `terminal_use_url`. Explicit URLs win; derived URLs use HTTPS. Ports default to 8000/8001/8002. `ca_file`, `auth_header` (default `Authorization`), and `auth_token` configure controller trust/admission. |
 | `[parser]` | `enabled` defaults false. Packaged `model` is `noca/parser`, `base_url` is the router's `/v1/completions`, `api_key` is `dummy`, and `timeout_seconds` is 30. Optional `ca_file` supplies trust. Enabling requires a parser URL. |
-| `[skills]` | `enabled` defaults true. `NEMOCUA_SKILLS_DIR` selects the native skill directory. |
+| `[skills]` | `enabled` defaults true. `NOCA_SKILLS_DIR` selects the native skill directory. |
 | `[mcp]` | `registry_file`, inline `servers`, `max_results` (default 1, range 1–10), `description_limit` (default 600, range 80–600), and positive `timeout_seconds` (default 30). Inline definitions override same-name registry entries. |
 | `[transfer]` | `relay_socket` defaults to `/sandbox/.nemocua/mcp/relay/socket`. The socket setting does not create a host worker or target transport. |
 | `state_dir` | `/app/.nemocua_runs` in the packaged image; standalone schema default is `~/.nemocua-agent` |

@@ -27,10 +27,10 @@ import (
 // Explicit opt-in. Deploys a uniquely named signed synthetic package on free
 // local ports 8000-8002, then removes only that deployment and its systemd unit.
 func TestLiveSecureCredentialDeployment(t *testing.T) {
-	if os.Getenv("NEMOCUA_CREDENTIAL_RUNTIME_LIVE") != "1" || runtime.GOOS != "linux" {
+	if os.Getenv("NOCA_CREDENTIAL_RUNTIME_LIVE") != "1" || runtime.GOOS != "linux" {
 		t.Skip("explicit Linux runtime qualification required")
 	}
-	fixture := os.Getenv("NEMOCUA_CREDENTIAL_SERVICE_FIXTURE")
+	fixture := os.Getenv("NOCA_CREDENTIAL_SERVICE_FIXTURE")
 	if fixture == "" {
 		t.Fatal("synthetic service fixture binary required")
 	}

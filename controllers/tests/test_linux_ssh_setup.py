@@ -89,7 +89,7 @@ class FakeLinuxSSHSetup:
                 return True, "__NEMOCUA_NO_XAUTHORITY__\n", ""
             return True, "", "Authorization required"
         if "from Xlib import display" in command:
-            if "NEMOCUA_XAUTH_OUT" in command:
+            if "NOCA_XAUTH_OUT" in command:
                 if self.sudo_xauthority:
                     return True, "/home/ubuntu/.nemocua-xauthority\n", ""
                 return False, "", "Authorization required"
@@ -188,7 +188,7 @@ class ExistingVNCTests(unittest.TestCase):
             setup.interactive_commands,
         )
         self.assertIn("export TERMINAL_USE_RELOAD=0", setup.interactive_commands)
-        self.assertIn("export NEMOCUA_START_MODE=background", setup.interactive_commands)
+        self.assertIn("export NOCA_START_MODE=background", setup.interactive_commands)
         self.assertNotIn("./start.sh", setup.interactive_commands)
         self.assertTrue(
             any("nohup bash -lc" in command for command in setup.interactive_commands)
@@ -285,7 +285,7 @@ class ExistingVNCTests(unittest.TestCase):
         sudo_probe_calls = [
             options
             for options in setup.command_options
-            if "NEMOCUA_XAUTH_OUT" in options["command"]
+            if "NOCA_XAUTH_OUT" in options["command"]
         ]
         self.assertTrue(sudo_probe_calls)
         self.assertTrue(all(call["use_sudo"] is True for call in sudo_probe_calls))
@@ -346,7 +346,7 @@ class ExistingVNCTests(unittest.TestCase):
         sudo_probe_calls = [
             options
             for options in setup.command_options
-            if "NEMOCUA_XAUTH_OUT" in options["command"]
+            if "NOCA_XAUTH_OUT" in options["command"]
         ]
         self.assertTrue(sudo_probe_calls)
         sudo_command = sudo_probe_calls[0]["command"]

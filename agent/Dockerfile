@@ -34,7 +34,7 @@ FROM base AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     LANG=C.UTF-8 \
-    NEMOCUA_AGENT_STATE_DIR=/var/lib/nemocua \
+    NOCA_AGENT_STATE_DIR=/var/lib/nemocua \
     SHELL=/bin/bash
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

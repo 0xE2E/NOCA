@@ -394,7 +394,7 @@ class MCPOAuthTests(unittest.IsolatedAsyncioTestCase):
         config = self.root / 'agent.toml'
         config.write_text(f'[mcp]\nregistry_file = {json.dumps(str(registry.relative_to(self.root)))}\n')
         sources = {'TOML': {'config_path': config, 'environ': {}},
-                   'environment': {'environ': {'NEMOCUA_AGENT_MCP__REGISTRY_FILE': str(registry)}},
+                   'environment': {'environ': {'NOCA_AGENT_MCP__REGISTRY_FILE': str(registry)}},
                    'CLI': {'mcp_registry_file': registry, 'environ': {}},
                    'relative CLI': {'mcp_registry_file': registry.relative_to(self.root), 'environ': {}}}
         for source, arguments in sources.items():

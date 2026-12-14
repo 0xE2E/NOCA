@@ -32,7 +32,7 @@ def _error(code="credential_backend_unavailable"):
 
 def _credential_command() -> str:
     """Keep explicit trusted overrides and reject unsafe POSIX PATH discovery."""
-    override = os.environ.get("NEMOCUA_CREDENTIAL_COMMAND")
+    override = os.environ.get("NOCA_CREDENTIAL_COMMAND")
     command = override or shutil.which("noca")
     if not command or not Path(command).is_absolute():
         raise _error()
@@ -57,7 +57,7 @@ def _credential_command() -> str:
 def _call(arguments, value=None):
     """Invoke the trusted CLI without exposing secret values or provider errors."""
     command = _credential_command()
-    root = os.environ.get("NEMOCUA_CREDENTIAL_ROOT") or str(Path.home() / ".nemocua")
+    root = os.environ.get("NOCA_CREDENTIAL_ROOT") or str(Path.home() / ".nemocua")
     try:
         result = subprocess.run([command, "credentials", "--root", root, *arguments],
                                 input=value, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

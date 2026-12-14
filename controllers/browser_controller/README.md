@@ -48,7 +48,7 @@ not source `.env` automatically.
 | `BROWSER_USER_DATA_DIR` | Automation profile; external Chromium owns the profile in Linux shared-CDP mode |
 | `BROWSER_DOWNLOADS_PATH` | Target-side download directory |
 | `MAX_SESSIONS` | Session registry capacity, default 5; oldest session is cleaned up at capacity |
-| `NEMOCUA_BROWSER_ROOT` | Launcher profile/cache root |
+| `NOCA_BROWSER_ROOT` | Launcher profile/cache root |
 
 `BROWSER_KEEP_ALIVE` is parsed but is not copied into the effective browser
 profile arguments. See [configuration](../docs/configuration.md#browser-configuration)
@@ -67,8 +67,8 @@ from pathlib import Path
 import ssl
 import httpx
 
-trust = ssl.create_default_context(cafile=os.environ["NEMOCUA_SERVICE_TLS_CA_FILE"])
-token = Path(os.environ["NEMOCUA_SERVICE_AUTH_TOKEN_FILE"]).read_text().strip()
+trust = ssl.create_default_context(cafile=os.environ["NOCA_SERVICE_TLS_CA_FILE"])
+token = Path(os.environ["NOCA_SERVICE_AUTH_TOKEN_FILE"]).read_text().strip()
 
 with httpx.Client(base_url="https://localhost:8001", verify=trust,
                   headers={"Authorization": "Bearer " + token}, timeout=60) as client:
@@ -112,7 +112,7 @@ or Lite session ID.
 
 See the [complete route table and execution details](../docs/browser.md).
 Schemas are served at `https://localhost:8001/openapi.json`, with interactive
-API docs at `/docs`. Set `NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false` to require
+API docs at `/docs`. Set `NOCA_SERVICE_AUTH_PUBLIC_DOCS=false` to require
 bearer authentication for those documentation endpoints too.
 
 Stop a foreground process with Ctrl-C. Application shutdown cleans up its

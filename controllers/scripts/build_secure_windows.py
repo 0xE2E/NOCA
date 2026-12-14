@@ -178,14 +178,14 @@ def smoke_test(overlay, wheels, build):
     run([python, '-m', 'pip', 'install', '--no-deps', *wheels])
     env = os.environ.copy()
     env['PYTHONPATH'] = str(overlay)
-    env['NEMOCUA_ZLIB_DLL'] = str(build / 'native/bin/zlib1.dll')
+    env['NOCA_ZLIB_DLL'] = str(build / 'native/bin/zlib1.dll')
     code = '''
 import ctypes, io, os, zlib, pyexpat, _elementtree, xml.etree.ElementTree as ET
 from pathlib import Path
 from lxml import etree
 from PIL import Image, features
 data = b'patched Windows native build' * 100
-shared_zlib = ctypes.CDLL(os.environ['NEMOCUA_ZLIB_DLL'])
+shared_zlib = ctypes.CDLL(os.environ['NOCA_ZLIB_DLL'])
 shared_zlib.zlibVersion.restype = ctypes.c_char_p
 assert shared_zlib.zlibVersion() == b'1.3.2'
 for module in (zlib, pyexpat, _elementtree):

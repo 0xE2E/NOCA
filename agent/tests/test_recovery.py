@@ -388,7 +388,7 @@ async def main():
 asyncio.run(main())
 """
         env = dict(os.environ)
-        if not env.get("NEMOCUA_TEST_INSTALLED"):
+        if not env.get("NOCA_TEST_INSTALLED"):
             env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
         child = subprocess.Popen([sys.executable, "-B", "-c", script, str(self.root / "agent.toml"),
                                   str(self.settings.state_dir), str(marker), str(effect)],

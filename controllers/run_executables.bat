@@ -54,21 +54,21 @@ echo Found computer_controller.exe at: %COMPUTER_EXEC%
 echo Found terminal_controller.exe at: %TERMINAL_EXEC%
 echo.
 
-if "%NEMOCUA_BROWSER_ROOT%"=="" set "NEMOCUA_BROWSER_ROOT=C:\nemocua-browsers"
-if "%NEMOCUA_CHROMIUM_URL%"=="" set "NEMOCUA_CHROMIUM_URL=https://download-chromium.appspot.com/dl/Win_x64?type=snapshots"
-set "NEMOCUA_CHROMIUM_INSTALLER=%SCRIPT_DIR%install-nemocua-chromium.ps1"
-if "%BROWSER_USER_DATA_DIR%"=="" set "BROWSER_USER_DATA_DIR=%NEMOCUA_BROWSER_ROOT%\profile\default"
+if "%NOCA_BROWSER_ROOT%"=="" set "NOCA_BROWSER_ROOT=C:\nemocua-browsers"
+if "%NOCA_CHROMIUM_URL%"=="" set "NOCA_CHROMIUM_URL=https://download-chromium.appspot.com/dl/Win_x64?type=snapshots"
+set "NOCA_CHROMIUM_INSTALLER=%SCRIPT_DIR%install-nemocua-chromium.ps1"
+if "%BROWSER_USER_DATA_DIR%"=="" set "BROWSER_USER_DATA_DIR=%NOCA_BROWSER_ROOT%\profile\default"
 
 if defined BROWSER_EXECUTABLE_PATH if exist "%BROWSER_EXECUTABLE_PATH%" goto browser_ready
-set "BROWSER_EXECUTABLE_PATH=%NEMOCUA_BROWSER_ROOT%\chromium\chrome-win\chrome.exe"
+set "BROWSER_EXECUTABLE_PATH=%NOCA_BROWSER_ROOT%\chromium\chrome-win\chrome.exe"
 
-if not exist "%NEMOCUA_CHROMIUM_INSTALLER%" (
-    echo ERROR: Chromium installer not found at %NEMOCUA_CHROMIUM_INSTALLER%
+if not exist "%NOCA_CHROMIUM_INSTALLER%" (
+    echo ERROR: Chromium installer not found at %NOCA_CHROMIUM_INSTALLER%
     exit /b 1
 )
 
 echo Provisioning Chromium for browser service...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%NEMOCUA_CHROMIUM_INSTALLER%"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%NOCA_CHROMIUM_INSTALLER%"
 if !errorlevel! neq 0 (
     echo ERROR: Chromium provisioning failed.
     exit /b 1
@@ -87,14 +87,14 @@ echo Browser profile:    %BROWSER_USER_DATA_DIR%
 echo.
 
 if not exist "logs" mkdir logs
-if "%NEMOCUA_SERVICE_AUTH_TOKEN_FILE%"=="" set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%SCRIPT_DIR%service-auth-token"
+if "%NOCA_SERVICE_AUTH_TOKEN_FILE%"=="" set "NOCA_SERVICE_AUTH_TOKEN_FILE=%SCRIPT_DIR%service-auth-token"
 set "SERVICE_TLS_SCHEME=https"
-if "%NEMOCUA_SERVICE_TLS_CERT_FILE%"=="" (
-    echo ERROR: NEMOCUA_SERVICE_TLS_CERT_FILE and NEMOCUA_SERVICE_TLS_KEY_FILE are required.
+if "%NOCA_SERVICE_TLS_CERT_FILE%"=="" (
+    echo ERROR: NOCA_SERVICE_TLS_CERT_FILE and NOCA_SERVICE_TLS_KEY_FILE are required.
     exit /b 1
 )
-if "%NEMOCUA_SERVICE_TLS_KEY_FILE%"=="" (
-    echo ERROR: NEMOCUA_SERVICE_TLS_CERT_FILE and NEMOCUA_SERVICE_TLS_KEY_FILE are required.
+if "%NOCA_SERVICE_TLS_KEY_FILE%"=="" (
+    echo ERROR: NOCA_SERVICE_TLS_CERT_FILE and NOCA_SERVICE_TLS_KEY_FILE are required.
     exit /b 1
 )
 

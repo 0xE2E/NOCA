@@ -37,8 +37,8 @@ ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
 ENV OPENSHELL=true
 ENV HOME=/sandbox
-ENV NEMOCUA_SKILLS_DIR=/app/skills
-ENV NEMOCUA_AGENT_STATE_DIR=/app/.nemocua_runs
+ENV NOCA_SKILLS_DIR=/app/skills
+ENV NOCA_AGENT_STATE_DIR=/app/.nemocua_runs
 
 RUN mkdir -p /sandbox /app/config /app/workspace \
     && if ! getent group sandbox >/dev/null; then groupadd sandbox; fi \

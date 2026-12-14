@@ -18,7 +18,7 @@ class OrchestratorCLITests(unittest.TestCase):
     def test_run_and_fresh_process_queries_with_approval_and_without(self):
         self.exercise()
 
-    @unittest.skipUnless(os.environ.get("NEMOCUA_OUTER_CLI"), "set NEMOCUA_OUTER_CLI to the built NemoCUA binary")
+    @unittest.skipUnless(os.environ.get("NOCA_OUTER_CLI"), "set NOCA_OUTER_CLI to the built NemoCUA binary")
     def test_outer_task_commands_complete_the_same_interactions(self):
         self.exercise(outer=True)
 
@@ -94,15 +94,15 @@ terminal_use_url = "{url}"
 max_model_requests = 10
 request_timeout_seconds = 5
 ''', encoding="utf-8")
-            env = {k: v for k, v in os.environ.items() if not k.startswith("NEMOCUA_AGENT_")}
-            if not env.get("NEMOCUA_TEST_INSTALLED"):
+            env = {k: v for k, v in os.environ.items() if not k.startswith("NOCA_AGENT_")}
+            if not env.get("NOCA_TEST_INSTALLED"):
                 env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
             env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
 
             def invoke(*args, expect=0):
                 command = [sys.executable, "-B", "-m", "nemocua_agent", "--config", str(config), *args]
                 if outer:
-                    command = [os.environ["NEMOCUA_OUTER_CLI"], "task", "start" if args[0] == "run" else args[0],
+                    command = [os.environ["NOCA_OUTER_CLI"], "task", "start" if args[0] == "run" else args[0],
                                "--local", "--agent-config", str(config), *args[1:]]
                 child = subprocess.run(command,
                                        cwd=root, env=env, capture_output=True, text=True, timeout=30)
@@ -122,7 +122,7 @@ request_timeout_seconds = 5
             if outer:
                 common = ["--local", "--agent-config", str(config), "--task-id", "pending"]
                 for action in (["list"], ["show", "--request-id", pending["requests"][0]["id"]]):
-                    feedback = subprocess.run([os.environ["NEMOCUA_OUTER_CLI"], "task", "feedback", *action, *common],
+                    feedback = subprocess.run([os.environ["NOCA_OUTER_CLI"], "task", "feedback", *action, *common],
                                               cwd=root, env=env, capture_output=True, text=True, timeout=30)
                     self.assertEqual(feedback.returncode, 0, feedback.stderr)
                     self.assertEqual(json.loads(feedback.stdout)["requests"], pending["requests"])

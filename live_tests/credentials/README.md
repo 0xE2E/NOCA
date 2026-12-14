@@ -26,8 +26,8 @@ Evidence includes `backend-results.json`, `linux-integration-results.json`, `liv
 These require a disposable or explicitly selected Linux host with systemd as PID 1, noninteractive sudo, Python, Docker, and `lsof`. Run as the intended non-root desktop/service user. The installer test skips if ports 8000–8002 or an active deployment are already present. It creates a unique synthetic stage and unit, and cleans up only its own deployment.
 
 ```sh
-NEMOCUA_CREDENTIAL_RUNTIME_LIVE=1 \
-NEMOCUA_CREDENTIAL_SERVICE_FIXTURE=/absolute/evidence/service-fixture \
+NOCA_CREDENTIAL_RUNTIME_LIVE=1 \
+NOCA_CREDENTIAL_SERVICE_FIXTURE=/absolute/evidence/service-fixture \
 /absolute/evidence/vm-linux.test \
   -test.run '^TestLiveSecureCredentialDeployment$' -test.v -test.timeout=4m
 ```
@@ -38,7 +38,7 @@ Build the normal Guardrails image, then run the protected delivery check on the 
 
 ```sh
 docker build -t nemocua/guardrails:0.24.1-py3.12 examples/guardrails
-NEMOCUA_GUARDRAIL_CREDENTIAL_LIVE=1 \
+NOCA_GUARDRAIL_CREDENTIAL_LIVE=1 \
 /absolute/evidence/guardrail-linux.test \
   -test.run '^TestLiveGuardrailRuntimeCredential$' -test.v -test.timeout=4m
 ```

@@ -31,7 +31,7 @@ type fakeS3Downloader struct {
 }
 
 func TestLocalHTTPSServiceArchive(t *testing.T) {
-	archive := os.Getenv("NEMOCUA_TEST_SERVICE_ARCHIVE")
+	archive := os.Getenv("NOCA_TEST_SERVICE_ARCHIVE")
 	if archive == "" {
 		t.Skip("no local archive supplied")
 	}

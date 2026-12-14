@@ -18,11 +18,11 @@ Values below describe effective runtime behavior. A setting accepted by a config
 
 | Variable | Consumer and effect |
 | --- | --- |
-| `NEMOCUA_SERVICE_TLS_CERT_FILE` | Required server certificate path for every entrypoint |
-| `NEMOCUA_SERVICE_TLS_KEY_FILE` | Required server key path for every entrypoint |
-| `NEMOCUA_SERVICE_AUTH_TOKEN_FILE` | Token file read by bearer middleware |
-| `NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS` | Public API-schema/docs access; computer defaults false, browser/terminal true |
-| `NEMOCUA_SERVICE_TLS_CA_FILE` | Trusted CA used by package health/provisioning clients |
+| `NOCA_SERVICE_TLS_CERT_FILE` | Required server certificate path for every entrypoint |
+| `NOCA_SERVICE_TLS_KEY_FILE` | Required server key path for every entrypoint |
+| `NOCA_SERVICE_AUTH_TOKEN_FILE` | Token file read by bearer middleware |
+| `NOCA_SERVICE_AUTH_PUBLIC_DOCS` | Public API-schema/docs access; computer defaults false, browser/terminal true |
+| `NOCA_SERVICE_TLS_CA_FILE` | Trusted CA used by package health/provisioning clients |
 | `DISPLAY`, `XAUTHORITY` | Linux interactive X11 session identity and authorization |
 
 Use absolute credential paths. The certificate must cover the hostname/IP used by clients. Changing server TLS material generally requires a process restart; token admission reads the token file per request.
@@ -102,7 +102,7 @@ The browser loader locates TOML for source or executable mode and applies suppor
 | `BROWSER_WSS_URL` | Browser WebSocket connection setting |
 | `BROWSER_USER_DATA_DIR` | Automation profile path outside Linux shared-profile ownership |
 | `BROWSER_DOWNLOADS_PATH` | Download directory |
-| `NEMOCUA_BROWSER_ROOT` | Launcher profile/cache root; defaults to `~/.nemocua-browsers` or `C:\nemocua-browsers` |
+| `NOCA_BROWSER_ROOT` | Launcher profile/cache root; defaults to `~/.nemocua-browsers` or `C:\nemocua-browsers` |
 | `BROWSER_CDP_LAUNCHER` | Optional executable recovery-launcher path |
 | `BROWSER_USE_LOG_LEVEL` | Runtime logging level |
 | `BROWSER_USE_HIDE_CONSOLE` | Windows console visibility |

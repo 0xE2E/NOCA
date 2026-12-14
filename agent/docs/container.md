@@ -60,7 +60,7 @@ docker build --target wheel --output type=local,dest=/tmp/nemocua-wheel .
 python -m pip install /tmp/nemocua-wheel/nemocua_agent-*.whl
 ```
 
-`NEMOCUA_TEST_WHEEL=/tmp/nemocua-wheel/nemocua_agent-0.1.0-py3-none-any.whl`
+`NOCA_TEST_WHEEL=/tmp/nemocua-wheel/nemocua_agent-0.1.0-py3-none-any.whl`
 enables the container test that compares every installed application file to the
 exported wheel. Dependency versions are recorded separately; platform-specific
 dependency wheels naturally differ between macOS and Linux.
@@ -160,8 +160,8 @@ docker volume create nemocua-state
 docker run --rm --init --read-only --tmpfs /tmp \
   --mount type=bind,src=/absolute/path/agent.toml,dst=/config/agent.toml,readonly \
   --mount type=volume,src=nemocua-state,dst=/var/lib/nemocua \
-  -e NEMOCUA_AGENT_MODELS__DEFAULT__API_KEY \
-  -e NEMOCUA_AGENT_SERVICES__AUTH_TOKEN \
+  -e NOCA_AGENT_MODELS__DEFAULT__API_KEY \
+  -e NOCA_AGENT_SERVICES__AUTH_TOKEN \
   nemocua-agent:dev --config /config/agent.toml run \
   --task-id example --query "Your objective and constraints" --mode sequential
 ```
@@ -175,7 +175,7 @@ Repeat the same mounts and environment for subsequent `status`, `respond`,
 --config /config/agent.toml resume --task-id example
 ```
 
-The runtime uses UID/GID **10001** and defaults `NEMOCUA_AGENT_STATE_DIR` to
+The runtime uses UID/GID **10001** and defaults `NOCA_AGENT_STATE_DIR` to
 `/var/lib/nemocua`. A new named volume inherits that directory's ownership. Linux
 bind mounts must already be writable by UID 10001; the image does not run a root
 ownership-fixing entrypoint. Keep the same mount path across replacements because
@@ -194,7 +194,7 @@ and host-key verification; these files stay outside the agent container. See
 Build the image first, then run the opt-in container tests from the host:
 
 ```sh
-NEMOCUA_CONTAINER_IMAGE=nemocua-agent:dev \
+NOCA_CONTAINER_IMAGE=nemocua-agent:dev \
   python -m unittest discover -s tests -p test_container.py -v
 ```
 
@@ -207,7 +207,7 @@ in its layers:
 
 ```sh
 docker run --rm --init --read-only --tmpfs /tmp \
-  -e NEMOCUA_TEST_INSTALLED=1 \
+  -e NOCA_TEST_INSTALLED=1 \
   --mount type=bind,src="$PWD/tests",dst=/verification/tests,readonly \
   --entrypoint python nemocua-agent:dev \
   -I -B -m unittest discover -s /verification/tests -v

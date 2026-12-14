@@ -27,11 +27,11 @@ import (
 // upstream orphan grace period, and destroys only its temporary-HOME gateway.
 // Run it with:
 //
-//	NEMOCUA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
+//	NOCA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
 //	  go test -tags live ./cmd -run TestLiveGatewayRestartPreservesSandbox -v -timeout 12m
 func TestLiveGatewayRestartPreservesSandbox(t *testing.T) {
-	if os.Getenv("NEMOCUA_LIVE_PERSISTENCE_CANARY") != "1" {
-		t.Skip("set NEMOCUA_LIVE_PERSISTENCE_CANARY=1 to run the destructive isolated Docker canary")
+	if os.Getenv("NOCA_LIVE_PERSISTENCE_CANARY") != "1" {
+		t.Skip("set NOCA_LIVE_PERSISTENCE_CANARY=1 to run the destructive isolated Docker canary")
 	}
 	if strings.TrimSpace(os.Getenv("DOCKER_HOST")) == "" {
 		t.Fatal("DOCKER_HOST must be an absolute Unix endpoint")

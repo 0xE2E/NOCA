@@ -96,11 +96,11 @@ func (i RemoteServiceInstaller) installSecureLinuxCredentials(ctx context.Contex
 	launcher := `#!/bin/sh
 set -eu
 : "${CREDENTIALS_DIRECTORY:?systemd credential delivery is required}"
-export NEMOCUA_SECURE_CREDENTIALS=1
-export NEMOCUA_SERVICE_CREDENTIAL_FORMAT=sha256-v1
-export NEMOCUA_SERVICE_AUTH_TOKEN_FILE=` + shellQuote(path.Join(stage, "service-auth-token")) + `
-export NEMOCUA_SERVICE_TLS_CERT_FILE=` + shellQuote(path.Join(stage, serviceTLSDirectoryName, "server-cert.pem")) + `
-export NEMOCUA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/nemocua-tls-key"
+export NOCA_SECURE_CREDENTIALS=1
+export NOCA_SERVICE_CREDENTIAL_FORMAT=sha256-v1
+export NOCA_SERVICE_AUTH_TOKEN_FILE=` + shellQuote(path.Join(stage, "service-auth-token")) + `
+export NOCA_SERVICE_TLS_CERT_FILE=` + shellQuote(path.Join(stage, serviceTLSDirectoryName, "server-cert.pem")) + `
+export NOCA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/nemocua-tls-key"
 cd ` + shellQuote(stage) + `
 exec bash ./run_executables.sh
 `
@@ -237,11 +237,11 @@ func (i RemoteServiceInstaller) runCredentialCapture(ctx context.Context, client
 func (i RemoteServiceInstaller) withRuntimeToken(token string) RemoteServiceInstaller {
 	previous := i.runCommand()
 	i.RunCommand = func(ctx context.Context, client sshClient, script string) (string, error) {
-		if !strings.Contains(script, "auth_token") && !strings.Contains(script, "token=$(tail") && !strings.Contains(script, "NEMOCUA_SERVICE_RUNTIME_TOKEN") {
+		if !strings.Contains(script, "auth_token") && !strings.Contains(script, "token=$(tail") && !strings.Contains(script, "NOCA_SERVICE_RUNTIME_TOKEN") {
 			return previous(ctx, client, script)
 		}
 		payload, _ := json.Marshal(map[string]string{"token": token, "script": script})
-		wrapper := "import os,sys,json,subprocess;p=json.load(sys.stdin);env=os.environ.copy();env['NEMOCUA_SERVICE_RUNTIME_TOKEN']=p['token'];raise SystemExit(subprocess.run(['sh','-c',p['script']],env=env).returncode)"
+		wrapper := "import os,sys,json,subprocess;p=json.load(sys.stdin);env=os.environ.copy();env['NOCA_SERVICE_RUNTIME_TOKEN']=p['token'];raise SystemExit(subprocess.run(['sh','-c',p['script']],env=env).returncode)"
 		return i.runCredentialCapture(ctx, client, "python3 -c "+shellQuote(wrapper), payload)
 	}
 	return i

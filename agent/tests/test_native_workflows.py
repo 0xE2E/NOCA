@@ -3,7 +3,7 @@
 
 """Opt-in full workflows through the installed CLI and an assigned POSIX VM.
 
-NEMOCUA_WORKFLOW_OUTER_CLI + NEMOCUA_WORKFLOW_SANDBOX select the real
+NOCA_WORKFLOW_OUTER_CLI + NOCA_WORKFLOW_SANDBOX select the real
 outer-CLI/OpenShell path. Without a sandbox, the same executable runs locally.
 """
 import datetime
@@ -16,18 +16,18 @@ import unittest
 from uuid import uuid4
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG") and os.environ.get("NEMOCUA_NATIVE_VM"),
+@unittest.skipUnless(os.environ.get("NOCA_NATIVE_ORCHESTRATOR_CONFIG") and os.environ.get("NOCA_NATIVE_VM"),
                      "requires a model and an exclusively assigned POSIX VM")
 class NativeWorkflowTests(unittest.TestCase):
     def vm(self, script, *args):
-        return subprocess.run(["multipass", "exec", os.environ["NEMOCUA_NATIVE_VM"], "--",
+        return subprocess.run(["multipass", "exec", os.environ["NOCA_NATIVE_VM"], "--",
                                "python3", "-c", script, *args], capture_output=True, text=True,
                               timeout=60, check=True).stdout
 
     def invoke(self, evidence, task, operation, *args):
-        outer = os.environ.get("NEMOCUA_WORKFLOW_OUTER_CLI")
-        sandbox = os.environ.get("NEMOCUA_WORKFLOW_SANDBOX")
-        config = os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"]
+        outer = os.environ.get("NOCA_WORKFLOW_OUTER_CLI")
+        sandbox = os.environ.get("NOCA_WORKFLOW_SANDBOX")
+        config = os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"]
         if outer:
             command = [outer, "task", "start" if operation == "run" else operation]
             command += [sandbox] if sandbox else ["--local"]
@@ -133,7 +133,7 @@ print(json.dumps({'server':server.pid,'desktop':desktop.pid,'port':port}))
             self.assertEqual(initial, {"Alpha": {"adjusted_stock": 3, "reorder_units": 2}, "Bravo": {"adjusted_stock": 9, "reorder_units": 0}, "Charlie": {"adjusted_stock": 2, "reorder_units": 3}})
             self.invoke(evidence, task, "respond", "--request-id", pending[0]["id"], "--answer", "Add one reserve unit to the minimum-stock threshold for every SKU; update and verify the same report, then finish.")
             # Explicit new context follows the same outer/agent command contract.
-            operation = "inject" if os.environ.get("NEMOCUA_WORKFLOW_OUTER_CLI") else "replan"
+            operation = "inject" if os.environ.get("NOCA_WORKFLOW_OUTER_CLI") else "replan"
             self.invoke(evidence, task, operation, "--message", "Revised requirement: add one reserve unit to the observed minimum-stock threshold for every SKU. Reuse verified collected source data, update and verify the same report, then finish.")
             current = self.invoke(evidence, task, "resume")
             self.assertEqual(current["status"], "succeeded", current.get("final"))

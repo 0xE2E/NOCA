@@ -820,7 +820,7 @@ ENVEOF'"""
                 ]
             )
 
-        commands.append("export NEMOCUA_START_MODE=background")
+        commands.append("export NOCA_START_MODE=background")
         commands.append("export TERMINAL_USE_RELOAD=0")
         commands.append("export BROWSER_USE_RELOAD=0")
         commands.append("export COMPUTER_INTERACTION_RELOAD=0")
@@ -944,21 +944,21 @@ exit 1"""
 
         script = f"""
 set -u
-NEMOCUA_USER={quoted_username}
-NEMOCUA_HOME=$(getent passwd "$NEMOCUA_USER" | cut -d: -f6)
-[ -n "$NEMOCUA_HOME" ] || exit 1
-NEMOCUA_XAUTH_OUT="$NEMOCUA_HOME/.nemocua-xauthority"
-NEMOCUA_PROBE={quoted_probe}
-NEMOCUA_CANDIDATES=$(mktemp)
-NEMOCUA_SORTED_CANDIDATES=$(mktemp)
-trap 'rm -f "$NEMOCUA_CANDIDATES" "$NEMOCUA_SORTED_CANDIDATES"' EXIT
+NOCA_USER={quoted_username}
+NOCA_HOME=$(getent passwd "$NOCA_USER" | cut -d: -f6)
+[ -n "$NOCA_HOME" ] || exit 1
+NOCA_XAUTH_OUT="$NOCA_HOME/.nemocua-xauthority"
+NOCA_PROBE={quoted_probe}
+NOCA_CANDIDATES=$(mktemp)
+NOCA_SORTED_CANDIDATES=$(mktemp)
+trap 'rm -f "$NOCA_CANDIDATES" "$NOCA_SORTED_CANDIDATES"' EXIT
 add_candidate() {{
   [ -n "${{1:-}}" ] || return 0
-  printf '%s\\n' "$1" >> "$NEMOCUA_CANDIDATES"
+  printf '%s\\n' "$1" >> "$NOCA_CANDIDATES"
 }}
 add_candidate {quoted_configured}
 add_candidate "${{VNC_XAUTHORITY:-}}"
-add_candidate "$NEMOCUA_HOME/.Xauthority"
+add_candidate "$NOCA_HOME/.Xauthority"
 for candidate in /run/user/*/gdm/Xauthority /run/user/*/.mutter-Xwaylandauth.*; do
   add_candidate "$candidate"
 done
@@ -976,27 +976,27 @@ for envfile in /proc/[0-9]*/environ; do
     done
   fi
 done
-find /run/user /home /localhome /tmp /var/run -maxdepth 5 -type f {xauthority_find_expr} 2>/dev/null >> "$NEMOCUA_CANDIDATES" || true
-sort -u "$NEMOCUA_CANDIDATES" > "$NEMOCUA_SORTED_CANDIDATES"
+find /run/user /home /localhome /tmp /var/run -maxdepth 5 -type f {xauthority_find_expr} 2>/dev/null >> "$NOCA_CANDIDATES" || true
+sort -u "$NOCA_CANDIDATES" > "$NOCA_SORTED_CANDIDATES"
 checked=0
 while IFS= read -r candidate; do
   [ -n "$candidate" ] || continue
   [ -r "$candidate" ] || continue
   checked=$((checked + 1))
   probe_error=$(mktemp)
-  if ! DISPLAY={quoted_display} XAUTHORITY="$candidate" {quoted_python} -c "$NEMOCUA_PROBE" >/dev/null 2>"$probe_error"; then
+  if ! DISPLAY={quoted_display} XAUTHORITY="$candidate" {quoted_python} -c "$NOCA_PROBE" >/dev/null 2>"$probe_error"; then
     reason=$(tr '\\n' ' ' < "$probe_error" | cut -c1-900)
     rm -f "$probe_error"
     printf 'nemocua-xauth: candidate failed: %s%s%s\\n' "$candidate" "${{reason:+: }}" "$reason" >&2
     continue
   fi
   rm -f "$probe_error"
-  cp "$candidate" "$NEMOCUA_XAUTH_OUT" || exit 1
-  chown "$NEMOCUA_USER:$(id -gn "$NEMOCUA_USER")" "$NEMOCUA_XAUTH_OUT" || exit 1
-  chmod 600 "$NEMOCUA_XAUTH_OUT" || exit 1
-  printf '%s\\n' "$NEMOCUA_XAUTH_OUT"
+  cp "$candidate" "$NOCA_XAUTH_OUT" || exit 1
+  chown "$NOCA_USER:$(id -gn "$NOCA_USER")" "$NOCA_XAUTH_OUT" || exit 1
+  chmod 600 "$NOCA_XAUTH_OUT" || exit 1
+  printf '%s\\n' "$NOCA_XAUTH_OUT"
   exit 0
-done < "$NEMOCUA_SORTED_CANDIDATES"
+done < "$NOCA_SORTED_CANDIDATES"
 printf 'nemocua-xauth: no valid Xauthority found for DISPLAY=%s; checked %s readable candidates\\n' {quoted_display} "$checked" >&2
 exit 1
 """

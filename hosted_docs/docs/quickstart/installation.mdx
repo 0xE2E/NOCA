@@ -15,7 +15,7 @@ noca version
 
 The installer detects Linux or macOS and amd64 or arm64, downloads the matching CLI archive, verifies its SHA-256 against the release's `checksums.txt`, and installs `noca` to `~/.local/bin`. It requires `curl`, `tar`, and either `sha256sum` or `shasum`, alongside standard shell utilities. No sudo is needed for the default directory.
 
-Add the PATH setting to your shell configuration for future terminals. Export `NEMOCUA_INSTALL_DIR` before running the installer to choose another directory. Installation replaces the binary at that location; it does not create a gateway, sandbox, or target.
+Add the PATH setting to your shell configuration for future terminals. Export `NOCA_INSTALL_DIR` before running the installer to choose another directory. Installation replaces the binary at that location; it does not create a gateway, sandbox, or target.
 
 The published Intel macOS CLI has no matching managed OpenShell runtime. For gateway and sandbox workflows, use Linux amd64/arm64 or macOS arm64; see [Operator host](/docs/quickstart/requirements#operator-host).
 
@@ -26,8 +26,8 @@ The published Intel macOS CLI has no matching managed OpenShell runtime. For gat
 The `latest` URL selects the repository's latest release, which may be a controller-only or agent-only release without CLI assets. To pin a CLI release, replace `X.Y.Z` below with its actual version; development versions use the form `X.Y.Z-dev-vN`:
 
 ```bash
-export NEMOCUA_INSTALL_VERSION='X.Y.Z'
-curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NEMOCUA_INSTALL_VERSION#v}/install.sh" | sh
+export NOCA_INSTALL_VERSION='X.Y.Z'
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NOCA_INSTALL_VERSION#v}/install.sh" | sh
 noca version
 ```
 

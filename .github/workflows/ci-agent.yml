@@ -78,7 +78,7 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/agent-installed/bin/python" \
             --require-hashes -r "$RUNNER_TEMP/agent-runtime.txt"
           uv pip install --python "$RUNNER_TEMP/agent-installed/bin/python" --no-deps dist/*.whl
-          NEMOCUA_TEST_INSTALLED=1 "$RUNNER_TEMP/agent-installed/bin/python" \
+          NOCA_TEST_INSTALLED=1 "$RUNNER_TEMP/agent-installed/bin/python" \
             -I -B -m unittest discover -s tests -p test_installed.py -v
 
       - name: Save test reports

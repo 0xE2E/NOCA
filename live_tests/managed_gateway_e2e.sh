@@ -9,16 +9,16 @@ IFS=$'\n\t'
 # Read live_tests/README.md before running.
 
 REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-NEMOCUA_DIR="${HOME}/.nemocua"
-MANIFEST="${NEMOCUA_DIR}/openshell/gateway/manifest.yaml"
-SANDBOX_REGISTRY="${NEMOCUA_DIR}/sandboxes.yaml"
-INSTALLATION_ID="${NEMOCUA_DIR}/installation-id"
-INSTALLATION_LOCK="${NEMOCUA_DIR}/.installation-id.lock"
-ROUTER_CONFIG="${NEMOCUA_DIR}/router.yaml"
-ROUTER_PID="${NEMOCUA_DIR}/router.pid"
-ROUTER_LOG="${NEMOCUA_DIR}/router.log"
+NOCA_DIR="${HOME}/.nemocua"
+MANIFEST="${NOCA_DIR}/openshell/gateway/manifest.yaml"
+SANDBOX_REGISTRY="${NOCA_DIR}/sandboxes.yaml"
+INSTALLATION_ID="${NOCA_DIR}/installation-id"
+INSTALLATION_LOCK="${NOCA_DIR}/.installation-id.lock"
+ROUTER_CONFIG="${NOCA_DIR}/router.yaml"
+ROUTER_PID="${NOCA_DIR}/router.pid"
+ROUTER_LOG="${NOCA_DIR}/router.log"
 ROUTER_PORT=8090
-MCP_REGISTRY="${NEMOCUA_DIR}/mcp/servers.yaml"
+MCP_REGISTRY="${NOCA_DIR}/mcp/servers.yaml"
 RUN_CODE_TESTS="${RUN_CODE_TESTS:-1}"
 RUN_TUI_LOG_SMOKE="${RUN_TUI_LOG_SMOKE:-0}"
 
@@ -171,8 +171,8 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-[[ "${NEMOCUA_E2E_DESTROY_ALL:-}" == "YES" ]] ||
-    die "set NEMOCUA_E2E_DESTROY_ALL=YES to acknowledge destructive cleanup"
+[[ "${NOCA_E2E_DESTROY_ALL:-}" == "YES" ]] ||
+    die "set NOCA_E2E_DESTROY_ALL=YES to acknowledge destructive cleanup"
 
 for command in go jq docker curl python3 awk grep sed; do
     require_command "${command}"
@@ -222,8 +222,8 @@ fi
 STATE_BACKED_UP=1
 
 PRE_OS_BIN=""
-if [[ -d "${NEMOCUA_DIR}/openshell/v0.1.4" ]]; then
-    PRE_OS_BIN="$(find "${NEMOCUA_DIR}/openshell/v0.1.4" -name openshell -perm -111 -print 2>/dev/null | sed -n '1p')"
+if [[ -d "${NOCA_DIR}/openshell/v0.1.4" ]]; then
+    PRE_OS_BIN="$(find "${NOCA_DIR}/openshell/v0.1.4" -name openshell -perm -111 -print 2>/dev/null | sed -n '1p')"
 fi
 [[ -n "${PRE_OS_BIN}" ]] || PRE_OS_BIN="$(command -v openshell || true)"
 if [[ -n "${PRE_OS_BIN}" && -x "${PRE_OS_BIN}" ]]; then
@@ -369,7 +369,7 @@ else
 fi
 
 log "Create a deterministic temporary router configuration"
-mkdir -p "${NEMOCUA_DIR}"
+mkdir -p "${NOCA_DIR}"
 cat >"${ROUTER_CONFIG}" <<EOF_ROUTER
 listen: ":${ROUTER_PORT}"
 public_url: "http://host.openshell.internal:${ROUTER_PORT}/v1"
@@ -435,8 +435,8 @@ jq -e --arg gw "${GW}" '.gateway == $gw and .destroyed == true' "${TMP_ROOT}/gat
 GATEWAY_DESTROYED=1
 
 [[ ! -e "${MANIFEST}" ]] || die "manifest remains after destroy"
-[[ ! -d "${NEMOCUA_DIR}/openshell/gateway" ]] || die "gateway state remains after destroy"
-[[ -d "${NEMOCUA_DIR}/openshell/v0.1.4" ]] || die "pinned cache was not retained"
+[[ ! -d "${NOCA_DIR}/openshell/gateway" ]] || die "gateway state remains after destroy"
+[[ -d "${NOCA_DIR}/openshell/v0.1.4" ]] || die "pinned cache was not retained"
 if [[ -s "${SANDBOX_REGISTRY}" ]] && grep -Eq '^[[:space:]]*-[[:space:]]+id:' "${SANDBOX_REGISTRY}"; then
     die "sandbox registry was not cleared"
 fi

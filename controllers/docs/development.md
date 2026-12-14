@@ -83,7 +83,7 @@ Expat backend to retain font support without importing an unapproved libxml2
 ABI; archive checks verify the rebuilt hash and reject unapproved XML libraries.
 Build evidence, including logs and security inventories, is retained by CI. A version string alone is insufficient to identify a patched native library.
 
-Local builders include `scripts/build_executables.sh`, `scripts/build_executables.bat`, the secure-runtime scripts, and `scripts/package_macos.sh`. `NEMOCUA_BUILD_VENV` selects a prepared environment; `NEMOCUA_SKIP_BUILD_INSTALL=1` skips installation only when the caller has prepared compatible dependencies. Ad-hoc macOS development signing is not notarization.
+Local builders include `scripts/build_executables.sh`, `scripts/build_executables.bat`, the secure-runtime scripts, and `scripts/package_macos.sh`. `NOCA_BUILD_VENV` selects a prepared environment; `NOCA_SKIP_BUILD_INSTALL=1` skips installation only when the caller has prepared compatible dependencies. Ad-hoc macOS development signing is not notarization.
 
 ## Local native builds
 
@@ -97,7 +97,7 @@ From `controllers/`, the Unix bundle builder recognizes `venv`, `.venv`, or an
 explicit environment:
 
 ```bash
-NEMOCUA_BUILD_VENV="$PWD/.venv" ./scripts/build_executables.sh
+NOCA_BUILD_VENV="$PWD/.venv" ./scripts/build_executables.sh
 ```
 
 The Windows bundle builder expects `venv` created by `setup.bat`:
@@ -131,7 +131,7 @@ platform qualification.
 After a native Mac bundle build, package it locally:
 
 ```bash
-NEMOCUA_BUILD_VENV="$PWD/.venv" NEMOCUA_PACKAGE_TAG=v0.0.0-dev-macos \
+NOCA_BUILD_VENV="$PWD/.venv" NOCA_PACKAGE_TAG=v0.0.0-dev-macos \
   ./scripts/package_macos.sh
 ```
 

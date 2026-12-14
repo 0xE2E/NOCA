@@ -78,8 +78,8 @@ def terminal(root, home):
     config = home / "terminal-agent.toml"
     config.write_text('[services]\nterminal_use_url=' + json.dumps(endpoint) + '\nca_file=' + json.dumps(str(cert)) + '\nauth_token_ref=' + json.dumps(token_ref) + '\n')
     config.chmod(0o600)
-    environment = {**os.environ, "PYTHONPATH": "/work/services", "NEMOCUA_SERVICE_AUTH_TOKEN_FILE": str(verifiers),
-                   "NEMOCUA_SERVICE_CREDENTIAL_FORMAT": "sha256-v1", "NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS": "false"}
+    environment = {**os.environ, "PYTHONPATH": "/work/services", "NOCA_SERVICE_AUTH_TOKEN_FILE": str(verifiers),
+                   "NOCA_SERVICE_CREDENTIAL_FORMAT": "sha256-v1", "NOCA_SERVICE_AUTH_PUBLIC_DOCS": "false"}
     arguments = [sys.executable, "-m", "uvicorn", "main:app", "--app-dir", "/work/services/terminal_use", "--host", "127.0.0.1", "--port", endpoint.rsplit(":", 1)[1], "--ssl-keyfile", str(key), "--ssl-certfile", str(cert)]
     context = ssl.create_default_context(cafile=cert)
     log = Path("/evidence/live-terminal-service.log").open("wb")
@@ -171,7 +171,7 @@ def main(root, home):
     registry = home / "credential-mcp.json"
     registry.write_text(json.dumps({"servers": {"proof": {"command": sys.executable, "args": [str(fixture)], "env_ref": {"CREDENTIAL_PROOF": reference}}}}))
     registry.chmod(0o600)
-    environment = dict(os.environ); environment.pop("NEMOCUA_CREDENTIAL_COMMAND", None)
+    environment = dict(os.environ); environment.pop("NOCA_CREDENTIAL_COMMAND", None)
     checked = run([CLI, "mcp", "--registry", str(registry), "check", "proof"], env=environment)
     assert json.loads(checked)["tool_count"] == 1
     results = {"terminal_service": terminal(root, home), "router": router(root, home),

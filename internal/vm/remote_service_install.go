@@ -933,7 +933,7 @@ for port in 8000 8001 8002; do
 done
 sleep 1
 cd "$stage"
-nohup env NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NEMOCUA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NEMOCUA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/nemocua-services-refresh.log" 2>&1 &
+nohup env NOCA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NOCA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NOCA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/nemocua-services-refresh.log" 2>&1 &
 auth_header=%s
 deadline=$(($(date +%%s)+%d))
 while true; do
@@ -1062,7 +1062,7 @@ $payload = [ordered]@{
 }
 $payload | ConvertTo-Json -Compress | Set-Content -LiteralPath $statusPath -Encoding ASCII
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $wrapperPath + '"') -WorkingDirectory $stage.FullName
-$action.Arguments += ' -LockOwner ' + $env:NEMOCUA_SERVICE_LOCK_OWNER
+$action.Arguments += ' -LockOwner ' + $env:NOCA_SERVICE_LOCK_OWNER
 $trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1))
 $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
@@ -1126,7 +1126,7 @@ fi
 func linuxServiceLaunchCommand(stageDir string) string {
 	script := fmt.Sprintf(`set -eu
 cd %s
-env NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$PWD/service-auth-token" NEMOCUA_SERVICE_TLS_CERT_FILE="$PWD/service-tls/server-cert.pem" NEMOCUA_SERVICE_TLS_KEY_FILE="$PWD/service-tls/server-key.pem" ./run_executables.sh 2>&1
+env NOCA_SERVICE_AUTH_TOKEN_FILE="$PWD/service-auth-token" NOCA_SERVICE_TLS_CERT_FILE="$PWD/service-tls/server-cert.pem" NOCA_SERVICE_TLS_KEY_FILE="$PWD/service-tls/server-key.pem" ./run_executables.sh 2>&1
 `, shellQuote(stageDir))
 	return shellCommandPrefix + shellQuote(script)
 }
@@ -1279,7 +1279,7 @@ $payload = [ordered]@{
 }
 $payload | ConvertTo-Json -Compress | Set-Content -LiteralPath $statusPath -Encoding ASCII
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $wrapperPath + '"') -WorkingDirectory $stageDir
-$action.Arguments += ' -LockOwner ' + $env:NEMOCUA_SERVICE_LOCK_OWNER
+$action.Arguments += ' -LockOwner ' + $env:NOCA_SERVICE_LOCK_OWNER
 $trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1))
 $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
@@ -1314,9 +1314,9 @@ func gzipBase64String(value string) string {
 func windowsLauncherScript() string {
 	return `@echo off
 setlocal EnableExtensions EnableDelayedExpansion
-set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"
-set "NEMOCUA_SERVICE_TLS_CERT_FILE=%~dp0service-tls\server-cert.pem"
-set "NEMOCUA_SERVICE_TLS_KEY_FILE=%~dp0service-tls\server-key.pem"
+set "NOCA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"
+set "NOCA_SERVICE_TLS_CERT_FILE=%~dp0service-tls\server-cert.pem"
+set "NOCA_SERVICE_TLS_KEY_FILE=%~dp0service-tls\server-key.pem"
 set "LOG_PATH=%~dp0nemocua-services.log"
 cd /d "%~dp0"
 set "EXIT_CODE=0"

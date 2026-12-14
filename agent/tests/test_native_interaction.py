@@ -3,7 +3,7 @@
 
 """Opt-in real Computer Interaction service smoke tests; no model API required.
 
-NEMOCUA_NATIVE_INTERACTION_CONFIG must identify an exclusively assigned desktop.
+NOCA_NATIVE_INTERACTION_CONFIG must identify an exclusively assigned desktop.
 These tests move its pointer, without clicking or typing.
 """
 
@@ -24,12 +24,12 @@ from nemocua_agent.interaction_models import Action
 import test_executor as fixtures
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_NATIVE_INTERACTION_CONFIG"),
+@unittest.skipUnless(os.environ.get("NOCA_NATIVE_INTERACTION_CONFIG"),
                      "requires an exclusively assigned Computer Interaction desktop")
 class NativeInteractionTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.settings = load_settings(
-            Path(os.environ["NEMOCUA_NATIVE_INTERACTION_CONFIG"]), environ={})
+            Path(os.environ["NOCA_NATIVE_INTERACTION_CONFIG"]), environ={})
         self.clients = ServiceClients(self.settings)
         self.addAsyncCleanup(self.clients.aclose)
         workspace = tempfile.TemporaryDirectory(prefix="nemocua-interaction-smoke-")

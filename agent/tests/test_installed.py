@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Run with the installed wheel's Python and NEMOCUA_TEST_INSTALLED=1."""
+"""Run with the installed wheel's Python and NOCA_TEST_INSTALLED=1."""
 
 import importlib.metadata
 import json
@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_TEST_INSTALLED"), "requires a clean wheel installation")
+@unittest.skipUnless(os.environ.get("NOCA_TEST_INSTALLED"), "requires a clean wheel installation")
 class InstalledPackageTests(unittest.TestCase):
     def test_both_entrypoints_report_real_error_exit_codes(self):
         from test_config import VALID
@@ -26,7 +26,7 @@ class InstalledPackageTests(unittest.TestCase):
             malformed = Path(directory) / "bad.toml"
             malformed.write_text('secret_value = ["do-not-echo')
             env = {key: value for key, value in os.environ.items()
-                   if not key.startswith(("NEMOCUA_", "PYTHONPATH", "PYTHONHOME"))}
+                   if not key.startswith(("NOCA_", "PYTHONPATH", "PYTHONHOME"))}
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             cases = [
                 (["run", "--task-id", "t"], 2, "invalid_arguments"),
@@ -91,7 +91,7 @@ import runpy
         try:
             with tempfile.TemporaryDirectory() as directory:
                 env = {key: value for key, value in os.environ.items()
-                       if not key.startswith(("NEMOCUA_", "PYTHONPATH", "PYTHONHOME"))}
+                       if not key.startswith(("NOCA_", "PYTHONPATH", "PYTHONHOME"))}
                 env["PYTHONDONTWRITEBYTECODE"] = "1"
                 for args in (["--help"], ["run", "--help"], ["config"], ["lite-tools"]):
                     commands = [

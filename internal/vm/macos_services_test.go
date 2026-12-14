@@ -91,9 +91,9 @@ func TestMacOSObservationUsesNativeProcessOwnership(t *testing.T) {
 
 // Opt-in read-only qualification against the actual native packaged services.
 func TestMacOSLiveObservation(t *testing.T) {
-	stage := os.Getenv("NEMOCUA_MACOS_LIVE_STAGE")
+	stage := os.Getenv("NOCA_MACOS_LIVE_STAGE")
 	if runtime.GOOS != "darwin" || stage == "" {
-		t.Skip("set NEMOCUA_MACOS_LIVE_STAGE for native qualification")
+		t.Skip("set NOCA_MACOS_LIVE_STAGE for native qualification")
 	}
 	output, err := exec.Command("/bin/sh", "-c", posixServiceObservationCommand(stage, true)).CombinedOutput()
 	if err != nil {

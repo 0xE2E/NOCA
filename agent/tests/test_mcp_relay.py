@@ -47,7 +47,7 @@ async def relay(settings, names, root):
     # Use the production entry point. Only source ownership checks are waived
     # in a development install; image qualification must keep them enabled.
     command = [sys.executable, "-I", "-m", "nemocua_agent.mcp_relay"]
-    if not os.environ.get("NEMOCUA_TEST_IMMUTABLE_RUNTIME"):
+    if not os.environ.get("NOCA_TEST_IMMUTABLE_RUNTIME"):
         command = [sys.executable, "-I", "-c", "from unittest.mock import patch; "
                    "from nemocua_agent.mcp_relay import main; "
                    "patch('nemocua_agent.mcp_relay_identity.immutable_path').start(); "
@@ -107,7 +107,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from nemocua_agent.config import Settings
 from nemocua_agent.mcp_secure_launch import launch
-if not os.environ.get("NEMOCUA_TEST_IMMUTABLE_RUNTIME"):
+if not os.environ.get("NOCA_TEST_IMMUTABLE_RUNTIME"):
     patch("nemocua_agent.mcp_relay_identity.immutable_path").start()
 settings = Settings.model_validate_json(sys.argv[1])
 arguments = SimpleNamespace(**json.loads(sys.argv[2]))

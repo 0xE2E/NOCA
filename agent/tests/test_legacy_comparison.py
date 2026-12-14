@@ -3,7 +3,7 @@
 
 """Optional behavior comparisons against actual legacy source, never its docs.
 
-Set NEMOCUA_LEGACY_ROOT explicitly. No production code imports the old repo.
+Set NOCA_LEGACY_ROOT explicitly. No production code imports the old repo.
 Extract only its pure settings classes to avoid global config initialization.
 """
 
@@ -21,11 +21,11 @@ from nemocua_agent.cli import build_parser
 from nemocua_agent.config import ModelSettings, ParserSettings, ServiceSettings
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_LEGACY_ROOT"), "set NEMOCUA_LEGACY_ROOT for source comparisons")
+@unittest.skipUnless(os.environ.get("NOCA_LEGACY_ROOT"), "set NOCA_LEGACY_ROOT for source comparisons")
 class LegacyComparisonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.root = Path(os.environ["NEMOCUA_LEGACY_ROOT"]).resolve()
+        cls.root = Path(os.environ["NOCA_LEGACY_ROOT"]).resolve()
         tree = ast.parse((cls.root / "app/config.py").read_text())
         classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name in {
             "LLMGatewaySettings", "ParserSettings", "ToolServersSettings"}]

@@ -24,7 +24,7 @@ max_model_requests = 500 # optional; omit for no global cap
 ```
 
 You can also set `max_substeps` with the environment variable
-`NEMOCUA_AGENT_LIMITS__MAX_SUBSTEPS`.
+`NOCA_AGENT_LIMITS__MAX_SUBSTEPS`.
 
 ### What a substep is
 

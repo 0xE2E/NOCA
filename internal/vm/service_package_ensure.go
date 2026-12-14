@@ -83,7 +83,7 @@ func (w *servicePackageEnsureWorkflow) resolveVersion(ctx context.Context) error
 		return validateServicePackageVersion(w.version)
 	}
 	if w.manager.AWS {
-		return fmt.Errorf("AWS S3 service package downloads require an explicit version; set nemocua_services_version or pass --service-tag")
+		return fmt.Errorf("AWS S3 service package downloads require an explicit version; set noca_services_version or pass --service-tag")
 	}
 	servicePackageProgress(w.progress, "Listing NeMoCUA service releases on GitHub")
 	version, release, err := w.github.resolveLatestVersion(ctx, w.platform)

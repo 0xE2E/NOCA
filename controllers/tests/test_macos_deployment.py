@@ -57,8 +57,8 @@ class MacOSDeploymentTests(unittest.TestCase):
                 path.write_text("#!/bin/sh\n" + body + "\n")
                 path.chmod(0o755)
             environment = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}",
-                               NEMOCUA_BUILD_PYTHON=os.sys.executable,
-                               NEMOCUA_PACKAGE_TAG="v1.2.3")
+                               NOCA_BUILD_PYTHON=os.sys.executable,
+                               NOCA_PACKAGE_TAG="v1.2.3")
             result = subprocess.run(["bash", str(root / "scripts/package_macos.sh")],
                                     env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -85,7 +85,7 @@ class MacOSDeploymentTests(unittest.TestCase):
                 file = commands / name
                 file.write_text("#!/bin/sh\n" + body + "\n")
                 file.chmod(0o755)
-            env = {key: value for key, value in os.environ.items() if not key.startswith("NEMOCUA_")}
+            env = {key: value for key, value in os.environ.items() if not key.startswith("NOCA_")}
             env.update(PATH=f"{commands}:{env['PATH']}", LAUNCH_CALLS=str(root / "calls"))
             result = subprocess.run(["bash", str(root / "run_macos.sh"), "start"], env=env, text=True, capture_output=True)
             self.assertNotEqual(result.returncode, 0)

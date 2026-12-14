@@ -50,14 +50,14 @@ docker tag "$LIVE_AGENT_REPO:latest" nemocua/agent:latest
 docker image inspect nemocua-agent:latest nemocua/agent:latest
 
 TMPDIR="$HOME/.cache/nemocua-live-tests" \
-  NEMOCUA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
+  NOCA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
   go test -tags live ./cmd \
   -run '^TestLiveGatewayRestartPreservesSandbox$' -v -timeout 12m
 ```
 
 The ECR image and mirrored signatures must be readable with your Docker credentials. The canary isolates `HOME`; the explicit `DOCKER_CONFIG` preserves the normal credential path. Cached image verification is not offline.
 
-Use the Unix socket for your own Docker daemon if it differs from the Colima example. With Colima, `TMPDIR` must be under a host directory shared into the VM (the home directory is shared by default); macOS's default `/private/var/folders/...` temporary directory is not shared, so Docker would see the OpenShell supervisor executable as an empty directory and fail to start the sandbox. The test creates its temporary `HOME` beneath `TMPDIR`, and its cleanup destroys only the gateway and sandbox created under that isolated home. The canary takes at least five minutes because the grace-period wait is intentional. It is skipped unless `NEMOCUA_LIVE_PERSISTENCE_CANARY=1` is set.
+Use the Unix socket for your own Docker daemon if it differs from the Colima example. With Colima, `TMPDIR` must be under a host directory shared into the VM (the home directory is shared by default); macOS's default `/private/var/folders/...` temporary directory is not shared, so Docker would see the OpenShell supervisor executable as an empty directory and fail to start the sandbox. The test creates its temporary `HOME` beneath `TMPDIR`, and its cleanup destroys only the gateway and sandbox created under that isolated home. The canary takes at least five minutes because the grace-period wait is intentional. It is skipped unless `NOCA_LIVE_PERSISTENCE_CANARY=1` is set.
 
 ## Safety requirements
 
@@ -70,7 +70,7 @@ The test exits before mutation if it finds any of the following:
 You must explicitly acknowledge destructive cleanup:
 
 ```bash
-NEMOCUA_E2E_DESTROY_ALL=YES ./live_tests/managed_gateway_e2e.sh
+NOCA_E2E_DESTROY_ALL=YES ./live_tests/managed_gateway_e2e.sh
 ```
 
 The script creates two sandboxes. It destroys one individually, then stops and destroys the managed gateway. Gateway destroy permanently deletes the remaining sandbox.
@@ -90,7 +90,7 @@ Run from anywhere inside the checkout; the script resolves the repository from i
 
 ```bash
 REPO=/path/to/NOCA \
-NEMOCUA_E2E_DESTROY_ALL=YES \
+NOCA_E2E_DESTROY_ALL=YES \
 ./live_tests/managed_gateway_e2e.sh
 ```
 
@@ -100,7 +100,7 @@ Skip the repository unit tests and lint phase while retaining all live checks:
 
 ```bash
 RUN_CODE_TESTS=0 \
-NEMOCUA_E2E_DESTROY_ALL=YES \
+NOCA_E2E_DESTROY_ALL=YES \
 ./live_tests/managed_gateway_e2e.sh
 ```
 
@@ -108,7 +108,7 @@ Include the interactive managed-log TUI smoke test. This additionally requires `
 
 ```bash
 RUN_TUI_LOG_SMOKE=1 \
-NEMOCUA_E2E_DESTROY_ALL=YES \
+NOCA_E2E_DESTROY_ALL=YES \
 ./live_tests/managed_gateway_e2e.sh
 ```
 
@@ -152,7 +152,7 @@ restarts the selected VM's services and leaves them running. Run only against a
 VM whose desktop and browser sessions may be interrupted:
 
 ```bash
-NEMOCUA_LIFECYCLE_TEST_VM=<vm-name> \
+NOCA_LIFECYCLE_TEST_VM=<vm-name> \
   go test ./internal/vm -run '^TestLiveServiceLifecycle$' -count=1 -v
 ```
 
@@ -161,19 +161,19 @@ lock release after cancellation, repeated start/stop, two restarts, authenticate
 HTTPS from the client, and unchanged remote token/PEM hashes. On Linux it also
 suspends the owned computer service to exercise forced termination and recovery.
 On Windows it verifies that no retry remains and that an expired-owner retry
-preserves the healthy service PIDs. Set `NEMOCUA_LIFECYCLE_LOCK_ONLY=1` to test
+preserves the healthy service PIDs. Set `NOCA_LIFECYCLE_LOCK_ONLY=1` to test
 locking without stopping services.
 
 Additional checks:
 
 ```bash
 # Creates and cleans up one browser session, captures a screenshot, and runs echo.
-NEMOCUA_LIFECYCLE_TEST_VM=<vm-name> \
+NOCA_LIFECYCLE_TEST_VM=<vm-name> \
   go test ./internal/vm -run '^TestLiveServiceAPISmoke$' -count=1 -v
 
 # Windows only: arms a retry, clears it through idempotent start, and verifies
 # that retry execution respects another owner and preserves healthy processes.
-NEMOCUA_LIFECYCLE_TEST_VM=<windows-vm-name> \
+NOCA_LIFECYCLE_TEST_VM=<windows-vm-name> \
   go test ./internal/vm -run '^TestLiveWindowsRetry$' -count=1 -v
 ```
 

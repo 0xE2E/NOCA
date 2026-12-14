@@ -45,7 +45,7 @@ import os
 import importlib.util
 if importlib.util.find_spec("nemocua_agent.skill_library") is not None:
     from nemocua_agent import skill_library
-    # Match the loader's configured directory, including NEMOCUA_SKILLS_DIR.
+    # Match the loader's configured directory, including NOCA_SKILLS_DIR.
     # Older images expose only the bundled SKILLS_DIR constant.
     directory = skill_library.skills_directory() if hasattr(skill_library, "skills_directory") else skill_library.SKILLS_DIR
     p = Path(directory).resolve()

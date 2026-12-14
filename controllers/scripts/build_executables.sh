@@ -17,8 +17,8 @@ echo "Working directory: $(pwd)"
 echo ""
 
 # Prefer the explicitly selected environment, then the setup.sh environment.
-BUILD_VENV="${NEMOCUA_BUILD_VENV:-venv}"
-if [ -z "${NEMOCUA_BUILD_VENV:-}" ] && [ ! -d "$BUILD_VENV" ] && [ -d .venv ]; then BUILD_VENV=.venv; fi
+BUILD_VENV="${NOCA_BUILD_VENV:-venv}"
+if [ -z "${NOCA_BUILD_VENV:-}" ] && [ ! -d "$BUILD_VENV" ] && [ -d .venv ]; then BUILD_VENV=.venv; fi
 if [ ! -d "$BUILD_VENV" ]; then
     echo "ERROR: Virtual environment not found!"
     echo "Please run setup.sh first."
@@ -31,7 +31,7 @@ source "$BUILD_VENV/bin/activate"
 
 # Install PyInstaller if not already installed
 echo "Installing PyInstaller..."
-if [ "${NEMOCUA_SKIP_BUILD_INSTALL:-0}" != 1 ]; then
+if [ "${NOCA_SKIP_BUILD_INSTALL:-0}" != 1 ]; then
     python -m pip install -r requirements.txt -r computer_controller/requirements-build.txt
 fi
 python scripts/verify_build_security.py --output build/security-inventory.json

@@ -55,7 +55,7 @@ task succeeded: read the task's `status`.
 From lowest to highest priority:
 
 1. Built-in defaults
-2. The TOML file selected with `--config` (or `NEMOCUA_AGENT_CONFIG`)
+2. The TOML file selected with `--config` (or `NOCA_AGENT_CONFIG`)
 3. Environment variables
 4. Command-line path options
 
@@ -64,12 +64,12 @@ Notes:
 - There is no automatic file search. Files are not merged: only the selected one is read.
 - Relative paths in the TOML file resolve against the file's directory. Paths from the
   environment or command line resolve against the current directory.
-- Environment variables start with `NEMOCUA_AGENT_`, and a double underscore separates
-  nested names. For example `NEMOCUA_AGENT_MODELS__DEFAULT__MODEL`,
-  `NEMOCUA_AGENT_SERVICES__CA_FILE`, `NEMOCUA_AGENT_LIMITS__MAX_MODEL_REQUESTS`.
-  `NEMOCUA_AGENT_STATE_DIR` sets the state directory.
+- Environment variables start with `NOCA_AGENT_`, and a double underscore separates
+  nested names. For example `NOCA_AGENT_MODELS__DEFAULT__MODEL`,
+  `NOCA_AGENT_SERVICES__CA_FILE`, `NOCA_AGENT_LIMITS__MAX_MODEL_REQUESTS`.
+  `NOCA_AGENT_STATE_DIR` sets the state directory.
 - Unknown settings are errors, which catches typos. Environment variables without the
-  `NEMOCUA_AGENT_` prefix are ignored, but an unrecognized `NEMOCUA_AGENT_` variable is an error.
+  `NOCA_AGENT_` prefix are ignored, but an unrecognized `NOCA_AGENT_` variable is an error.
 - `--help` works even when the configuration is missing or broken.
 
 ## Example
@@ -87,7 +87,7 @@ base_url = "https://your-model-endpoint.example/v1"
 # temperature = 0.2
 # reasoning_effort = "medium"
 # ca_file = "/path/to/model-ca.pem"
-# Set NEMOCUA_AGENT_MODELS__DEFAULT__API_KEY in the environment if required.
+# Set NOCA_AGENT_MODELS__DEFAULT__API_KEY in the environment if required.
 
 # Optional dedicated models for individual roles:
 # [models.browser_use]
@@ -95,14 +95,14 @@ base_url = "https://your-model-endpoint.example/v1"
 # base_url = "https://your-browser-model-endpoint.example/v1"
 
 [services]
-# Supply the host at launch with NEMOCUA_AGENT_SERVICES__BASE_HOST, or set it here.
+# Supply the host at launch with NOCA_AGENT_SERVICES__BASE_HOST, or set it here.
 # base_host = "target.example"
 computer_use_port = 8000
 browser_port = 8001
 terminal_use_port = 8002
 # ca_file = "/path/to/service-ca.pem"
 # auth_header = "Authorization"
-# Set NEMOCUA_AGENT_SERVICES__AUTH_TOKEN in the environment if required.
+# Set NOCA_AGENT_SERVICES__AUTH_TOKEN in the environment if required.
 
 [parser]
 enabled = false
@@ -172,7 +172,7 @@ relay socket path:
 relay_socket = "/sandbox/.nemocua/mcp/relay/socket"
 ```
 
-`NEMOCUA_AGENT_TRANSFER__RELAY_SOCKET` sets the same path. The older `host`, `username`,
+`NOCA_AGENT_TRANSFER__RELAY_SOCKET` sets the same path. The older `host`, `username`,
 `port`, `identity_file` and `password` settings are no longer accepted. See
 [Host VM transfers](guides/host-vm-transfer.md).
 

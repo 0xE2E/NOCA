@@ -160,8 +160,8 @@ func TestRemoteServiceInstallerInstallLinuxConfiguresTLSForBrowserAndTerminal(t 
 	}
 	joinedCommands := strings.Join(commands, "\n")
 	for _, want := range []string{
-		"NEMOCUA_SERVICE_TLS_CERT_FILE",
-		"NEMOCUA_SERVICE_TLS_KEY_FILE",
+		"NOCA_SERVICE_TLS_CERT_FILE",
+		"NOCA_SERVICE_TLS_KEY_FILE",
 		`https://127.0.0.1:${port}/${health_path}`,
 		`/opt/nemocua/services/0.0.70/service-tls/ca.pem`,
 		`health_path=health/ready`,
@@ -248,7 +248,7 @@ func TestRemoteServiceInstallerInstallLinuxWritesServiceAuthToken(t *testing.T) 
 	if !strings.Contains(joined, ">> \"$token_file\"") {
 		t.Fatalf("commands should append service auth token when token file exists:\n%s", joined)
 	}
-	if !strings.Contains(joined, `NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$PWD/service-auth-token"`) {
+	if !strings.Contains(joined, `NOCA_SERVICE_AUTH_TOKEN_FILE="$PWD/service-auth-token"`) {
 		t.Fatalf("commands missing service auth token file environment for fresh Linux launch:\n%s", joined)
 	}
 	if !strings.Contains(joined, "Authorization: Bearer service-token") {
@@ -525,7 +525,7 @@ func TestRemoteServiceInstallerRefreshServiceAuthLinuxWritesExistingStageToken(t
 		"service-token",
 		">> \"$token_file\"",
 		"lsof -ti TCP:",
-		"nohup env NEMOCUA_SERVICE_AUTH_TOKEN_FILE",
+		"nohup env NOCA_SERVICE_AUTH_TOKEN_FILE",
 		"Authorization: Bearer service-token",
 		"date +%s",
 		"SingletonLock",
@@ -596,9 +596,9 @@ func TestRemoteServiceInstallerRefreshServiceAuthWindowsWritesExistingStageToken
 	assertComputerHTTPSReadiness(t, joined)
 	launcher := decodedPowerShellLaunchScript(t, commands)
 	for _, want := range []string{
-		`set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"`,
-		`set "NEMOCUA_SERVICE_TLS_CERT_FILE=%~dp0service-tls\server-cert.pem"`,
-		`set "NEMOCUA_SERVICE_TLS_KEY_FILE=%~dp0service-tls\server-key.pem"`,
+		`set "NOCA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"`,
+		`set "NOCA_SERVICE_TLS_CERT_FILE=%~dp0service-tls\server-cert.pem"`,
+		`set "NOCA_SERVICE_TLS_KEY_FILE=%~dp0service-tls\server-key.pem"`,
 	} {
 		if !strings.Contains(launcher, want) {
 			t.Fatalf("windows refresh launcher missing %q:\n%s", want, launcher)
@@ -668,8 +668,8 @@ func TestRemoteServiceInstallerInstallLinuxSkipsPythonSetupForExecutablePackage(
 	if !containsCommand(commands, "./nemocua-host-setup.sh") {
 		t.Fatalf("commands = %#v, want Linux host setup before launch", commands)
 	}
-	if !containsCommand(commands, `NEMOCUA_SERVICE_TLS_CERT_FILE="$PWD/service-tls/server-cert.pem"`) ||
-		!containsCommand(commands, `NEMOCUA_SERVICE_TLS_KEY_FILE="$PWD/service-tls/server-key.pem"`) ||
+	if !containsCommand(commands, `NOCA_SERVICE_TLS_CERT_FILE="$PWD/service-tls/server-cert.pem"`) ||
+		!containsCommand(commands, `NOCA_SERVICE_TLS_KEY_FILE="$PWD/service-tls/server-key.pem"`) ||
 		!containsCommand(commands, `./run_executables.sh 2>&1`) {
 		t.Fatalf("commands = %#v, want direct executable runner launch", commands)
 	}
@@ -784,7 +784,7 @@ func assertWindowsLaunchScript(t *testing.T, launchScript string) {
 		"nemocua-launch.cmd",
 		"run_executables.bat",
 		"nemocua-services.log",
-		`set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"`,
+		`set "NOCA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"`,
 		"FromBase64String",
 		"call run_executables.bat",
 		"$stalledAfterSeconds = 900",
@@ -1197,7 +1197,7 @@ func TestRemoteServiceInstallerInstallWindowsSkipsPythonSetup(t *testing.T) {
 		}
 	}
 	launchScript := decodedPowerShellLaunchScript(t, commands)
-	if !strings.Contains(launchScript, `set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"`) || !strings.Contains(launchScript, "call run_executables.bat") {
+	if !strings.Contains(launchScript, `set "NOCA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"`) || !strings.Contains(launchScript, "call run_executables.bat") {
 		t.Fatalf("launch script = %q, want direct binary launcher", launchScript)
 	}
 	for _, forbidden := range []string{"Checking Windows Python 3.11", "Windows Python 3.11 not found", "Downloading and extracting Python 3.11", "Windows Python 3.11 ready"} {

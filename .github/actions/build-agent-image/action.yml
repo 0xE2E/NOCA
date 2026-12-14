@@ -65,13 +65,13 @@ runs:
       shell: bash
       working-directory: agent
       env:
-        NEMOCUA_CONTAINER_IMAGE: ${{ inputs.image }}
+        NOCA_CONTAINER_IMAGE: ${{ inputs.image }}
       run: |
         wheels=("$RUNNER_TEMP"/agent-wheel/*.whl)
         test "${#wheels[@]}" -eq 1
         python scripts/check-licenses.py --wheel "${wheels[0]}"
         python -m unittest discover -s tests -p test_release_image.py -v
-        export NEMOCUA_TEST_WHEEL="${wheels[0]}"
+        export NOCA_TEST_WHEEL="${wheels[0]}"
         python -m unittest discover -s tests -p test_container.py -v
     - name: Check source delivery and attribution
       shell: bash
@@ -89,5 +89,5 @@ runs:
         AGENT_IMAGE: ${{ inputs.image }}
       run: |
         tar -cf - tests | docker run --rm -i --init --read-only --tmpfs /tmp:rw,exec,nosuid,nodev \
-          -e NEMOCUA_TEST_INSTALLED=1 --entrypoint /bin/bash "$AGENT_IMAGE" -ec \
+          -e NOCA_TEST_INSTALLED=1 --entrypoint /bin/bash "$AGENT_IMAGE" -ec \
           'mkdir /tmp/verification; tar -xf - -C /tmp/verification; cd /tmp/verification; python -B -m unittest discover -s tests -q'

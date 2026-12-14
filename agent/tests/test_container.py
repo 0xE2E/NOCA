@@ -11,7 +11,7 @@ import unittest
 from uuid import uuid4
 
 
-@unittest.skipUnless(os.environ.get("NEMOCUA_CONTAINER_IMAGE"), "requires a built image and Docker")
+@unittest.skipUnless(os.environ.get("NOCA_CONTAINER_IMAGE"), "requires a built image and Docker")
 class ContainerTests(unittest.TestCase):
     def docker(self, *args, success=True):
         result = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=120)
@@ -20,7 +20,7 @@ class ContainerTests(unittest.TestCase):
 
     def run_image(self, *args, options=(), success=True):
         return self.docker("run", "--rm", "--read-only", "--tmpfs", "/tmp",
-                           *options, os.environ["NEMOCUA_CONTAINER_IMAGE"], *args, success=success)
+                           *options, os.environ["NOCA_CONTAINER_IMAGE"], *args, success=success)
 
     def test_apt_packages_include_cve_2026_109518_fix(self):
         """Reject a final image with missing or vulnerable Ubuntu 24.04 APT packages."""
@@ -71,7 +71,7 @@ for item in index['archives']:
         # Exercise a real PTY through docker exec, independent of terminal tools.
         name = "nemocua-shell-test-" + uuid4().hex
         self.docker("run", "-d", "--name", name, "--read-only", "--tmpfs", "/tmp",
-                    "--entrypoint", "/bin/sleep", os.environ["NEMOCUA_CONTAINER_IMAGE"], "120")
+                    "--entrypoint", "/bin/sleep", os.environ["NOCA_CONTAINER_IMAGE"], "120")
         self.addCleanup(self.docker, "rm", "-f", name)
         script = """
 set -euo pipefail
@@ -110,9 +110,9 @@ print(json.dumps({'uid': os.getuid(), 'package': nemocua_agent.__file__,
         self.assertEqual(details["libc"][0], "glibc")
         self.assertGreaterEqual(tuple(map(int, details["libc"][1].split('.'))), (2, 39))
         config = json.loads(self.run_image("config", options=(
-            "-e", "NEMOCUA_AGENT_MODELS__DEFAULT__MODEL=test-model",
-            "-e", "NEMOCUA_AGENT_MODELS__DEFAULT__BASE_URL=https://example.com/v1",
-            "-e", "NEMOCUA_AGENT_MODELS__DEFAULT__API_KEY=container-secret-marker")))
+            "-e", "NOCA_AGENT_MODELS__DEFAULT__MODEL=test-model",
+            "-e", "NOCA_AGENT_MODELS__DEFAULT__BASE_URL=https://example.com/v1",
+            "-e", "NOCA_AGENT_MODELS__DEFAULT__API_KEY=container-secret-marker")))
         self.assertTrue(config["ok"])
         self.assertNotIn("container-secret-marker", json.dumps(config))
         error = json.loads(self.run_image("--config", "/missing.toml", "config", success=False))
@@ -125,8 +125,8 @@ print(json.dumps({'uid': os.getuid(), 'package': nemocua_agent.__file__,
         # Environment configuration works with remote Docker daemons (including
         # CI's docker:dind), where host bind-mount paths are unavailable.
         options = ("--mount", f"type=volume,src={volume},dst=/var/lib/nemocua",
-                   "-e", "NEMOCUA_AGENT_MODELS__DEFAULT__MODEL=test",
-                   "-e", "NEMOCUA_AGENT_MODELS__DEFAULT__BASE_URL=https://example.com/v1")
+                   "-e", "NOCA_AGENT_MODELS__DEFAULT__MODEL=test",
+                   "-e", "NOCA_AGENT_MODELS__DEFAULT__BASE_URL=https://example.com/v1")
         # Real orchestrator/store/SDK, with a deterministic planning question.
         self.run_image("-c", """
 import asyncio
@@ -162,9 +162,9 @@ asyncio.run(main())
         self.assertEqual(invoke("stop")["task_status"], "stopped")
         self.assertEqual(invoke("status")["status"], "stopped")
 
-    @unittest.skipUnless(os.environ.get("NEMOCUA_TEST_WHEEL"), "requires the exported application wheel")
+    @unittest.skipUnless(os.environ.get("NOCA_TEST_WHEEL"), "requires the exported application wheel")
     def test_image_contains_the_exported_application_wheel(self):
-        with zipfile.ZipFile(os.environ["NEMOCUA_TEST_WHEEL"]) as wheel:
+        with zipfile.ZipFile(os.environ["NOCA_TEST_WHEEL"]) as wheel:
             expected = {name: hashlib.sha256(wheel.read(name)).hexdigest()
                         for name in wheel.namelist() if name.startswith("nemocua_agent/") and not name.endswith("/")}
         self.assertTrue(expected)

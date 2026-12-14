@@ -150,7 +150,7 @@ and **execution** skills explain how to do something within a step. The planner 
 the catalog and can assign skills to steps; executors get their step's skills in their
 instructions and can load others from their profile's catalog on demand. The assessor
 receives the Verification sections of the skills the planner assigned to each step. Set
-`NEMOCUA_SKILLS_DIR` to use a skills directory outside the package in place of the
+`NOCA_SKILLS_DIR` to use a skills directory outside the package in place of the
 bundled skills.
 
 ## How the agent decides a task is done

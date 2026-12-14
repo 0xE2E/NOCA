@@ -54,7 +54,7 @@ type Store struct {
 }
 
 func DefaultRoot() string {
-	if value := os.Getenv("NEMOCUA_CREDENTIAL_ROOT"); value != "" {
+	if value := os.Getenv("NOCA_CREDENTIAL_ROOT"); value != "" {
 		return value
 	}
 	home, _ := os.UserHomeDir()

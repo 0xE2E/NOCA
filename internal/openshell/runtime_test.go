@@ -268,7 +268,7 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	}
 	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	packagePath := t.TempDir()
-	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNEMOCUA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.CreateSandboxOwnedAtGatewayWithEnv(t.Context(), "nemocua-owned", "https://127.0.0.1:18080", "default", "one", packagePath, nil, nil); err != nil {
@@ -288,7 +288,7 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	if !strings.Contains(strings.Join(args, "\n"), "--env\nHOME=/sandbox\n") {
 		t.Fatalf("create args = %#v, missing protected workload HOME", args)
 	}
-	if !strings.Contains(strings.Join(args, "\n"), "--env\nNEMOCUA_SKILLS_DIR=/app/skills\n") {
+	if !strings.Contains(strings.Join(args, "\n"), "--env\nNOCA_SKILLS_DIR=/app/skills\n") {
 		t.Fatalf("create args = %#v, missing workload skills directory", args)
 	}
 }

@@ -497,7 +497,7 @@ This policy favors leaving recoverable state behind over deleting data when iden
 The script exits unless:
 
 ```bash
-NEMOCUA_E2E_DESTROY_ALL=YES ./live_tests/managed_gateway_e2e.sh
+NOCA_E2E_DESTROY_ALL=YES ./live_tests/managed_gateway_e2e.sh
 ```
 
 It requires `go`, `jq`, `docker`, `curl`, `python3`, `awk`, `grep`, and `sed`, plus Bash, network/registry access, and a reachable Docker daemon. `RUN_CODE_TESTS=0` skips `go test ./...` and optional lint. `RUN_TUI_LOG_SMOKE=1` adds the interactive log-viewer test and requires `expect`.

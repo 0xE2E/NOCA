@@ -48,9 +48,9 @@ func TestVMCreateUsesConfiguredServicesVersion(t *testing.T) {
 		}
 	}
 
-	viper.Set("nemocua_services_version", "0.0.60")
+	viper.Set("noca_services_version", "0.0.60")
 	t.Cleanup(func() {
-		viper.Set("nemocua_services_version", "")
+		viper.Set("noca_services_version", "")
 	})
 	vmCreateCmd.SetOut(&out)
 
@@ -87,8 +87,8 @@ func TestVMCreateServiceTagFlagOverridesConfiguredServicesVersion(t *testing.T) 
 		}
 	}
 
-	viper.Set("nemocua_services_version", "0.0.60")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "0.0.60")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 	if err := vmCreateCmd.Flags().Set("service-tag", "v0.0.6"); err != nil {
 		t.Fatalf("set --service-tag: %v", err)
 	}
@@ -445,8 +445,8 @@ func TestVMCreateAllowsMissingServicesVersion(t *testing.T) {
 		}
 	}
 
-	viper.Set("nemocua_services_version", "")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 	vmCreateCmd.SetOut(&out)
 
 	if err := vmCreateCmd.RunE(vmCreateCmd, nil); err != nil {
@@ -770,8 +770,8 @@ func TestVMAddUsesPrompterAndDelegatesToManager(t *testing.T) {
 		newVMPrompter = oldPrompterFactory
 	}()
 
-	viper.Set("nemocua_services_version", "0.0.60")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "0.0.60")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 
 	want := vm.AddOptions{
 		Kind:                   vm.KindBYOVM,
@@ -859,8 +859,8 @@ func TestVMAddPassesConfiguredNeMoCUAServicesVersionToManager(t *testing.T) {
 		newVMPrompter = oldPrompterFactory
 	}()
 
-	viper.Set("nemocua_services_version", "0.0.60")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "0.0.60")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 
 	newVMPrompter = func(in io.Reader, out io.Writer) vmPrompter {
 		return fakeVMPrompter{opts: vm.AddOptions{
@@ -905,8 +905,8 @@ func TestVMAddServiceTagFlagOverridesConfiguredServicesVersion(t *testing.T) {
 	}()
 	t.Cleanup(func() { resetVMAddFlags(t) })
 
-	viper.Set("nemocua_services_version", "0.0.60")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "0.0.60")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 	if err := vmAddCmd.Flags().Set("service-tag", "v0.0.6"); err != nil {
 		t.Fatalf("set --service-tag: %v", err)
 	}
@@ -1174,8 +1174,8 @@ func TestVMAddPrintsProgressToStderrWithoutVerbose(t *testing.T) {
 	}()
 
 	verbose = false
-	viper.Set("nemocua_services_version", "0.0.60")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "0.0.60")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 	newVMPrompter = func(in io.Reader, out io.Writer) vmPrompter {
 		return fakeVMPrompter{opts: vm.AddOptions{
 			Kind:        vm.KindBYOVM,
@@ -1240,8 +1240,8 @@ func TestVMAddVerbosePrintsProgressToStderr(t *testing.T) {
 	}()
 
 	verbose = true
-	viper.Set("nemocua_services_version", "0.0.60")
-	t.Cleanup(func() { viper.Set("nemocua_services_version", "") })
+	viper.Set("noca_services_version", "0.0.60")
+	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 	newVMPrompter = func(in io.Reader, out io.Writer) vmPrompter {
 		return fakeVMPrompter{opts: vm.AddOptions{
 			Kind:        vm.KindBYOVM,

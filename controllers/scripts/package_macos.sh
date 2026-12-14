@@ -12,11 +12,11 @@ for name in browser_controller computer_controller terminal_controller; do
     lipo "dist/$name" -verify_arch "$arch"
     codesign --verify --strict "dist/$name"
 done
-build_venv="${NEMOCUA_BUILD_VENV:-venv}"
-if [ -z "${NEMOCUA_BUILD_VENV:-}" ] && [ ! -d "$build_venv" ] && [ -d .venv ]; then build_venv=.venv; fi
-"${NEMOCUA_BUILD_PYTHON:-$build_venv/bin/python}" scripts/stage_package.py \
+build_venv="${NOCA_BUILD_VENV:-venv}"
+if [ -z "${NOCA_BUILD_VENV:-}" ] && [ ! -d "$build_venv" ] && [ -d .venv ]; then build_venv=.venv; fi
+"${NOCA_BUILD_PYTHON:-$build_venv/bin/python}" scripts/stage_package.py \
     --platform macos --output "$package_dir"
-tag="${NEMOCUA_PACKAGE_TAG:-v0.0.0-dev-macos}"
+tag="${NOCA_PACKAGE_TAG:-v0.0.0-dev-macos}"
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$ ]] || { echo "Invalid package tag: $tag" >&2; exit 1; }
 archive="dist/nemocua-controllers-macos-$arch-$tag.tar.gz"
 COPYFILE_DISABLE=1 tar -czf "$archive" -C "$package_dir" .

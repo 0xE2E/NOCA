@@ -64,7 +64,7 @@ class MCPConfigurationTests(unittest.TestCase):
                 config.write_text(f'[mcp]\nregistry_file="{path.relative_to(root)}"\n')
                 sources = {
                     "TOML": {"config_path": config, "environ": {}},
-                    "environment": {"environ": {"NEMOCUA_AGENT_MCP__REGISTRY_FILE": str(path)}},
+                    "environment": {"environ": {"NOCA_AGENT_MCP__REGISTRY_FILE": str(path)}},
                     "CLI": {"mcp_registry_file": path, "environ": {}},
                 }
                 for source, kwargs in sources.items():

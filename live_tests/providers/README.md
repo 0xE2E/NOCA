@@ -160,9 +160,9 @@ require separate scenarios. OpenAI Responses is a separate TOML API choice and
 is not exercised by these Chat Completions tests. Anthropic Responses is rejected.
 
 To test NVIDIA routing directly without a VM or sandbox, export `NVIDIA_API_KEY`
-and run `NEMOCUA_NVIDIA_LIVE=1 go test ./internal/router -run '^TestNVIDIALiveRouter$' -v -count=1`
+and run `NOCA_NVIDIA_LIVE=1 go test ./internal/router -run '^TestNVIDIALiveRouter$' -v -count=1`
 from the repository root. This opt-in test calls the default NVIDIA endpoint
 through an isolated HTTP router and checks chat, streaming, and tool calls.
 
 The live router test defaults to `minimaxai/minimax-m3.1-flash`. Set
-`NEMOCUA_NVIDIA_LIVE_MODEL` to exercise another model authorized for your key.
+`NOCA_NVIDIA_LIVE_MODEL` to exercise another model authorized for your key.

@@ -244,7 +244,7 @@ asyncio.run(main())
                     self.store.request_input(task, token, request.request_id, asdict(request))
                     self.save(task, token, pending, "awaiting_input")
                 env = dict(os.environ)
-                if not env.get("NEMOCUA_TEST_INSTALLED"):
+                if not env.get("NOCA_TEST_INSTALLED"):
                     env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
                 child = await asyncio.to_thread(
                     subprocess.run,
