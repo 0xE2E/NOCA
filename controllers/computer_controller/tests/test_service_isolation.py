@@ -725,7 +725,7 @@ class ProductionSurfaceTests(unittest.TestCase):
             self.assertFalse(artifact_root.is_symlink())
             self.assertTrue(
                 artifact_root.name.startswith(
-                    "nemocua-computer-interaction-artifacts-"
+                    "noca-computer-interaction-artifacts-"
                 )
             )
             if os.name == "posix":

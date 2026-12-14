@@ -267,7 +267,7 @@ async def lifespan(app: FastAPI):
     app.state.root_registry = root_registry
     artifact_directory = tempfile.TemporaryDirectory(
         prefix=(
-            "nemocua-computer-interaction-artifacts-"
+            "noca-computer-interaction-artifacts-"
             f"{identity_authority.service_instance_id}-"
         )
     )
