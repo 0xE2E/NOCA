@@ -44,7 +44,7 @@ For example, a Linux host with an existing VNC desktop may use:
 ```bash
 REPO_URL=github.com/NVIDIA/NOCA.git
 REPO_SUBDIR=controllers
-TARGET_DIR=/opt/nemocua-services
+TARGET_DIR=/opt/noca-services
 VNC_MODE=existing
 VNC_PORT=5900
 VNC_DISPLAY=:1
