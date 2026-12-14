@@ -32,7 +32,7 @@ type Record struct {
 	Mode               string                 `yaml:"mode"`
 	CreatedAt          time.Time              `yaml:"created_at"`
 	UpdatedAt          time.Time              `yaml:"updated_at"`
-	NeMoCUAVersion     string                 `yaml:"nemocua_version"`
+	NOCAVersion        string                 `yaml:"noca_version"`
 	OpenShellVersion   string                 `yaml:"openshell_version"`
 	SandboxPackage     string                 `yaml:"sandbox_package"`
 	SandboxPackageHash string                 `yaml:"sandbox_package_hash"`

@@ -212,7 +212,7 @@ func assertCreatedMultipassUsername(t *testing.T, record Record) {
 
 func assertCreatedServiceDeployment(t *testing.T, record Record, detector *fakePlatformDetector, packages *fakeServicePackages, installer *fakeServiceInstaller) {
 	t.Helper()
-	if record.ServicePlatform != "linux-x86_64" || record.NeMoCUAServicesVersion != "0.0.60" || record.OS != "linux-x86_64" {
+	if record.ServicePlatform != "linux-x86_64" || record.NOCAServicesVersion != "0.0.60" || record.OS != "linux-x86_64" {
 		t.Fatalf("record service metadata = %#v, want linux package deployment metadata", record)
 	}
 	if record.ServiceAuthToken == "" {
@@ -294,7 +294,7 @@ func TestManagerCreateClonesStoppedBaseWithoutReprovisioning(t *testing.T) {
 
 	var progress []CreateProgressEvent
 	record, err := manager.Create(context.Background(), CreateOptions{
-		NeMoCUAServicesVersion: "0.0.66-dev-v29",
+		NOCAServicesVersion: "0.0.66-dev-v29",
 		Progress: func(event CreateProgressEvent) {
 			progress = append(progress, event)
 		},
@@ -333,8 +333,8 @@ func assertStoppedBaseClone(t *testing.T, record Record, mp *fakeMultipass, pack
 	if packages.calls != 0 || installer.calls != 0 || installer.refreshCalls != 1 {
 		t.Fatalf("package/install/refresh calls = %d/%d/%d, want 0/0/1", packages.calls, installer.calls, installer.refreshCalls)
 	}
-	if record.NeMoCUAServicesVersion != "0.0.66-dev-v29" {
-		t.Fatalf("record.NeMoCUAServicesVersion = %q", record.NeMoCUAServicesVersion)
+	if record.NOCAServicesVersion != "0.0.66-dev-v29" {
+		t.Fatalf("record.NOCAServicesVersion = %q", record.NOCAServicesVersion)
 	}
 }
 
@@ -647,7 +647,7 @@ func TestManagerCreatePassesRequestedServiceVersionToPackages(t *testing.T) {
 	_, packages, _, _ := configureCreateServiceDeployment(t, manager, "linux-arm64")
 
 	record, err := manager.Create(context.Background(), CreateOptions{
-		NeMoCUAServicesVersion: "0.0.77",
+		NOCAServicesVersion: "0.0.77",
 	})
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
@@ -1119,13 +1119,13 @@ func TestManagerAddBYOVMUsesProvidedAddressWithoutMultipass(t *testing.T) {
 	}
 
 	_, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "byovm-one",
-		Address:                "10.0.0.10",
-		Port:                   2222,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "byovm-one",
+		Address:             "10.0.0.10",
+		Port:                2222,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 	})
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
@@ -1219,8 +1219,8 @@ func TestManagerAddBYOVMAllowsLatestServiceVersionWhenConfigMissing(t *testing.T
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
 	}
-	if record.NeMoCUAServicesVersion != "0.0.61" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want 0.0.61", record.NeMoCUAServicesVersion)
+	if record.NOCAServicesVersion != "0.0.61" {
+		t.Fatalf("NOCAServicesVersion = %q, want 0.0.61", record.NOCAServicesVersion)
 	}
 	if len(validator.calls) != 1 {
 		t.Fatalf("validator.calls = %#v, want one SSH validation", validator.calls)
@@ -1256,13 +1256,13 @@ func TestManagerAddBYOVMPersistsServiceMetadata(t *testing.T) {
 	}
 
 	record, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "byovm-one",
-		Address:                "10.0.0.10",
-		Port:                   22,
-		Username:               "Administrator",
-		Password:               "ssh-secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "byovm-one",
+		Address:             "10.0.0.10",
+		Port:                22,
+		Username:            "Administrator",
+		Password:            "ssh-secret",
+		NOCAServicesVersion: "0.0.60",
 	})
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
@@ -1273,8 +1273,8 @@ func TestManagerAddBYOVMPersistsServiceMetadata(t *testing.T) {
 	if record.ServicePlatform != "windows" {
 		t.Fatalf("record.ServicePlatform = %q, want windows", record.ServicePlatform)
 	}
-	if record.NeMoCUAServicesVersion != "0.0.60" {
-		t.Fatalf("record.NeMoCUAServicesVersion = %q, want 0.0.60", record.NeMoCUAServicesVersion)
+	if record.NOCAServicesVersion != "0.0.60" {
+		t.Fatalf("record.NOCAServicesVersion = %q, want 0.0.60", record.NOCAServicesVersion)
 	}
 	if record.WindowsPythonPath != "" {
 		t.Fatalf("record.WindowsPythonPath = %q, want empty auto-managed path", record.WindowsPythonPath)
@@ -1312,13 +1312,13 @@ func TestManagerAddBYOVMDoesNotRequireWindowsPythonPromptBeforeInstall(t *testin
 	}
 
 	record, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "win-host",
-		Address:                "10.0.0.40",
-		Port:                   22,
-		Username:               "Administrator",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "win-host",
+		Address:             "10.0.0.40",
+		Port:                22,
+		Username:            "Administrator",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 	})
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
@@ -1372,13 +1372,13 @@ func TestManagerAddBYOVMDeploysServicesAndPersistsRecord(t *testing.T) {
 	}
 
 	record, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "win-host",
-		Address:                "10.0.0.40",
-		Port:                   22,
-		Username:               "Administrator",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "win-host",
+		Address:             "10.0.0.40",
+		Port:                22,
+		Username:            "Administrator",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 	})
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
@@ -1389,8 +1389,8 @@ func TestManagerAddBYOVMDeploysServicesAndPersistsRecord(t *testing.T) {
 	if record.WindowsPythonPath != "" {
 		t.Fatalf("WindowsPythonPath = %q, want empty auto-managed path", record.WindowsPythonPath)
 	}
-	if record.NeMoCUAServicesVersion != "0.0.60" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want 0.0.60", record.NeMoCUAServicesVersion)
+	if record.NOCAServicesVersion != "0.0.60" {
+		t.Fatalf("NOCAServicesVersion = %q, want 0.0.60", record.NOCAServicesVersion)
 	}
 	if record.OS != "windows" {
 		t.Fatalf("OS = %q, want windows", record.OS)
@@ -1442,13 +1442,13 @@ func TestManagerAddBYOVMRefreshesServiceAuthWhenPortsAlreadyActive(t *testing.T)
 
 	var progress []string
 	record, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "linux-host",
-		Address:                "10.0.0.50",
-		Port:                   22,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "linux-host",
+		Address:             "10.0.0.50",
+		Port:                22,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 		Progress: func(message string) {
 			progress = append(progress, message)
 		},
@@ -1485,8 +1485,8 @@ func assertActiveServicesAuthRefresh(t *testing.T, store *Store, packages *fakeS
 	if statusChecker.lastPlatform != "linux-x86_64" {
 		t.Fatalf("statusChecker.lastPlatform = %q, want linux-x86_64", statusChecker.lastPlatform)
 	}
-	if record.NeMoCUAServicesVersion != "" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want empty because existing service version is unknown", record.NeMoCUAServicesVersion)
+	if record.NOCAServicesVersion != "" {
+		t.Fatalf("NOCAServicesVersion = %q, want empty because existing service version is unknown", record.NOCAServicesVersion)
 	}
 	if record.ServiceAuthToken == "" {
 		t.Fatal("record.ServiceAuthToken is empty")
@@ -1538,13 +1538,13 @@ func TestManagerAddBYOVMDeploysServicesWhenPortsAreInactive(t *testing.T) {
 
 	var progress []string
 	record, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "linux-host",
-		Address:                "10.0.0.50",
-		Port:                   22,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "linux-host",
+		Address:             "10.0.0.50",
+		Port:                22,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 		Progress: func(message string) {
 			progress = append(progress, message)
 		},
@@ -1558,8 +1558,8 @@ func TestManagerAddBYOVMDeploysServicesWhenPortsAreInactive(t *testing.T) {
 	if installer.calls != 1 {
 		t.Fatalf("installer.calls = %d, want 1", installer.calls)
 	}
-	if record.NeMoCUAServicesVersion != "0.0.60" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want 0.0.60", record.NeMoCUAServicesVersion)
+	if record.NOCAServicesVersion != "0.0.60" {
+		t.Fatalf("NOCAServicesVersion = %q, want 0.0.60", record.NOCAServicesVersion)
 	}
 	if record.ServiceAuthToken == "" {
 		t.Fatal("record.ServiceAuthToken is empty")
@@ -1645,13 +1645,13 @@ func TestManagerAddBYOVMReportsVerboseProgress(t *testing.T) {
 
 	var progress []string
 	_, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "linux-host",
-		Address:                "10.0.0.50",
-		Port:                   22,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "linux-host",
+		Address:             "10.0.0.50",
+		Port:                22,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 		Progress: func(message string) {
 			progress = append(progress, message)
 		},
@@ -1700,13 +1700,13 @@ func TestManagerAddBYOVMPassesRequestedServiceVersionToPackages(t *testing.T) {
 	}
 
 	_, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "linux-host",
-		Address:                "10.0.0.50",
-		Port:                   22,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.77",
+		Kind:                KindBYOVM,
+		DisplayName:         "linux-host",
+		Address:             "10.0.0.50",
+		Port:                22,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.77",
 	})
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
@@ -1745,13 +1745,13 @@ func TestManagerAddBYOVMReportsPackageAndInstallerProgress(t *testing.T) {
 
 	var progress []string
 	_, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "win-host",
-		Address:                "10.0.0.40",
-		Port:                   22,
-		Username:               "Administrator",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "win-host",
+		Address:             "10.0.0.40",
+		Port:                22,
+		Username:            "Administrator",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 		Progress: func(message string) {
 			progress = append(progress, message)
 		},
@@ -1791,14 +1791,14 @@ func TestManagerAddBYOVMReportsVerboseDetailProgress(t *testing.T) {
 
 	var progress []string
 	_, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "linux-host",
-		Address:                "10.0.0.50",
-		Port:                   22,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
-		Verbose:                true,
+		Kind:                KindBYOVM,
+		DisplayName:         "linux-host",
+		Address:             "10.0.0.50",
+		Port:                22,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
+		Verbose:             true,
 		Progress: func(message string) {
 			progress = append(progress, message)
 		},
@@ -1838,13 +1838,13 @@ func TestManagerAddBYOVMDoesNotPersistWhenServiceInstallFails(t *testing.T) {
 	}
 
 	_, err := manager.Add(context.Background(), AddOptions{
-		Kind:                   KindBYOVM,
-		DisplayName:            "linux-host",
-		Address:                "10.0.0.50",
-		Port:                   22,
-		Username:               "ubuntu",
-		Password:               "secret",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                KindBYOVM,
+		DisplayName:         "linux-host",
+		Address:             "10.0.0.50",
+		Port:                22,
+		Username:            "ubuntu",
+		Password:            "secret",
+		NOCAServicesVersion: "0.0.60",
 	})
 	if err == nil || !strings.Contains(err.Error(), "install failed") {
 		t.Fatalf("Add() error = %v, want install failure", err)

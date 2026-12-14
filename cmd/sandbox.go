@@ -873,7 +873,7 @@ func renderSandboxCore(stdout io.Writer, view sandbox.View) error {
 	if _, err := fmt.Fprintf(stdout, "state: %s\n", view.Record.State); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(stdout, "noca_version: %s\n", view.Record.NeMoCUAVersion); err != nil {
+	if _, err := fmt.Fprintf(stdout, "noca_version: %s\n", view.Record.NOCAVersion); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(stdout, "openshell_version: %s\n", view.Record.OpenShellVersion); err != nil {

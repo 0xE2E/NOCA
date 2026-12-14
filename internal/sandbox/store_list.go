@@ -61,7 +61,7 @@ func recoveredSandboxRecord(live liveSandbox, installationID, gatewayName, gatew
 		Mode:              "managed",
 		CreatedAt:         now,
 		UpdatedAt:         now,
-		NeMoCUAVersion:    compat.NeMoCUAVersion,
+		NOCAVersion:       compat.NOCAVersion,
 		OpenShellVersion:  compat.OpenShellVersion,
 		HostPlatform:      platformForCompat(compat),
 		State:             live.State,

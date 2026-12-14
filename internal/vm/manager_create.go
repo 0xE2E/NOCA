@@ -85,7 +85,7 @@ func (m *Manager) prepareCreateManager() (func() time.Time, error) {
 }
 
 func newVMCreateWorkflow(m *Manager, opts CreateOptions, progress createProgressReporter, performanceNow func() time.Time) *vmCreateWorkflow {
-	requestedServicesVersion := strings.TrimSpace(opts.NeMoCUAServicesVersion)
+	requestedServicesVersion := strings.TrimSpace(opts.NOCAServicesVersion)
 	finalID := m.IDGenerator()
 	username := defaultCreateUsername
 	password := m.PasswordGenerator()
@@ -477,26 +477,26 @@ func (w *vmCreateWorkflow) serviceAuthOptions(connection SSHConnectionInfo) Serv
 
 func (w *vmCreateWorkflow) buildRecord(servicesVersion string) Record {
 	return Record{
-		ID:                     w.id,
-		Kind:                   KindMultipass,
-		DisplayName:            w.id,
-		Address:                w.info.IPv4,
-		Port:                   defaultSSHPort,
-		Username:               w.username,
-		Password:               w.password,
-		DesktopType:            "vnc",
-		DesktopHost:            w.info.IPv4,
-		DesktopPort:            defaultVNCPort,
-		DesktopPassword:        w.vncPassword,
-		DesktopWebURL:          MultipassDesktopWebURL(w.id),
-		ServiceAuthToken:       w.serviceAuthToken,
-		ServicePlatform:        w.platform,
-		NeMoCUAServicesVersion: servicesVersion,
-		ServiceTransport:       ServiceTransportHTTPS,
-		OS:                     strutil.FirstNonEmpty(w.platform, defaultCreateDisplayOS),
-		Status:                 StatusReady,
-		CreatedAt:              w.now,
-		UpdatedAt:              w.now,
+		ID:                  w.id,
+		Kind:                KindMultipass,
+		DisplayName:         w.id,
+		Address:             w.info.IPv4,
+		Port:                defaultSSHPort,
+		Username:            w.username,
+		Password:            w.password,
+		DesktopType:         "vnc",
+		DesktopHost:         w.info.IPv4,
+		DesktopPort:         defaultVNCPort,
+		DesktopPassword:     w.vncPassword,
+		DesktopWebURL:       MultipassDesktopWebURL(w.id),
+		ServiceAuthToken:    w.serviceAuthToken,
+		ServicePlatform:     w.platform,
+		NOCAServicesVersion: servicesVersion,
+		ServiceTransport:    ServiceTransportHTTPS,
+		OS:                  strutil.FirstNonEmpty(w.platform, defaultCreateDisplayOS),
+		Status:              StatusReady,
+		CreatedAt:           w.now,
+		UpdatedAt:           w.now,
 		Multipass: &MultipassDetails{
 			InstanceName: w.id,
 			CPUs:         defaultCreateCPUs,

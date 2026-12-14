@@ -53,7 +53,7 @@ func localVMAddOptions(cmd *cobra.Command) (vm.AddOptions, error) {
 	if name == "" || (cmd.Flags().Changed("host") && host == "") {
 		return vm.AddOptions{}, fmt.Errorf("--name and --host must not be empty")
 	}
-	return vm.AddOptions{Kind: vm.KindLocal, DisplayName: name, Address: host, NeMoCUAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd)}, nil
+	return vm.AddOptions{Kind: vm.KindLocal, DisplayName: name, Address: host, NOCAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd)}, nil
 }
 
 func init() { vmAddCmd.AddCommand(newVMAddLocalCommand()) }

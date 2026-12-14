@@ -55,8 +55,8 @@ var vmCreateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		reporter := newVMCreateReporter(cmd)
 		record, err := newVMManager().Create(cmd.Context(), vm.CreateOptions{
-			NeMoCUAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd),
-			Progress:               reporter.Handle,
+			NOCAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd),
+			Progress:            reporter.Handle,
 		})
 		if err != nil {
 			reporter.Close()
@@ -93,7 +93,7 @@ var vmAddCmd = &cobra.Command{
 			}
 		}
 		reporter := newVMAddReporter(cmd)
-		opts.NeMoCUAServicesVersion = vmServiceVersionFromFlagOrConfig(cmd)
+		opts.NOCAServicesVersion = vmServiceVersionFromFlagOrConfig(cmd)
 		opts.Verbose = verbose
 		opts.Progress = reporter.Handle
 		record, err := newVMManager().Add(cmd.Context(), opts)
@@ -270,7 +270,7 @@ func renderVMAddSummary(out io.Writer, record vm.Record) error {
 		record.DisplayName,
 		valueOrDash(record.Address),
 		valueOrDash(strutil.FirstNonEmpty(record.ServicePlatform, record.OS)),
-		valueOrDash(record.NeMoCUAServicesVersion),
+		valueOrDash(record.NOCAServicesVersion),
 		valueOrDash(string(record.Status)),
 	); err != nil {
 		return err
@@ -655,7 +655,7 @@ func renderVMGroup(out io.Writer, kind vm.Kind, records []vm.Record, linkedSandb
 		return err
 	}
 	for _, record := range records {
-		if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", record.DisplayName, record.Address, record.Username, record.Status, linkedSandboxByVM[record.ID], valueOrDash(record.NeMoCUAServicesVersion)); err != nil {
+		if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", record.DisplayName, record.Address, record.Username, record.Status, linkedSandboxByVM[record.ID], valueOrDash(record.NOCAServicesVersion)); err != nil {
 			return err
 		}
 	}

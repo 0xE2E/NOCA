@@ -590,7 +590,7 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 
 func TestSandboxCoreDisplaysNOCAVersion(t *testing.T) {
 	var stdout bytes.Buffer
-	view := sandbox.View{Record: sandbox.Record{NeMoCUAVersion: "1.2.3"}}
+	view := sandbox.View{Record: sandbox.Record{NOCAVersion: "1.2.3"}}
 	if err := renderSandboxCore(&stdout, view); err != nil {
 		t.Fatal(err)
 	}

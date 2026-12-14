@@ -59,7 +59,7 @@ type manifest struct {
 }
 
 type Compatibility struct {
-	NeMoCUAVersion      string           `json:"nemocua_version"`
+	NOCAVersion         string           `json:"noca_version"`
 	OpenShellVersion    string           `json:"openshell_version"`
 	ChecksumsURL        string           `json:"checksums_url"`
 	SandboxPackage      string           `json:"sandbox_package"`
@@ -694,7 +694,7 @@ func loadCompatibility() (Compatibility, error) {
 		return Compatibility{}, fmt.Errorf("sandbox assets: %w", err)
 	}
 	return Compatibility{
-		NeMoCUAVersion: buildinfo.Version, OpenShellVersion: data.OpenShellVersion,
+		NOCAVersion: buildinfo.Version, OpenShellVersion: data.OpenShellVersion,
 		ChecksumsURL: data.ChecksumsURL, SandboxPackage: data.SandboxPackage, Assets: data.Assets,
 		GatewayChecksumsURL: data.GatewayChecksumsURL, SandboxChecksumsURL: data.SandboxChecksumsURL,
 		GatewayAssets: data.GatewayAssets, SandboxAssets: data.SandboxAssets,

@@ -59,7 +59,7 @@ func newVMAddWorkflow(m *Manager, opts AddOptions, progress, detail addProgressR
 		opts:                     opts,
 		progress:                 progress,
 		detail:                   detail,
-		requestedServicesVersion: strings.TrimSpace(opts.NeMoCUAServicesVersion),
+		requestedServicesVersion: strings.TrimSpace(opts.NOCAServicesVersion),
 		address:                  opts.Address,
 		totalSteps:               addTotalSteps(opts.Kind),
 	}
@@ -297,21 +297,21 @@ func (w *vmAddWorkflow) connection() SSHConnectionInfo {
 
 func (w *vmAddWorkflow) serviceRecord(platform, serviceAuthToken, version string) Record {
 	return Record{
-		ID:                     w.opts.DisplayName,
-		Kind:                   w.opts.Kind,
-		DisplayName:            w.opts.DisplayName,
-		Address:                w.address,
-		Port:                   w.opts.Port,
-		Username:               w.opts.Username,
-		Password:               w.opts.Password,
-		ServiceAuthToken:       serviceAuthToken,
-		ServicePlatform:        platform,
-		NeMoCUAServicesVersion: version,
-		ServiceTransport:       ServiceTransportHTTPS,
-		OS:                     platform,
-		Status:                 StatusReady,
-		CreatedAt:              w.now,
-		UpdatedAt:              w.now,
+		ID:                  w.opts.DisplayName,
+		Kind:                w.opts.Kind,
+		DisplayName:         w.opts.DisplayName,
+		Address:             w.address,
+		Port:                w.opts.Port,
+		Username:            w.opts.Username,
+		Password:            w.opts.Password,
+		ServiceAuthToken:    serviceAuthToken,
+		ServicePlatform:     platform,
+		NOCAServicesVersion: version,
+		ServiceTransport:    ServiceTransportHTTPS,
+		OS:                  platform,
+		Status:              StatusReady,
+		CreatedAt:           w.now,
+		UpdatedAt:           w.now,
 	}
 }
 

@@ -31,7 +31,7 @@ func TestStoreRoundTrip(t *testing.T) {
 		Mode:               "managed",
 		CreatedAt:          now,
 		UpdatedAt:          now,
-		NeMoCUAVersion:     "dev",
+		NOCAVersion:        "dev",
 		OpenShellVersion:   "v0.0.25",
 		SandboxPackage:     "noca-ubuntu-24.04",
 		SandboxPackageHash: "abc",
@@ -299,7 +299,7 @@ func TestManagerCreateManagedInvokesOpenShellWithNameAndFrom(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
@@ -342,7 +342,7 @@ func TestManagerCreateManagedRetriesWhenGeneratedNameAlreadyExists(t *testing.T)
 
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
@@ -447,7 +447,7 @@ func TestManagerCreateManagedUsesReadyAwareCreateWhenAvailable(t *testing.T) {
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				NeMoCUAVersion:   "dev",
+				NOCAVersion:      "dev",
 				OpenShellVersion: "v0.0.25",
 				SandboxPackage:   "noca-ubuntu-24.04",
 				Assets: map[string]openshell.Asset{
@@ -709,7 +709,7 @@ func TestManagerCreateManagedPersistsManagedMetadata(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
@@ -743,7 +743,7 @@ func TestManagerCreateManagedWithParserPersistsAndRewritesConfig(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
@@ -805,7 +805,7 @@ func TestManagerCreateManagedSynchronizesLocalMCPPolicyAndDiscovery(t *testing.T
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				NeMoCUAVersion:   "dev",
+				NOCAVersion:      "dev",
 				OpenShellVersion: "v0.0.25",
 				SandboxPackage:   "noca-ubuntu-24.04",
 				Assets: map[string]openshell.Asset{
@@ -985,7 +985,7 @@ func TestManagerCreateManagedWithParserRewriteFailureSavesParserDisabled(t *test
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
@@ -1063,7 +1063,7 @@ func TestManagerCreateManagedRecordsLiteMetadata(t *testing.T) {
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				NeMoCUAVersion:   "dev",
+				NOCAVersion:      "dev",
 				OpenShellVersion: "v0.0.25",
 				SandboxPackage:   "noca-ubuntu-24.04",
 				Assets: map[string]openshell.Asset{
@@ -1244,7 +1244,7 @@ func TestManagerCreateManagedReturnsOpenShellOutputOnFailure(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
@@ -1773,7 +1773,7 @@ func TestManagerListUsesOpenShellInventoryAndUpdatesRegistry(t *testing.T) {
 		Mode:               "managed",
 		CreatedAt:          time.Date(2026, 4, 7, 12, 0, 0, 0, time.UTC),
 		UpdatedAt:          time.Date(2026, 4, 7, 12, 0, 0, 0, time.UTC),
-		NeMoCUAVersion:     "dev",
+		NOCAVersion:        "dev",
 		OpenShellVersion:   "v0.0.25",
 		SandboxPackage:     "noca-ubuntu-24.04",
 		SandboxPackageHash: "pkg-hash",
@@ -1788,7 +1788,7 @@ func TestManagerListUsesOpenShellInventoryAndUpdatesRegistry(t *testing.T) {
 
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
@@ -1880,7 +1880,7 @@ func TestManagerListRetainsMissingLocalRecords(t *testing.T) {
 
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.25",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
@@ -1957,7 +1957,7 @@ func TestManagerListRecoversOnlySandboxOwnedByThisInstallation(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeRuntime{
 		compat: openshell.Compatibility{
-			NeMoCUAVersion:   "dev",
+			NOCAVersion:      "dev",
 			OpenShellVersion: "v0.0.106",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},

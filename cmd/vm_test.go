@@ -42,7 +42,7 @@ func TestVMCreateUsesConfiguredServicesVersion(t *testing.T) {
 	newVMManager = func() vmManager {
 		return &fakeVMManager{
 			createFn: func(ctx context.Context, opts vm.CreateOptions) (vm.Record, error) {
-				gotVersion = opts.NeMoCUAServicesVersion
+				gotVersion = opts.NOCAServicesVersion
 				return vm.Record{DisplayName: "vm-alpha", Address: "192.168.64.8"}, nil
 			},
 		}
@@ -58,7 +58,7 @@ func TestVMCreateUsesConfiguredServicesVersion(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 	if gotVersion != "0.0.60" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want 0.0.60", gotVersion)
+		t.Fatalf("NOCAServicesVersion = %q, want 0.0.60", gotVersion)
 	}
 	if got := out.String(); !strings.Contains(got, "created vm vm-alpha at 192.168.64.8") {
 		t.Fatalf("output = %q, want create confirmation", got)
@@ -81,7 +81,7 @@ func TestVMCreateServiceTagFlagOverridesConfiguredServicesVersion(t *testing.T) 
 	newVMManager = func() vmManager {
 		return &fakeVMManager{
 			createFn: func(ctx context.Context, opts vm.CreateOptions) (vm.Record, error) {
-				gotVersion = opts.NeMoCUAServicesVersion
+				gotVersion = opts.NOCAServicesVersion
 				return vm.Record{DisplayName: "vm-alpha", Address: "192.168.64.8"}, nil
 			},
 		}
@@ -98,7 +98,7 @@ func TestVMCreateServiceTagFlagOverridesConfiguredServicesVersion(t *testing.T) 
 		t.Fatalf("RunE() error = %v", err)
 	}
 	if gotVersion != "0.0.6" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want 0.0.6", gotVersion)
+		t.Fatalf("NOCAServicesVersion = %q, want 0.0.6", gotVersion)
 	}
 }
 
@@ -439,7 +439,7 @@ func TestVMCreateAllowsMissingServicesVersion(t *testing.T) {
 	newVMManager = func() vmManager {
 		return &fakeVMManager{
 			createFn: func(ctx context.Context, opts vm.CreateOptions) (vm.Record, error) {
-				gotVersion = opts.NeMoCUAServicesVersion
+				gotVersion = opts.NOCAServicesVersion
 				return vm.Record{DisplayName: "vm-alpha", Address: "192.168.64.8"}, nil
 			},
 		}
@@ -453,7 +453,7 @@ func TestVMCreateAllowsMissingServicesVersion(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 	if gotVersion != "" {
-		t.Fatalf("NeMoCUAServicesVersion = %q, want empty", gotVersion)
+		t.Fatalf("NOCAServicesVersion = %q, want empty", gotVersion)
 	}
 	if got := out.String(); !strings.Contains(got, "created vm vm-alpha at 192.168.64.8") {
 		t.Fatalf("output = %q, want create confirmation", got)
@@ -642,8 +642,8 @@ func TestVMListGroupsMultipassAndBYOVM(t *testing.T) {
 		return &fakeVMManager{
 			listFn: func(context.Context) ([]vm.Record, error) {
 				return []vm.Record{
-					{ID: "m1", Kind: vm.KindMultipass, DisplayName: "mp-alpha", Address: "10.0.0.5", Username: "ubuntu", Status: vm.StatusReady, NeMoCUAServicesVersion: "0.0.61"},
-					{ID: "b1", Kind: vm.KindBYOVM, DisplayName: "byo-alpha", Address: "10.0.0.9", Username: "ubuntu", Status: vm.StatusStopped, NeMoCUAServicesVersion: "0.0.60"},
+					{ID: "m1", Kind: vm.KindMultipass, DisplayName: "mp-alpha", Address: "10.0.0.5", Username: "ubuntu", Status: vm.StatusReady, NOCAServicesVersion: "0.0.61"},
+					{ID: "b1", Kind: vm.KindBYOVM, DisplayName: "byo-alpha", Address: "10.0.0.9", Username: "ubuntu", Status: vm.StatusStopped, NOCAServicesVersion: "0.0.60"},
 				}, nil
 			},
 		}
@@ -774,15 +774,15 @@ func TestVMAddUsesPrompterAndDelegatesToManager(t *testing.T) {
 	t.Cleanup(func() { viper.Set("noca_services_version", "") })
 
 	want := vm.AddOptions{
-		Kind:                   vm.KindBYOVM,
-		DisplayName:            "byovm-one",
-		Address:                "10.0.0.20",
-		Port:                   2222,
-		Username:               "ubuntu",
-		Password:               "secret",
-		OS:                     "ubuntu-24.04",
-		InstanceName:           "",
-		NeMoCUAServicesVersion: "0.0.60",
+		Kind:                vm.KindBYOVM,
+		DisplayName:         "byovm-one",
+		Address:             "10.0.0.20",
+		Port:                2222,
+		Username:            "ubuntu",
+		Password:            "secret",
+		OS:                  "ubuntu-24.04",
+		InstanceName:        "",
+		NOCAServicesVersion: "0.0.60",
 	}
 	newVMPrompter = func(in io.Reader, out io.Writer) vmPrompter {
 		return fakeVMPrompter{opts: want}
@@ -798,11 +798,11 @@ func TestVMAddUsesPrompterAndDelegatesToManager(t *testing.T) {
 			addFn: func(ctx context.Context, opts vm.AddOptions) (vm.Record, error) {
 				got = opts
 				return vm.Record{
-					DisplayName:            opts.DisplayName,
-					Address:                opts.Address,
-					ServicePlatform:        "windows",
-					NeMoCUAServicesVersion: "0.0.60",
-					Status:                 vm.StatusReady,
+					DisplayName:         opts.DisplayName,
+					Address:             opts.Address,
+					ServicePlatform:     "windows",
+					NOCAServicesVersion: "0.0.60",
+					Status:              vm.StatusReady,
 				}, nil
 			},
 		}
@@ -835,8 +835,8 @@ func TestVMAddUsesPrompterAndDelegatesToManager(t *testing.T) {
 	if got.InstanceName != want.InstanceName {
 		t.Fatalf("Add() InstanceName = %q, want %q", got.InstanceName, want.InstanceName)
 	}
-	if got.NeMoCUAServicesVersion != want.NeMoCUAServicesVersion {
-		t.Fatalf("Add() NeMoCUAServicesVersion = %q, want %q", got.NeMoCUAServicesVersion, want.NeMoCUAServicesVersion)
+	if got.NOCAServicesVersion != want.NOCAServicesVersion {
+		t.Fatalf("Add() NOCAServicesVersion = %q, want %q", got.NOCAServicesVersion, want.NOCAServicesVersion)
 	}
 	output := out.String()
 	for _, want := range []string{
@@ -851,7 +851,7 @@ func TestVMAddUsesPrompterAndDelegatesToManager(t *testing.T) {
 	}
 }
 
-func TestVMAddPassesConfiguredNeMoCUAServicesVersionToManager(t *testing.T) {
+func TestVMAddPassesConfiguredNOCAServicesVersionToManager(t *testing.T) {
 	oldManagerFactory := newVMManager
 	oldPrompterFactory := newVMPrompter
 	defer func() {
@@ -891,8 +891,8 @@ func TestVMAddPassesConfiguredNeMoCUAServicesVersionToManager(t *testing.T) {
 	if err := vmAddCmd.RunE(vmAddCmd, nil); err != nil {
 		t.Fatalf("RunE() error = %v", err)
 	}
-	if got.NeMoCUAServicesVersion != "0.0.60" {
-		t.Fatalf("Add() NeMoCUAServicesVersion = %q, want 0.0.60", got.NeMoCUAServicesVersion)
+	if got.NOCAServicesVersion != "0.0.60" {
+		t.Fatalf("Add() NOCAServicesVersion = %q, want 0.0.60", got.NOCAServicesVersion)
 	}
 }
 
@@ -939,8 +939,8 @@ func TestVMAddServiceTagFlagOverridesConfiguredServicesVersion(t *testing.T) {
 	if err := vmAddCmd.RunE(vmAddCmd, nil); err != nil {
 		t.Fatalf("RunE() error = %v", err)
 	}
-	if got.NeMoCUAServicesVersion != "0.0.6" {
-		t.Fatalf("Add() NeMoCUAServicesVersion = %q, want 0.0.6", got.NeMoCUAServicesVersion)
+	if got.NOCAServicesVersion != "0.0.6" {
+		t.Fatalf("Add() NOCAServicesVersion = %q, want 0.0.6", got.NOCAServicesVersion)
 	}
 }
 
@@ -1208,11 +1208,11 @@ func TestVMAddPrintsProgressToStderrWithoutVerbose(t *testing.T) {
 				}
 				opts.Progress("[1/5] Validating SSH connectivity to 10.0.0.20:22")
 				return vm.Record{
-					DisplayName:            opts.DisplayName,
-					Address:                opts.Address,
-					ServicePlatform:        "windows",
-					NeMoCUAServicesVersion: "0.0.60",
-					Status:                 vm.StatusReady,
+					DisplayName:         opts.DisplayName,
+					Address:             opts.Address,
+					ServicePlatform:     "windows",
+					NOCAServicesVersion: "0.0.60",
+					Status:              vm.StatusReady,
 				}, nil
 			},
 		}
@@ -1276,11 +1276,11 @@ func TestVMAddVerbosePrintsProgressToStderr(t *testing.T) {
 				opts.Progress("  [detail] Service package cache path: /tmp/noca-services.zip")
 				opts.Progress("[OK] Target platform detected: windows")
 				return vm.Record{
-					DisplayName:            opts.DisplayName,
-					Address:                opts.Address,
-					ServicePlatform:        "windows",
-					NeMoCUAServicesVersion: "0.0.60",
-					Status:                 vm.StatusReady,
+					DisplayName:         opts.DisplayName,
+					Address:             opts.Address,
+					ServicePlatform:     "windows",
+					NOCAServicesVersion: "0.0.60",
+					Status:              vm.StatusReady,
 				}, nil
 			},
 		}
