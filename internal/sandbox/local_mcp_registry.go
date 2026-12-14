@@ -86,7 +86,7 @@ func (m *Manager) syncLocalMCPUnlocked(ctx context.Context, sandboxID string) er
 }
 
 func snapshotLocalMCPRegistry(registry localmcp.Registry) (string, func(), error) {
-	tempDir, err := os.MkdirTemp("", "nemocua-local-mcp-registry-*")
+	tempDir, err := os.MkdirTemp("", "noca-local-mcp-registry-*")
 	if err != nil {
 		return "", nil, fmt.Errorf("create local MCP registry snapshot directory: %w", err)
 	}

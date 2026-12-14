@@ -246,7 +246,7 @@ class LoopbackCallback:
                 self.result.cancel()
 
 
-METADATA_KEY, METADATA_COLLECTION = 'authorization-server', 'nemocua-oauth-metadata'
+METADATA_KEY, METADATA_COLLECTION = 'authorization-server', 'noca-oauth-metadata'
 DISCOVERY_KEY = 'discovery-context'
 
 

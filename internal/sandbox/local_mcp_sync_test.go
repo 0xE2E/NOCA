@@ -701,7 +701,7 @@ func (f *localMCPSyncRuntime) captureRegistrySnapshots() {
 	if f.tempRoot == "" {
 		return
 	}
-	matches, err := filepath.Glob(filepath.Join(f.tempRoot, "nemocua-local-mcp-registry-*", "servers.yaml"))
+	matches, err := filepath.Glob(filepath.Join(f.tempRoot, "noca-local-mcp-registry-*", "servers.yaml"))
 	if err != nil {
 		f.t.Fatalf("glob registry snapshots: %v", err)
 	}
