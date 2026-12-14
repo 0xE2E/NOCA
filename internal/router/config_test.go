@@ -110,7 +110,7 @@ func TestLoadConfig_ParserRoute(t *testing.T) {
 
 	content := `listen: ":8090"
 routes:
-  nemocua/parser:
+  noca/parser:
     provider: nvcf-parser
     model: omni-parser
     capability: parser
@@ -132,7 +132,7 @@ providers:
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("expected valid parser config, got %v", err)
 	}
-	route := cfg.Routes["nemocua/parser"]
+	route := cfg.Routes["noca/parser"]
 	if route.Capability != CapabilityParser {
 		t.Fatalf("parser route = %#v, want parser capability", route)
 	}
@@ -280,7 +280,7 @@ func TestAddRouteWithOptions_Parser(t *testing.T) {
 		},
 	}
 	err := cfg.AddRouteWithOptions(
-		"nemocua/parser",
+		"noca/parser",
 		"nvcf-parser",
 		"omni-parser",
 		CapabilityParser,
@@ -289,7 +289,7 @@ func TestAddRouteWithOptions_Parser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	route := cfg.Routes["nemocua/parser"]
+	route := cfg.Routes["noca/parser"]
 	if route.Capability != CapabilityParser {
 		t.Fatalf("parser route = %#v, want parser capability", route)
 	}

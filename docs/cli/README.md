@@ -212,19 +212,19 @@ noca gateway status  # wait until "Connected"
 
 # 2. Configure provider and routes
 #    The default sandbox/router setup in this repo uses two aliases:
-#    `nemocua/planning` and `nemocua/general`.
+#    `noca/planning` and `noca/general`.
 printf 'NVIDIA API key: '
 read -r -s NVIDIA_API_KEY
 printf '\n'
 export NVIDIA_API_KEY
 noca router provider create --name nvidia-prod --type nvidia --base-url https://integrate.api.nvidia.com --from-existing
 noca router route add \
-  --alias nemocua/planning \
+  --alias noca/planning \
   --provider nvidia-prod \
   --model '<available-model-id>' \
   --timeout 120
 noca router route add \
-  --alias nemocua/general \
+  --alias noca/general \
   --provider nvidia-prod \
   --model '<available-vision-model-id>' \
   --timeout 60
@@ -232,7 +232,7 @@ noca router route add \
 # Optional Omniparser route through the NOCA router. Parser is off by default
 # in every sandbox until `sandbox create --parser` or `sandbox edit --parser`.
 # The packaged sandbox config posts parser requests to
-# http://host.openshell.internal:8090/v1/completions with X-Model-Id: nemocua/parser.
+# http://host.openshell.internal:8090/v1/completions with X-Model-Id: noca/parser.
 # The router then posts image-only JSON to this NVCF provider's full base URL.
 export NVCF_API_KEY="<your-nvcf-api-key>"
 noca router provider create \
@@ -241,7 +241,7 @@ noca router provider create \
   --base-url 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/<your-function-id>' \
   --from-existing
 noca router route add \
-  --alias nemocua/parser \
+  --alias noca/parser \
   --provider nvcf-parser \
   --model omni-parser \
   --capability parser \
@@ -268,8 +268,8 @@ noca router probe <sandbox-name>
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 30 -- \
   curl -s --max-time 20 http://host.openshell.internal:8090/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "X-Model-Id: nemocua/planning" \
-  -d '{"model":"nemocua/planning","messages":[{"role":"user","content":"What is 2+2? Answer with just the number."}],"max_tokens":10}' \
+  -H "X-Model-Id: noca/planning" \
+  -d '{"model":"noca/planning","messages":[{"role":"user","content":"What is 2+2? Answer with just the number."}],"max_tokens":10}' \
   < /dev/null
 ```
 
@@ -287,7 +287,7 @@ openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
+  -H "X-Model-Id: noca/parser" \
   -d @/tmp/nemocua-parser-payload.json \
   < /dev/null
 ```
@@ -439,13 +439,13 @@ noca router provider create \
   --base-url https://integrate.api.nvidia.com \
   --from-existing
 noca router route add \
-  --alias nemocua/general \
+  --alias noca/general \
   --provider nvidia-prod \
   --model '<available-vision-model-id>' \
   --capability chat \
   --timeout 60
 noca router route add \
-  --alias nemocua/planning \
+  --alias noca/planning \
   --provider nvidia-prod \
   --model '<available-model-id>' \
   --capability chat \
@@ -462,7 +462,7 @@ noca router provider create \
   --base-url 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/<your-function-id>' \
   --from-existing
 noca router route add \
-  --alias nemocua/parser \
+  --alias noca/parser \
   --provider nvcf-parser \
   --model omni-parser \
   --capability parser \
@@ -491,9 +491,9 @@ Expected route table shape:
 
 ```text
 ALIAS            PROVIDER     MODEL          CAPABILITY  TIMEOUT
-nemocua/general   nvidia-prod  ...            chat        60
-nemocua/planning  nvidia-prod  ...            chat        120
-nemocua/parser    nvcf-parser  omni-parser    parser      30
+noca/general     nvidia-prod  ...            chat        60
+noca/planning    nvidia-prod  ...            chat        120
+noca/parser      nvcf-parser  omni-parser    parser      30
 ```
 
 4. Create a parser-enabled sandbox, or enable parser on an existing one:
@@ -529,7 +529,7 @@ Expected:
 ```toml
 [parser]
 enabled = true
-model = "nemocua/parser"
+model = "noca/parser"
 base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout = 30
@@ -550,7 +550,7 @@ python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").
 curl -s --max-time 45 http://127.0.0.1:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
+  -H "X-Model-Id: noca/parser" \
   -d @/tmp/nemocua-parser-payload.json
 ```
 
@@ -563,7 +563,7 @@ openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
+  -H "X-Model-Id: noca/parser" \
   -d @/tmp/nemocua-parser-payload.json \
   < /dev/null
 ```
@@ -577,8 +577,8 @@ This exercises the production route used by the agent: sandbox → OpenShell HTT
 # OpenShell-supported completions path shown above.
 curl -s http://127.0.0.1:8090/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
-  -d '{"model":"nemocua/parser","messages":[]}'
+  -H "X-Model-Id: noca/parser" \
+  -d '{"model":"noca/parser","messages":[]}'
 ```
 
 This should return a JSON error with code `capability_mismatch`.
@@ -625,7 +625,7 @@ Native, Lite, and Codex sandboxes start with `[services].base_host = "services-v
 
 Native tasks run sequentially and require tool approvals by default. Pass `--approve-tools` with `task start --query` to pre-approve all available tools for a new native task. The agent saves that policy; omit the flag when resuming. The flag is supported only for native-agent tasks and cannot change an existing task's approval policy. `task start --query` creates a new task; starting an existing task with a query fails. Omit `--query` to resume a suspended or interrupted task. Inspect pending requests with `task status`, record an approval with `task respond --request-id <id> --decision approve` (or `deny`), then resume. Input requests use `--message` instead of `--decision`. Startup succeeds only after the launched process acknowledges ownership in the persisted event log. Native task listing, status, events, logs, result, stop and context injection use the agent's public CLI. Native task destruction, plan-history commands, and tool catalog inspection on non-Lite sandboxes report that they are unsupported.
 
-Codex sandboxes are created with `noca sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `nemocua/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
+Codex sandboxes are created with `noca sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `noca/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
 
 The validated `v0.1.0-dev-codex-v1` image is Linux ARM64. Its digest is `sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f`; use `--agent-image ghcr.io/nvidia/nemocua@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f` to pin those contents explicitly. The derived build adapts process cleanup to OpenShell’s positive-PID signal policy and rejects an unexpected runner implementation. Codex images remain outside the native/Lite signing-key check.
 
@@ -645,13 +645,13 @@ The packaged sandbox config defaults parser to the NOCA router, but keeps it dis
 ```toml
 [parser]
 enabled = false
-model = "nemocua/parser"
+model = "noca/parser"
 base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout = 30
 ```
 
-That shape matters. The only supported parser is Omniparser, represented by `model = "nemocua/parser"` in the sandbox and `model = "omni-parser"` in the router route metadata. The NOCA agent parser client posts directly to `base_url`, sends `X-Model-Id: nemocua/parser`, and sends an image-only JSON body. OpenShell permits standard inference paths such as `/v1/completions`; the NOCA router then uses the `X-Model-Id` header to select the parser-capability route and forward the image-only parser request upstream.
+That shape matters. The only supported parser is Omniparser, represented by `model = "noca/parser"` in the sandbox and `model = "omni-parser"` in the router route metadata. The NOCA agent parser client posts directly to `base_url`, sends `X-Model-Id: noca/parser`, and sends an image-only JSON body. OpenShell permits standard inference paths such as `/v1/completions`; the NOCA router then uses the `X-Model-Id` header to select the parser-capability route and forward the image-only parser request upstream.
 
 When parser is enabled in the sandbox, the runtime flow is:
 
@@ -660,7 +660,7 @@ NOCA agent screenshot tool
   → raw desktop screenshot from nemocua-services
   → vision analysis through normal LLM route
   → optional parser POST http://host.openshell.internal:8090/v1/completions
-       headers: X-Model-Id: nemocua/parser
+       headers: X-Model-Id: noca/parser
        body:    {"image":"<base64_png>"}
   → OpenShell HTTP policy enforcement
   → NOCA router /v1/completions

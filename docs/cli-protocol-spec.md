@@ -184,7 +184,7 @@ noca sandbox edit <sandbox> --no-parser
 
 Behavior:
 
-1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `nemocua/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
+1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `noca/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
 2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.nemocua/sandboxes.yaml`.
 3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
 4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.

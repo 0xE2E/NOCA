@@ -502,13 +502,13 @@ When screenshot parsing is enabled, the native agent sends a computer screenshot
 
 Managed clients address a fixed host-router endpoint. Route aliases select the provider, upstream model, request handler, and timeout. Sandbox network policy permits the router connection; it does not configure the provider or establish model access.
 
-The host router exposes a fixed API base and resolves model aliases per request. The packaged agent expects `nemocua/planning` and `nemocua/general`; an unconfigured router has no provider records or routes. Create those mappings explicitly using model IDs available to the provider account.
+The host router exposes a fixed API base and resolves model aliases per request. The packaged agent expects `noca/planning` and `noca/general`; an unconfigured router has no provider records or routes. Create those mappings explicitly using model IDs available to the provider account.
 
 ```bash
 # Run in a shell where NVIDIA_API_KEY is already exported.
 noca router provider create --name nvidia-prod --type nvidia --from-existing
-noca router route add --alias nemocua/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
-noca router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
+noca router route add --alias noca/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
+noca router route add --alias noca/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 noca router start
 noca router probe <sandbox-id>
 ```
@@ -563,7 +563,7 @@ client = OpenAI(
     api_key="unused",
 )
 response = client.chat.completions.create(
-    model="nemocua/general",
+    model="noca/general",
     messages=[{"role": "user", "content": "Reply OK"}],
 )
 ```
@@ -578,12 +578,12 @@ The CLI persists these provider/route fields in `~/.nemocua/router.yaml`. Replac
 listen: ":8090"
 public_url: http://host.openshell.internal:8090/v1
 routes:
-  nemocua/planning:
+  noca/planning:
     provider: nvidia-prod
     model: <available-model-id>
     capability: chat
     timeout: 60
-  nemocua/general:
+  noca/general:
     provider: nvidia-prod
     model: <available-vision-model-id>
     capability: chat

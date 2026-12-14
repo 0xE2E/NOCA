@@ -67,7 +67,7 @@ Use `router provider`, `router route`, and `guardrail` commands to validate and 
 | `guardrails.url`, `.config_id`, `.model` | Independent input-check service and its selected configuration/model |
 | `guardrails.timeout_seconds` | Positive check timeout; defaults to 5 when enabled and omitted/zero |
 
-Managed native configuration selects `nemocua/planning` for the planner, `nemocua/general` for other model roles, and `nemocua/parser` for optional image parsing. These aliases select router entries; they do not provision upstream models. The router's built-in `nemocua/_probe` response only tests connectivity.
+Managed native configuration selects `noca/planning` for the planner, `noca/general` for other model roles, and `noca/parser` for optional image parsing. These aliases select router entries; they do not provision upstream models. The router's built-in `nemocua/_probe` response only tests connectivity.
 
 Environment credentials must be available to the host process that resolves them. A provider update can restart an owned router using the updating CLI process's environment. Stdin credentials are process-local and do not persist for a later independent start. See [Credentials](/docs/docs/credentials) for saved references.
 
@@ -139,7 +139,7 @@ Fraction-based compaction uses context capacity after reserving output tokens (`
 | Section | Fields and effective behavior |
 | --- | --- |
 | `[services]` | `base_host`, `computer_use_port`, `browser_port`, `terminal_use_port`, or explicit `computer_use_url`, `browser_url`, `terminal_use_url`. Explicit URLs win; derived URLs use HTTPS. Ports default to 8000/8001/8002. `ca_file`, `auth_header` (default `Authorization`), and `auth_token` configure controller trust/admission. |
-| `[parser]` | `enabled` defaults false. Packaged `model` is `nemocua/parser`, `base_url` is the router's `/v1/completions`, `api_key` is `dummy`, and `timeout_seconds` is 30. Optional `ca_file` supplies trust. Enabling requires a parser URL. |
+| `[parser]` | `enabled` defaults false. Packaged `model` is `noca/parser`, `base_url` is the router's `/v1/completions`, `api_key` is `dummy`, and `timeout_seconds` is 30. Optional `ca_file` supplies trust. Enabling requires a parser URL. |
 | `[skills]` | `enabled` defaults true. `NEMOCUA_SKILLS_DIR` selects the native skill directory. |
 | `[mcp]` | `registry_file`, inline `servers`, `max_results` (default 1, range 1–10), `description_limit` (default 600, range 80–600), and positive `timeout_seconds` (default 30). Inline definitions override same-name registry entries. |
 | `[transfer]` | `relay_socket` defaults to `/sandbox/.nemocua/mcp/relay/socket`. The socket setting does not create a host worker or target transport. |

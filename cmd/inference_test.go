@@ -61,10 +61,10 @@ func runRouteUpdate(t *testing.T, oldAlias, alias, provider, model, capability, 
 
 func TestRouterRouteUpdateAppliesCapability(t *testing.T) {
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityChat, Timeout: 60},
+		"noca/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityChat, Timeout: 60},
 	})
 
-	if err := runRouteUpdate(t, "nemocua/planning", "nemocua/planning", "nvidia", "cua-vl-72b", router.CapabilityParser, "90"); err != nil {
+	if err := runRouteUpdate(t, "noca/planning", "noca/planning", "nvidia", "cua-vl-72b", router.CapabilityParser, "90"); err != nil {
 		t.Fatalf("route update RunE error = %v", err)
 	}
 
@@ -72,9 +72,9 @@ func TestRouterRouteUpdateAppliesCapability(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	route, ok := updated.Routes["nemocua/planning"]
+	route, ok := updated.Routes["noca/planning"]
 	if !ok {
-		t.Fatal("route nemocua/planning missing after update")
+		t.Fatal("route noca/planning missing after update")
 	}
 	if route.Capability != router.CapabilityParser {
 		t.Fatalf("route capability = %q, want %q", route.Capability, router.CapabilityParser)
@@ -86,11 +86,11 @@ func TestRouterRouteUpdateAppliesCapability(t *testing.T) {
 
 func TestRouterRouteUpdatePreservesUnspecifiedFields(t *testing.T) {
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityParser, Timeout: 60},
+		"noca/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityParser, Timeout: 60},
 	})
 
 	// Change only --timeout; everything else should be preserved.
-	if err := runRouteUpdate(t, "nemocua/planning", "", "", "", "", "120"); err != nil {
+	if err := runRouteUpdate(t, "noca/planning", "", "", "", "", "120"); err != nil {
 		t.Fatalf("route update RunE error = %v", err)
 	}
 
@@ -98,9 +98,9 @@ func TestRouterRouteUpdatePreservesUnspecifiedFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	route, ok := updated.Routes["nemocua/planning"]
+	route, ok := updated.Routes["noca/planning"]
 	if !ok {
-		t.Fatal("route nemocua/planning missing after update")
+		t.Fatal("route noca/planning missing after update")
 	}
 	if route.Provider != "nvidia" || route.Model != "cua-vl-72b" || route.Capability != router.CapabilityParser {
 		t.Fatalf("unspecified fields changed: %+v", route)
@@ -113,10 +113,10 @@ func TestRouterRouteUpdatePreservesUnspecifiedFields(t *testing.T) {
 func TestRouterRouteUpdateInvalidProviderLeavesRouteIntact(t *testing.T) {
 	original := router.Route{Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityChat, Timeout: 60}
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": original,
+		"noca/planning": original,
 	})
 
-	err := runRouteUpdate(t, "nemocua/planning", "nemocua/planning", "does-not-exist", "cua-vl-72b", router.CapabilityChat, "60")
+	err := runRouteUpdate(t, "noca/planning", "noca/planning", "does-not-exist", "cua-vl-72b", router.CapabilityChat, "60")
 	if err == nil {
 		t.Fatal("expected error updating route with non-existent provider, got nil")
 	}
@@ -125,9 +125,9 @@ func TestRouterRouteUpdateInvalidProviderLeavesRouteIntact(t *testing.T) {
 	if loadErr != nil {
 		t.Fatalf("LoadConfig() error = %v", loadErr)
 	}
-	route, ok := reloaded.Routes["nemocua/planning"]
+	route, ok := reloaded.Routes["noca/planning"]
 	if !ok {
-		t.Fatal("route nemocua/planning was removed after a failed update")
+		t.Fatal("route noca/planning was removed after a failed update")
 	}
 	if route != original {
 		t.Fatalf("route mutated after failed update: got %+v, want %+v", route, original)
@@ -230,7 +230,7 @@ func TestRouterProbeRejectsBindingDriftBeforeStartingRouter(t *testing.T) {
 
 func TestNewSupervisorKeepsRouterAvailableWhenManagedGatewayIsMissing(t *testing.T) {
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": {Provider: "nvidia", Model: "model", Capability: router.CapabilityChat, Timeout: 60},
+		"noca/planning": {Provider: "nvidia", Model: "model", Capability: router.CapabilityChat, Timeout: 60},
 	})
 	cfg, err := router.LoadConfig(cfgPath)
 	if err != nil {

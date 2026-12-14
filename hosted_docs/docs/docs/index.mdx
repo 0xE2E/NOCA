@@ -32,11 +32,11 @@ The target can be prepared before the gateway or router. The dependency that mat
 
 | Mode | Action selection | Required model setup | Start with |
 | --- | --- | --- | --- |
-| Native | NOCA planner and executors | `nemocua/planning` for the planner; `nemocua/general` for executor and vision roles; packaged model API is Chat Completions | `noca sandbox create`, then `noca task start` |
-| Codex | Codex task runner | `nemocua/general` with an upstream supporting `/v1/responses` | `noca sandbox create --codex`, then `noca task start` |
-| Lite | Operator, script, or local coding agent | No reasoning-model route; `nemocua/parser` only when screenshot parsing is enabled | `noca sandbox create --lite`, then `noca task session start`, `noca task view`, and `noca task send` |
+| Native | NOCA planner and executors | `noca/planning` for the planner; `noca/general` for executor and vision roles; packaged model API is Chat Completions | `noca sandbox create`, then `noca task start` |
+| Codex | Codex task runner | `noca/general` with an upstream supporting `/v1/responses` | `noca sandbox create --codex`, then `noca task start` |
+| Lite | Operator, script, or local coding agent | No reasoning-model route; `noca/parser` only when screenshot parsing is enabled | `noca sandbox create --lite`, then `noca task session start`, `noca task view`, and `noca task send` |
 
-These aliases are the names requested by the packaged sandbox configuration. Each router alias maps to a provider registration and its upstream model ID; `nemocua/general` is not a provider model name. The runtime is selected at sandbox creation. Native and Codex run autonomous tasks; Lite records explicit requests selected by its caller.
+These aliases are the names requested by the packaged sandbox configuration. Each router alias maps to a provider registration and its upstream model ID; `noca/general` is not a provider model name. The runtime is selected at sandbox creation. Native and Codex run autonomous tasks; Lite records explicit requests selected by its caller.
 
 ## Using NOCA
 

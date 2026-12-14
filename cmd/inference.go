@@ -761,7 +761,7 @@ func newSupervisor(cfgPath string) (*router.Supervisor, error) {
 }
 
 func init() {
-	routerRouteAddCmd.Flags().String("alias", "", "Model alias (e.g. nemocua/planning)")
+	routerRouteAddCmd.Flags().String("alias", "", "Model alias (e.g. noca/planning)")
 	routerRouteAddCmd.Flags().String("provider", "", "Upstream provider name")
 	routerRouteAddCmd.Flags().String("model", "", "Upstream model ID")
 	routerRouteAddCmd.Flags().String("capability", router.CapabilityChat, "Route capability (chat|parser)")

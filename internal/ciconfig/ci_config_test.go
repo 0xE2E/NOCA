@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -464,6 +465,33 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDocumentedRoutesMatchSandboxDefaults(t *testing.T) {
+	files, err := sandboxpkg.EmbeddedFiles(sandboxpkg.PackageConfig{AgentRuntime: sandboxpkg.RuntimeNative})
+	if err != nil {
+		t.Fatal(err)
+	}
+	type route struct{ Model string }
+	var config struct {
+		Models struct{ Planner, Default route }
+		Parser route
+	}
+	if err := toml.Unmarshal([]byte(files["config.toml"]), &config); err != nil {
+		t.Fatal(err)
+	}
+
+	quickstart := readRepositoryFile(t, "hosted_docs/docs/quickstart/index.mdx")
+	inference := readRepositoryFile(t, "hosted_docs/docs/docs/inference.mdx")
+	for _, alias := range []string{config.Models.Planner.Model, config.Models.Default.Model, config.Parser.Model} {
+		command := "noca router route add --alias " + alias + " "
+		if !strings.Contains(inference, command) {
+			t.Errorf("inference guide must register the sandbox route %q", alias)
+		}
+		if alias != config.Parser.Model && !strings.Contains(quickstart, command) {
+			t.Errorf("quickstart must register the sandbox route %q", alias)
+		}
 	}
 }
 

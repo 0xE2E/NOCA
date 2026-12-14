@@ -149,7 +149,7 @@ The Model Router is:
 - **Low overhead** — HTTP rewrite + forward only
 - **Hot-reloadable** — route table changes do not require sandbox recreation
 
-Parser execution still happens in the NOCA agent: the computer-control screenshot flow decides whether parser is enabled, calls its configured parser endpoint, and combines parsed elements with vision analysis. When the agent is configured to use the NOCA router, it sends parser requests to `/v1/completions` with `X-Model-Id: nemocua/parser`; OpenShell permits that standard inference path, and the router uses the alias header to select the parser-capability route. The router posts directly to the parser provider `base_url`, forwards only the screenshot image, and returns parser JSON unchanged. For parser providers, `base_url` is the exact upstream POST target. NOCA services provide raw desktop control and do not contain NVCF/parser client logic.
+Parser execution still happens in the NOCA agent: the computer-control screenshot flow decides whether parser is enabled, calls its configured parser endpoint, and combines parsed elements with vision analysis. When the agent is configured to use the NOCA router, it sends parser requests to `/v1/completions` with `X-Model-Id: noca/parser`; OpenShell permits that standard inference path, and the router uses the alias header to select the parser-capability route. The router posts directly to the parser provider `base_url`, forwards only the screenshot image, and returns parser JSON unchanged. For parser providers, `base_url` is the exact upstream POST target. NOCA services provide raw desktop control and do not contain NVCF/parser client logic.
 
 #### NeMo Guardrails input preflight
 
@@ -391,7 +391,7 @@ Lite mode is the direct-service path for harnesses or operators that want to do 
 
 ### The Problem
 
-OpenShell network policy permits access to the router; the router selects the upstream model per request. The default router setup used by this repo defines two primary aliases: `nemocua/planning` and `nemocua/general`.
+OpenShell network policy permits access to the router; the router selects the upstream model per request. The default router setup used by this repo defines two primary aliases: `noca/planning` and `noca/general`.
 
 ### The Solution: NOCA Model Router
 
@@ -402,8 +402,8 @@ A lite, config-driven Go HTTP proxy that presents a single OpenAI-compatible end
 noca router provider create --name nvidia-prod --type nvidia --base-url https://integrate.api.nvidia.com --from-existing
 
 # Define alias routes
-noca router route add --alias nemocua/planning --provider nvidia-prod --model '<available-vision-model-id>' --timeout 120
-noca router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
+noca router route add --alias noca/planning --provider nvidia-prod --model '<available-vision-model-id>' --timeout 120
+noca router route add --alias noca/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 
 # Start the host-local HTTP router on fixed port 8090
 noca router start
@@ -419,11 +419,11 @@ The route table lives in `~/.nemocua/router.yaml`:
 ```yaml
 listen: ":8090"
 routes:
-  nemocua/planning:
+  noca/planning:
     provider: openai-prod
     model: gpt-5
     timeout: 120
-  nemocua/general:
+  noca/general:
     provider: nvidia-prod
     model: <available-vision-model-id>
     timeout: 60
@@ -473,14 +473,14 @@ noca guardrail disable
 - **Anthropic** — credentials sourced from `ANTHROPIC_API_KEY`
 - **Local server** — Ollama, vLLM, LM Studio, or host-backed inference reachable from the host
 
-By default, the sandbox package in this repo points its primary LLM calls at `nemocua/general` and its planning-oriented calls at `nemocua/planning`.
+By default, the sandbox package in this repo points its primary LLM calls at `noca/general` and its planning-oriented calls at `noca/planning`.
 
 ### Model Alias Ownership
 
 Model aliases are configured router-wide through `noca router route`. The sandbox config selects which aliases its models use. `noca sandbox model` is reserved and does not implement per-sandbox overrides.
 
 ```bash
-noca router route add --alias nemocua/planning --provider openai-prod --model gpt-5
+noca router route add --alias noca/planning --provider openai-prod --model gpt-5
 noca router route list
 ```
 
@@ -493,14 +493,14 @@ client = OpenAI(base_url="http://host.openshell.internal:8090/v1", api_key="unus
 
 # The optional X-Model-Id header takes precedence over the body model
 plan = client.chat.completions.create(
-    model="nemocua/planning",
+    model="noca/planning",
     messages=[...],
-    extra_headers={"X-Model-Id": "nemocua/planning"}
+    extra_headers={"X-Model-Id": "noca/planning"}
 )
 general = client.chat.completions.create(
-    model="nemocua/general",
+    model="noca/general",
     messages=[...],
-    extra_headers={"X-Model-Id": "nemocua/general"}
+    extra_headers={"X-Model-Id": "noca/general"}
 )
 ```
 
@@ -538,7 +538,7 @@ noca router
 ├── route                          Manage model alias routes
 │   │
 │   ├── add                        Add a route mapping alias → provider/model
-│   │   --alias <alias>              Model alias (e.g. nemocua/planning)
+│   │   --alias <alias>              Model alias (e.g. noca/planning)
 │   │   --provider <name>            Provider name (must exist in config)
 │   │   --model <model-id>           Upstream model ID (e.g. '<available-vision-model-id>')
 │   │   [--timeout <seconds>]        Per-request timeout (default: 60)
@@ -593,11 +593,11 @@ listen: ":8090"                              # Mandatory port; no automatic fall
 public_url: http://host.openshell.internal:8090/v1  # Fixed sandbox-facing API base
                                              # (fixed default when omitted)
 routes:
-  nemocua/planning:
+  noca/planning:
     provider: nvidia-prod
     model: <available-vision-model-id>
     timeout: 120
-  nemocua/general:
+  noca/general:
     provider: nvidia-prod
     model: <available-vision-model-id>
     timeout: 60

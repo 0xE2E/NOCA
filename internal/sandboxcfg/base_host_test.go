@@ -127,7 +127,7 @@ func TestParserEnabledRewriteUpdatesExistingEnabledAndPreservesFields(t *testing
 	input := strings.Join([]string{
 		"[parser]",
 		"enabled = false",
-		"model = \"nemocua/parser\"",
+		"model = \"noca/parser\"",
 		"base_url = \"https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/abc\"",
 		"api_key = \"not-needed\"",
 		"timeout = 30",
@@ -144,7 +144,7 @@ func TestParserEnabledRewriteUpdatesExistingEnabledAndPreservesFields(t *testing
 	}
 	for _, want := range []string{
 		"enabled = true",
-		"model = \"nemocua/parser\"",
+		"model = \"noca/parser\"",
 		"base_url = \"https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/abc\"",
 		"api_key = \"not-needed\"",
 		"timeout = 30",
@@ -162,7 +162,7 @@ func TestParserEnabledRewriteUpdatesExistingEnabledAndPreservesFields(t *testing
 func TestParserEnabledRewriteInsertsEnabledIntoExistingParserSection(t *testing.T) {
 	input := strings.Join([]string{
 		"[models]",
-		"default = \"nemocua/general\"",
+		"default = \"noca/general\"",
 		"",
 		"[parser]",
 		"model = \"omni-parser\"",
@@ -211,7 +211,7 @@ func TestParserEnabledRewriteAppendsMinimalParserSectionWhenMissing(t *testing.T
 func TestParserEnabledRewriteDisablesWithoutRemovingParserSection(t *testing.T) {
 	input := strings.Join([]string{
 		"[parser]",
-		"model = \"nemocua/parser\"",
+		"model = \"noca/parser\"",
 		"enabled = true",
 		"",
 	}, "\n")
@@ -222,7 +222,7 @@ func TestParserEnabledRewriteDisablesWithoutRemovingParserSection(t *testing.T) 
 		t.Fatalf("stdout = %q", stdout)
 	}
 	parserSection := section(t, output, "[parser]")
-	if !strings.Contains(parserSection, "enabled = false") || !strings.Contains(parserSection, "model = \"nemocua/parser\"") {
+	if !strings.Contains(parserSection, "enabled = false") || !strings.Contains(parserSection, "model = \"noca/parser\"") {
 		t.Fatalf("parser section not preserved while disabling:\n%s", parserSection)
 	}
 }

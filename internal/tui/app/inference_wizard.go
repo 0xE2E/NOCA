@@ -70,9 +70,9 @@ func modelPresets(providerType, capability string) []string {
 
 func defaultAlias(capability string) string {
 	if capability == "parser" {
-		return "nemocua/parser"
+		return "noca/parser"
 	}
-	return "nemocua/general"
+	return "noca/general"
 }
 
 func defaultTimeout(capability string) string {
@@ -221,7 +221,7 @@ func routerModelStep(snap state.Snapshot) ui.WizardStep {
 func routerRouteStep(snap state.Snapshot) ui.WizardStep {
 	return ui.WizardStep{ID: "route", Title: "Route", DynamicFields: func(v map[string]string) []ui.Field {
 		return []ui.Field{
-			{Label: "Alias", Key: "alias", Required: true, Initial: defaultAlias(v["capability"]), Placeholder: "nemocua/…"},
+			{Label: "Alias", Key: "alias", Required: true, Initial: defaultAlias(v["capability"]), Placeholder: "noca/…"},
 			{Label: "Timeout seconds", Key: "timeout", Required: true, Initial: defaultTimeout(v["capability"])},
 		}
 	}, Validate: func(v map[string]string) error { return validateRouterRoute(snap, v) }}

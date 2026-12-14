@@ -1148,14 +1148,14 @@ func TestRouterRestartOperationUsesRestartCommand(t *testing.T) {
 }
 
 func TestRouterRouteTestOperationRefreshesTelemetry(t *testing.T) {
-	op := routerRouteTestOperation("nemocua/planning")
+	op := routerRouteTestOperation("noca/planning")
 	if !op.RefreshAfter {
 		t.Fatalf("router route test must refresh after probing so live traffic appears")
 	}
 }
 
 func TestRuntimeRouteTestRecordsLocalTelemetry(t *testing.T) {
-	const alias = "nemocua/general"
+	const alias = "noca/general"
 	backend := &fakeRuntimeBackend{
 		refreshFn: func(context.Context) (LifecycleSnapshot, error) {
 			return LifecycleSnapshot{
@@ -1717,7 +1717,7 @@ func TestRouterSnapshotParsesRouteCapability(t *testing.T) {
 			"--output json vm list":              []byte(`{"vms":[]}`),
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
-			"--output json router route list":    []byte(`{"routes":[{"alias":"nemocua/parser","provider":"nvcf-parser","model":"omni-parser","capability":"parser","timeout":30}]}`),
+			"--output json router route list":    []byte(`{"routes":[{"alias":"noca/parser","provider":"nvcf-parser","model":"omni-parser","capability":"parser","timeout":30}]}`),
 			"version":                            []byte("noca 0.3.7\n"),
 		},
 	}
@@ -1736,7 +1736,7 @@ func TestRouterSnapshotParsesRouteCapability(t *testing.T) {
 }
 
 func TestRouterRouteAddOperationIncludesCapability(t *testing.T) {
-	op := routerRouteAddOperation("nemocua/parser", ProviderKind("nvcf-parser"), "omni-parser", "parser", 30)
+	op := routerRouteAddOperation("noca/parser", ProviderKind("nvcf-parser"), "omni-parser", "parser", 30)
 	joined := strings.Join(op.Args, " ")
 	if !strings.Contains(joined, "--capability parser") {
 		t.Fatalf("args missing --capability parser: %v", op.Args)
@@ -1744,7 +1744,7 @@ func TestRouterRouteAddOperationIncludesCapability(t *testing.T) {
 }
 
 func TestRouterRouteAddOperationOmitsEmptyCapability(t *testing.T) {
-	op := routerRouteAddOperation("nemocua/general", ProviderKind("nvidia"), "m", "", 60)
+	op := routerRouteAddOperation("noca/general", ProviderKind("nvidia"), "m", "", 60)
 	for _, a := range op.Args {
 		if a == "--capability" {
 			t.Fatalf("did not expect --capability flag with empty capability: %v", op.Args)
@@ -1769,7 +1769,7 @@ func TestSetupRouteWithNewProviderCreatesProviderThenRoute(t *testing.T) {
 	go runtime.Run(ctx)
 
 	runtime.SetupRoute(&NewProvider{Name: "nvidia-prod", Type: "nvidia", APIKeyEnv: "NVIDIA_API_KEY"},
-		"nemocua/general", ProviderKind("nvidia-prod"), "aws/anthropic/bedrock-claude-opus-4-6", "chat", 60)
+		"noca/general", ProviderKind("nvidia-prod"), "aws/anthropic/bedrock-claude-opus-4-6", "chat", 60)
 
 	got := waitForRecordedCommands(t, &mu, &recorded, 2)
 	if !commandHasSequence(got[0], "router", "provider", "create") {
@@ -1796,7 +1796,7 @@ func TestSetupRouteWithoutProviderOnlyAddsRoute(t *testing.T) {
 	defer cancel()
 	go runtime.Run(ctx)
 
-	runtime.SetupRoute(nil, "nemocua/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
+	runtime.SetupRoute(nil, "noca/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
 
 	got := waitForRecordedCommands(t, &mu, &recorded, 1)
 	if !commandHasSequence(got[0], "router", "route", "add") {
@@ -1831,7 +1831,7 @@ func TestSetupRouteSkipsRouteWhenProviderCreateFails(t *testing.T) {
 	go runtime.Run(ctx)
 
 	runtime.SetupRoute(&NewProvider{Name: "nvidia-prod", Type: "nvidia", APIKeyEnv: "NVIDIA_API_KEY"},
-		"nemocua/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
+		"noca/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
 
 	got := waitForRecordedCommands(t, &mu, &recorded, 1)
 	if !commandHasSequence(got[0], "router", "provider", "create") {
@@ -1882,13 +1882,13 @@ func commandHasSequence(args []string, parts ...string) bool {
 }
 
 func TestRouterRouteUpdateOperationIncludesCapability(t *testing.T) {
-	op := routerRouteUpdateOperation("nemocua/old", "nemocua/general", ProviderKind("nvidia"), "m", "chat", 60)
+	op := routerRouteUpdateOperation("nemocua/old", "noca/general", ProviderKind("nvidia"), "m", "chat", 60)
 	joined := strings.Join(op.Args, " ")
 	if !strings.Contains(joined, "--capability chat") {
 		t.Fatalf("update args missing --capability chat: %v", op.Args)
 	}
 	// oldAlias must be a positional arg (no --flag), before the named flags.
-	if !strings.Contains(joined, "route update nemocua/old --alias nemocua/general") {
+	if !strings.Contains(joined, "route update nemocua/old --alias noca/general") {
 		t.Fatalf("update args have wrong positional/ordering: %v", op.Args)
 	}
 }

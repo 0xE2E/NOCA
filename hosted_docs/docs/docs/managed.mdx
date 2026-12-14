@@ -11,7 +11,7 @@ An agent sandbox contains a runtime, configuration, uploaded inputs, and persist
 | --- | --- | --- | --- |
 | Create | `sandbox create` | `sandbox create --lite` | `sandbox create --codex` |
 | Action selection | NOCA planner/executors | Operator, script, or local coding agent | Codex task runner |
-| Model routes | `nemocua/planning` and `nemocua/general`, using Chat Completions by default | None for direct requests; `nemocua/parser` when parsing is enabled | `nemocua/general` through `/v1/responses` |
+| Model routes | `noca/planning` and `noca/general`, using Chat Completions by default | None for direct requests; `noca/parser` when parsing is enabled | `noca/general` through `/v1/responses` |
 | Autonomous task commands | Supported | Use Lite sessions instead | Supported |
 | Direct `task view` / `task send` | Not exposed for this mode | Supported | Not exposed for this mode |
 | `sandbox tools` | No public catalog command | Controller route allowlist | Codex tool catalog |
@@ -84,9 +84,9 @@ Signatures default to `<image-repository>/signatures`; `NEMOCUA_AGENT_SIGNATURE_
 
 ## Native tasks
 
-The packaged native configuration sets `models.planner.model = "nemocua/planning"` and `models.default.model = "nemocua/general"`. The `computer_use`, `browser_use`, `terminal_use`, and `vision` roles fall back to `models.default` unless a role-specific model entry is supplied in the agent configuration. Both packaged model entries use `http://host.openshell.internal:8090/v1` and default to Chat Completions.
+The packaged native configuration sets `models.planner.model = "noca/planning"` and `models.default.model = "noca/general"`. The `computer_use`, `browser_use`, `terminal_use`, and `vision` roles fall back to `models.default` unless a role-specific model entry is supplied in the agent configuration. Both packaged model entries use `http://host.openshell.internal:8090/v1` and default to Chat Completions.
 
-Configure both aliases in the host router. They may map to the same upstream model or to different provider/model combinations. The model behind `nemocua/general` must support the tool calls and observations required by the task, including image input for screenshots.
+Configure both aliases in the host router. They may map to the same upstream model or to different provider/model combinations. The model behind `noca/general` must support the tool calls and observations required by the task, including image input for screenshots.
 
 ```bash
 noca router probe cua-1
@@ -173,7 +173,7 @@ Use `failed` or `interrupted` when appropriate. Termination records session stat
 
 ## Codex
 
-Codex runs inside a dedicated sandbox image through the same persisted task interface as native tasks. It uses the `nemocua/general` alias with the Responses API. Configure a compatible upstream endpoint/model; the router does not convert Chat Completions into Responses.
+Codex runs inside a dedicated sandbox image through the same persisted task interface as native tasks. It uses the `noca/general` alias with the Responses API. Configure a compatible upstream endpoint/model; the router does not convert Chat Completions into Responses.
 
 ```bash
 noca sandbox create --name codex-1 --codex
@@ -192,7 +192,7 @@ Custom `--agent-image` references must contain the Codex runtime and task-runner
 
 ## Screen parser
 
-Native and Lite can attach parser output to screenshot observations. Register `nemocua/parser` with `--capability parser` and a provider whose base URL is the complete parser POST endpoint. The packaged parser sends requests to `http://host.openshell.internal:8090/v1/completions`. After configuring that route, enable parsing:
+Native and Lite can attach parser output to screenshot observations. Register `noca/parser` with `--capability parser` and a provider whose base URL is the complete parser POST endpoint. The packaged parser sends requests to `http://host.openshell.internal:8090/v1/completions`. After configuring that route, enable parsing:
 
 ```bash
 noca sandbox edit cua-1 --parser

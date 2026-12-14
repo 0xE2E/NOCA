@@ -236,8 +236,8 @@ func TestRouterStatusJSONIncludesEmptyTelemetryCollections(t *testing.T) {
 func TestRouterStatusJSONPopulatesTelemetry(t *testing.T) {
 	payload := encode(t, newRouterStatusJSON(router.StatusInfo{
 		Healthy: true, ListenAddr: ":8090",
-		Recent:        []router.RecentRequest{{Alias: "nemocua/planning", Model: "m", LatMS: 12, Status: "ok"}},
-		RouteMetrics:  map[string][]router.MetricSample{"nemocua/planning": {{ReqS: 2, P50MS: 100}}},
+		Recent:        []router.RecentRequest{{Alias: "noca/planning", Model: "m", LatMS: 12, Status: "ok"}},
+		RouteMetrics:  map[string][]router.MetricSample{"noca/planning": {{ReqS: 2, P50MS: 100}}},
 		ProviderStats: map[string]router.ProviderStat{"p1": {ReqS: 1.5}},
 	}))
 
@@ -250,10 +250,10 @@ func TestRouterStatusJSONPopulatesTelemetry(t *testing.T) {
 		ProviderStats map[string]json.RawMessage   `json:"provider_stats"`
 	}
 	mustDecode(t, payload, &decoded)
-	if len(decoded.Recent) != 1 || decoded.Recent[0].Alias != "nemocua/planning" || decoded.Recent[0].Status != "ok" {
+	if len(decoded.Recent) != 1 || decoded.Recent[0].Alias != "noca/planning" || decoded.Recent[0].Status != "ok" {
 		t.Fatalf("recent not populated: %#v", decoded.Recent)
 	}
-	if len(decoded.RouteMetrics["nemocua/planning"]) != 1 {
+	if len(decoded.RouteMetrics["noca/planning"]) != 1 {
 		t.Fatalf("route_metrics not populated: %#v", decoded.RouteMetrics)
 	}
 	if _, ok := decoded.ProviderStats["p1"]; !ok {

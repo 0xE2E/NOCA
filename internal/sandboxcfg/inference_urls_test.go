@@ -10,7 +10,7 @@ import (
 
 func TestRepairManagedURLsPreservesDirectEndpointsAndFormatting(t *testing.T) {
 	input := `# keep comment
-models.default = { model = "nemocua/general", base_url = 'https://host.openshell.internal:1234/wrong' }
+models.default = { model = "noca/general", base_url = 'https://host.openshell.internal:1234/wrong' }
 [models.direct]
 base_url = "https://api.example.com/v1"
 [parser]

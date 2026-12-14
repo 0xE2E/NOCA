@@ -750,7 +750,7 @@ func TestInferenceLowerPaneMirrorsRecentRequestTelemetry(t *testing.T) {
 		AuthStatus: "ok",
 		Build:      "test",
 		Routes: []state.Route{{
-			Alias:      "nemocua/planning",
+			Alias:      "noca/planning",
 			ProviderID: state.ProviderNVIDIA,
 			Model:      "aws/anthropic/bedrock-claude-opus-4-6",
 		}},
@@ -758,7 +758,7 @@ func TestInferenceLowerPaneMirrorsRecentRequestTelemetry(t *testing.T) {
 			Time:   now.Add(-3 * time.Second),
 			Method: "POST",
 			Path:   "/chat/completions",
-			Alias:  "nemocua/planning",
+			Alias:  "noca/planning",
 			Model:  "aws/anthropic/bedrock-claude-opus-4-6",
 			LatMS:  3278,
 			Status: "2xx",
@@ -772,13 +772,13 @@ func TestInferenceLowerPaneMirrorsRecentRequestTelemetry(t *testing.T) {
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("4")})
 
 	view := stripANSI(model.View())
-	if !strings.Contains(view, "Logs · inference nemocua/planning") {
+	if !strings.Contains(view, "Logs · inference noca/planning") {
 		t.Fatalf("inference view missing route-scoped log pane:\n%s", limitLines(view, 60))
 	}
 	if strings.Contains(view, "no matching logs yet") {
 		t.Fatalf("inference lower log pane ignored recent request telemetry:\n%s", limitLines(view, 60))
 	}
-	if !strings.Contains(view, "POST /chat/completions") || !strings.Contains(view, "route=nemocua/planning") {
+	if !strings.Contains(view, "POST /chat/completions") || !strings.Contains(view, "route=noca/planning") {
 		t.Fatalf("inference lower log pane missing recent request details:\n%s", limitLines(view, 60))
 	}
 }

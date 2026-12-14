@@ -1146,8 +1146,8 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_responses_reasoning_survives_alias_and_checkpoint_resume(self):
         for model_name, profile_model in (("gpt-5.6-sol", None),
-                                           ("nemocua/general", "gpt-5.6-sol"),
-                                           ("nemocua/planning", "gpt-5.6-sol")):
+                                           ("noca/general", "gpt-5.6-sol"),
+                                           ("noca/planning", "gpt-5.6-sol")):
             with self.subTest(model=model_name):
                 self.requests.clear()
                 seen = []

@@ -252,7 +252,7 @@ class ReviewConfigurationTests(unittest.TestCase):
     def test_profile_model_is_optional_and_loads_for_router_aliases(self):
         from nemocua_agent.config import ModelSettings
         from pydantic import ValidationError
-        values = dict(model="nemocua/general", base_url="https://example.com/v1")
+        values = dict(model="noca/general", base_url="https://example.com/v1")
         self.assertIsNone(ModelSettings(**values).profile_model)
         with self.assertRaises(ValidationError):
             ModelSettings(**values, profile_model="   ")

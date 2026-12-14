@@ -131,8 +131,8 @@ func TestSupervisor_Status_Healthy(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
 			_ = json.NewEncoder(w).Encode(TelemetrySnapshot{
-				Recent:       []RecentRequest{{Alias: "nemocua/planning", Model: "m", LatMS: 12, Status: "ok"}},
-				RouteMetrics: map[string][]MetricSample{"nemocua/planning": {{ReqS: 1}}},
+				Recent:       []RecentRequest{{Alias: "noca/planning", Model: "m", LatMS: 12, Status: "ok"}},
+				RouteMetrics: map[string][]MetricSample{"noca/planning": {{ReqS: 1}}},
 			})
 			return
 		}
@@ -153,10 +153,10 @@ func TestSupervisor_Status_Healthy(t *testing.T) {
 	if !info.Healthy {
 		t.Error("expected Healthy=true")
 	}
-	if len(info.Recent) != 1 || info.Recent[0].Alias != "nemocua/planning" {
+	if len(info.Recent) != 1 || info.Recent[0].Alias != "noca/planning" {
 		t.Errorf("expected telemetry recent carried through, got %#v", info.Recent)
 	}
-	if len(info.RouteMetrics["nemocua/planning"]) != 1 {
+	if len(info.RouteMetrics["noca/planning"]) != 1 {
 		t.Errorf("expected route metrics carried through, got %#v", info.RouteMetrics)
 	}
 	if info.RouteCount != 3 {

@@ -66,27 +66,27 @@ func TestInferenceLivePanelShowsOnlySelectedRouteTraffic(t *testing.T) {
 	screen.SetSnapshot(state.Snapshot{
 		Now: now,
 		Routes: []state.Route{
-			{Alias: "nemocua/general"},
-			{Alias: "nemocua/planning"},
+			{Alias: "noca/general"},
+			{Alias: "noca/planning"},
 		},
 		Metrics: []state.InferenceMetric{
 			{Time: now.Add(-3 * time.Second), ReqS: 2, P50: 80},
 			{Time: now.Add(-2 * time.Second), ReqS: 4, P50: 120},
 		},
 		RouteMetrics: map[string][]state.InferenceMetric{
-			"nemocua/planning": {
+			"noca/planning": {
 				{Time: now.Add(-3 * time.Second), ReqS: 2, P50: 80},
 				{Time: now.Add(-2 * time.Second), ReqS: 4, P50: 120},
 			},
 		},
 		Recent: []state.RecentRequest{
-			{Time: now.Add(-2 * time.Second), Alias: "nemocua/planning", Status: "ok"},
+			{Time: now.Add(-2 * time.Second), Alias: "noca/planning", Status: "ok"},
 		},
 	})
 
 	view := stripANSI(screen.renderSparklines(80, 14))
 
-	if !strings.Contains(view, "Live Metrics · nemocua/general · last 60s") {
+	if !strings.Contains(view, "Live Metrics · noca/general · last 60s") {
 		t.Fatalf("graph should stay scoped to the highlighted route:\n%s", view)
 	}
 	if strings.ContainsAny(view, "▁▂▃▄▅▆▇█") {
@@ -100,23 +100,23 @@ func TestInferenceLivePanelScopesToSelectedRouteWithTraffic(t *testing.T) {
 	screen.SetSnapshot(state.Snapshot{
 		Now: now,
 		Routes: []state.Route{
-			{Alias: "nemocua/general"},
-			{Alias: "nemocua/planning"},
+			{Alias: "noca/general"},
+			{Alias: "noca/planning"},
 		},
 		RouteMetrics: map[string][]state.InferenceMetric{
-			"nemocua/planning": {
+			"noca/planning": {
 				{Time: now.Add(-2 * time.Second), ReqS: 4, P50: 120},
 			},
 		},
 		Recent: []state.RecentRequest{
-			{Time: now.Add(-2 * time.Second), Alias: "nemocua/planning", Status: "ok"},
+			{Time: now.Add(-2 * time.Second), Alias: "noca/planning", Status: "ok"},
 		},
 	})
 	screen.routeIdx = 1
 
 	view := stripANSI(screen.renderSparklines(80, 14))
 
-	if !strings.Contains(view, "Live Metrics · nemocua/planning · last 60s") {
+	if !strings.Contains(view, "Live Metrics · noca/planning · last 60s") {
 		t.Fatalf("selected route with traffic should scope to that route:\n%s", view)
 	}
 }
@@ -127,10 +127,10 @@ func TestInferenceLivePanelCountsRecentOnlySelectedRouteTraffic(t *testing.T) {
 	screen.SetSnapshot(state.Snapshot{
 		Now: now,
 		Routes: []state.Route{
-			{Alias: "nemocua/general"},
+			{Alias: "noca/general"},
 		},
 		Recent: []state.RecentRequest{
-			{Time: now.Add(-1 * time.Second), Alias: "nemocua/general", Model: "m", LatMS: 42, Status: "ok"},
+			{Time: now.Add(-1 * time.Second), Alias: "noca/general", Model: "m", LatMS: 42, Status: "ok"},
 		},
 	})
 
@@ -383,7 +383,7 @@ func TestInferenceRoutesTableDefaultsEmptyCapabilityToChat(t *testing.T) {
 	screen := newInferenceScreen(fakeInferenceRuntime{})
 	screen.SetSnapshot(state.Snapshot{
 		Routes: []state.Route{
-			{Alias: "nemocua/general", ProviderID: "nvidia-prod", Model: "nemotron", Capability: "", TimeoutSec: 60},
+			{Alias: "noca/general", ProviderID: "nvidia-prod", Model: "nemotron", Capability: "", TimeoutSec: 60},
 		},
 	})
 
@@ -516,7 +516,7 @@ func TestSetupWizardParserBranchEndToEnd(t *testing.T) {
 	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/abc")})
 
 	screen = advanceWizard(screen) // provider_new → model (omni-parser default)
-	screen = advanceWizard(screen) // model → route (nemocua/parser, 30)
+	screen = advanceWizard(screen) // model → route (noca/parser, 30)
 	screen = advanceWizard(screen) // route → review
 	screen = advanceWizard(screen) // review → complete
 
@@ -535,8 +535,8 @@ func TestSetupWizardParserBranchEndToEnd(t *testing.T) {
 	if rt.lastModel != "omni-parser" {
 		t.Fatalf("expected omni-parser model, got %q", rt.lastModel)
 	}
-	if rt.lastAlias != "nemocua/parser" {
-		t.Fatalf("expected nemocua/parser alias, got %q", rt.lastAlias)
+	if rt.lastAlias != "noca/parser" {
+		t.Fatalf("expected noca/parser alias, got %q", rt.lastAlias)
 	}
 	if rt.lastTimeout != 30 {
 		t.Fatalf("expected timeout 30, got %d", rt.lastTimeout)
@@ -575,13 +575,13 @@ func TestSetupWizardRouteStepBlocksDuplicateAlias(t *testing.T) {
 	screen := newInferenceScreen(rt)
 	screen.SetSnapshot(state.Snapshot{
 		Providers: []state.Provider{{Name: "nvidia-prod", Type: "nvidia"}},
-		Routes:    []state.Route{{Alias: "nemocua/general"}},
+		Routes:    []state.Route{{Alias: "noca/general"}},
 	})
 
 	screen, _ = screen.Update(wkey("n")) // Capability (chat)
 	screen = advanceWizard(screen)       // → provider_source (existing nvidia-prod)
 	screen = advanceWizard(screen)       // → model
-	screen = advanceWizard(screen)       // → route (default alias nemocua/general)
+	screen = advanceWizard(screen)       // → route (default alias noca/general)
 	// Attempting to advance past route must be blocked by the duplicate-alias Validate.
 	screen = advanceWizard(screen) // route → blocked (stays on route)
 	screen = advanceWizard(screen) // still blocked; never reaches review/complete

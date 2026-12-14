@@ -367,7 +367,7 @@ func TestEmbeddedConfigDefaultsParserThroughRouter(t *testing.T) {
 	for _, want := range []string{
 		"[parser]",
 		"enabled = false",
-		`model = "nemocua/parser"`,
+		`model = "noca/parser"`,
 		`base_url = "http://host.openshell.internal:8090/v1/completions"`,
 		`api_key = "dummy"`,
 	} {
