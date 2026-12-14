@@ -220,7 +220,7 @@ The OpenShell state layout is:
 
 `manifest.yaml` schema 1 records the canonical database path, the full gateway-root hash, the derived service identity, and the service-definition hash. Destroying the managed gateway retains `v0.1.4/` so verified binaries can be reused.
 
-The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `noca-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
+The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under the local tag `noca-agent:latest`, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
 
 ```bash
 NOCA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \

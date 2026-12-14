@@ -101,7 +101,7 @@ credentials for it. A local Docker load with no ECR `RepoDigest` is insufficient
 For example, after the signed image and signatures have been mirrored:
 
 ```bash
-AWS_AGENT_REPO=<account-id>.dkr.ecr.<region>.amazonaws.com/nemocua/agent
+AWS_AGENT_REPO=<account-id>.dkr.ecr.<region>.amazonaws.com/noca/agent
 aws ecr get-login-password --region <region> |
   docker login --username AWS --password-stdin \
     <account-id>.dkr.ecr.<region>.amazonaws.com

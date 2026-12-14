@@ -118,7 +118,7 @@ func TestManagedCreateSignatureFailureDoesNotCreateAndCleansAuth(t *testing.T) {
 }
 
 func TestAWSCreateVerifiesWithoutRegistryCredentials(t *testing.T) {
-	p := &verifiedPackages{digest: "111122223333.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent@sha256:" + strings.Repeat("a", 64)}
+	p := &verifiedPackages{digest: "111122223333.dkr.ecr.us-east-2.amazonaws.com/noca/agent@sha256:" + strings.Repeat("a", 64)}
 	manager, _, _ := verificationManager(t, p)
 	var calls int
 	manager.RegistryPreparer = fakeRegistryPreparer{prepareCalls: &calls}
@@ -190,7 +190,7 @@ func TestManagedCreateKeepsCodexSignatureScope(t *testing.T) {
 		opts CreateOptions
 	}{
 		{name: "codex", opts: CreateOptions{Codex: true}},
-		{name: "explicit Codex digest", opts: CreateOptions{Codex: true, AgentImage: "ghcr.io/nvidia/nemocua@sha256:" + strings.Repeat("a", 64)}},
+		{name: "explicit Codex digest", opts: CreateOptions{Codex: true, AgentImage: "ghcr.io/nvidia/noca@sha256:" + strings.Repeat("a", 64)}},
 		{name: "AWS codex", opts: CreateOptions{AWS: true, Codex: true}},
 	} {
 		t.Run(test.name, func(t *testing.T) {

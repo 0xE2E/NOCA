@@ -43,8 +43,8 @@ func TestLiveGatewayRestartPreservesSandbox(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("AWS_ENV", "1")
 
-	if out, err := dockerCanaryCommand(ctx, "image", "inspect", "nemocua/agent:latest"); err != nil {
-		t.Fatalf("pre-pull nemocua/agent:latest before running the canary: %v: %s", err, out)
+	if out, err := dockerCanaryCommand(ctx, "image", "inspect", "noca-agent:latest"); err != nil {
+		t.Fatalf("pre-pull noca-agent:latest before running the canary: %v: %s", err, out)
 	}
 	if err := runGatewayStart(ctx, &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
