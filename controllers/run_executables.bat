@@ -54,7 +54,7 @@ echo Found computer_controller.exe at: %COMPUTER_EXEC%
 echo Found terminal_controller.exe at: %TERMINAL_EXEC%
 echo.
 
-if "%NOCA_BROWSER_ROOT%"=="" set "NOCA_BROWSER_ROOT=C:\nemocua-browsers"
+if "%NOCA_BROWSER_ROOT%"=="" set "NOCA_BROWSER_ROOT=C:\noca-browsers"
 if "%NOCA_CHROMIUM_URL%"=="" set "NOCA_CHROMIUM_URL=https://download-chromium.appspot.com/dl/Win_x64?type=snapshots"
 set "NOCA_CHROMIUM_INSTALLER=%SCRIPT_DIR%install-noca-chromium.ps1"
 if "%BROWSER_USER_DATA_DIR%"=="" set "BROWSER_USER_DATA_DIR=%NOCA_BROWSER_ROOT%\profile\default"

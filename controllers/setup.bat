@@ -23,7 +23,7 @@ if not exist "terminal_controller" set "MISSING_DIRS=1"
 
 if defined MISSING_DIRS (
     echo ERROR: Service directories not found!
-    echo Make sure you're running this from the nemocua-services directory
+    echo Make sure you're running this from the noca-services directory
     exit /b 1
 )
 

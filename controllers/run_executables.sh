@@ -76,7 +76,7 @@ done
 if [ "${NOCA_SECURE_CREDENTIALS:-0}" = 1 ]; then
     : "${CREDENTIALS_DIRECTORY:?secure service credentials are missing}"
     export NOCA_SERVICE_CREDENTIAL_FORMAT=sha256-v1
-    export NOCA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/nemocua-tls-key"
+    export NOCA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/noca-tls-key"
     test -r "$NOCA_SERVICE_TLS_KEY_FILE" || exit 1
 fi
 
@@ -265,7 +265,7 @@ if [[ "$OSTYPE" == "linux-gnu"* ]]; then
         exit 1
     fi
 
-    export NOCA_BROWSER_ROOT="${NOCA_BROWSER_ROOT:-$HOME/.nemocua-browsers}"
+    export NOCA_BROWSER_ROOT="${NOCA_BROWSER_ROOT:-$HOME/.noca-browsers}"
     export BROWSER_USER_DATA_DIR="${BROWSER_USER_DATA_DIR:-$NOCA_BROWSER_ROOT/profile/default}"
     export BROWSER_CDP_LAUNCHER="$CHROME_LAUNCHER"
 
@@ -385,7 +385,7 @@ terminate_pid() {
     kill -KILL "$pid" 2>/dev/null || true
 }
 
-process_matches_nemocua_service() {
+process_matches_noca_service() {
     local pid=$1
     local executable_path=$2
     local executable_name
@@ -425,10 +425,10 @@ stop_existing_service() {
 
     if command -v lsof >/dev/null 2>&1; then
         for pid in $(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true); do
-            if process_matches_nemocua_service "$pid" "$executable_path"; then
+            if process_matches_noca_service "$pid" "$executable_path"; then
                 terminate_pid "$pid" "$service_name on port $port"
             else
-                echo "❌ Port $port is already used by a non-Nemocua process (PID: $pid)"
+                echo "❌ Port $port is already used by a non-NOCA process (PID: $pid)"
                 ps -p "$pid" -o pid=,args= 2>/dev/null || true
                 exit 1
             fi

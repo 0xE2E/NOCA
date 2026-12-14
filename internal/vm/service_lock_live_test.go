@@ -203,7 +203,7 @@ func TestLiveWindowsRetry(t *testing.T) {
 	if e != nil || strings.TrimSpace(out) != "0" {
 		t.Fatalf("retry not cleared: %q %v", out, e)
 	}
-	wrapper := fmt.Sprintf(`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File %s -LockOwner 00000000000000000000000000000000`, powershellDoubleQuote(before.ActiveStage+"/nemocua-launch.ps1"))
+	wrapper := fmt.Sprintf(`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File %s -LockOwner 00000000000000000000000000000000`, powershellDoubleQuote(before.ActiveStage+"/noca-launch.ps1"))
 	// A retry must neither bypass another owner nor relaunch an already-live VM.
 	_, release, e = i.lockServices(ctx, c, opts.Platform)
 	if e != nil {
@@ -391,7 +391,7 @@ func liveCheckHealthyRetry(t *testing.T, ctx context.Context, i RemoteServiceIns
 		if e != nil {
 			t.Fatal(e)
 		}
-		out, e = i.runCommand()(ctx, c, fmt.Sprintf(`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File %s -LockOwner 00000000000000000000000000000000`, powershellDoubleQuote(stage+"/nemocua-launch.ps1")))
+		out, e = i.runCommand()(ctx, c, fmt.Sprintf(`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File %s -LockOwner 00000000000000000000000000000000`, powershellDoubleQuote(stage+"/noca-launch.ps1")))
 		if e != nil {
 			t.Fatalf("healthy retry: %s %v", out, e)
 		}

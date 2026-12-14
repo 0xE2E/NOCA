@@ -33,7 +33,7 @@ echo "Working directory: $SCRIPT_DIR"
 # Verify service directories exist
 if [ ! -d "browser_controller" ] || [ ! -d "computer_controller" ] || [ ! -d "terminal_controller" ]; then
     echo "ERROR: Service directories not found!"
-    echo "Make sure you're running this from the nemocua-services directory"
+    echo "Make sure you're running this from the noca-services directory"
     exit 1
 fi
 

@@ -1273,7 +1273,7 @@ func TestVMAddVerbosePrintsProgressToStderr(t *testing.T) {
 					t.Fatal("Add() Verbose = false, want true with -v")
 				}
 				opts.Progress("[2/5] Detecting target platform over SSH")
-				opts.Progress("  [detail] Service package cache path: /tmp/nemocua-services.zip")
+				opts.Progress("  [detail] Service package cache path: /tmp/noca-services.zip")
 				opts.Progress("[OK] Target platform detected: windows")
 				return vm.Record{
 					DisplayName:            opts.DisplayName,
@@ -1292,7 +1292,7 @@ func TestVMAddVerbosePrintsProgressToStderr(t *testing.T) {
 	stderr := errOut.String()
 	for _, want := range []string{
 		"[2/5] Detecting target platform over SSH",
-		"  [detail] Service package cache path: /tmp/nemocua-services.zip",
+		"  [detail] Service package cache path: /tmp/noca-services.zip",
 		"[OK] Target platform detected: windows",
 	} {
 		if !strings.Contains(stderr, want) {

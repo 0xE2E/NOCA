@@ -20,7 +20,7 @@ LOG_DIR="$ROOT/logs"
 mkdir -p "$LOG_DIR"
 umask 077
 DOMAIN="gui/$(id -u)"
-LABEL_PREFIX="com.nemocua.services.$(printf '%s' "$ROOT" | shasum -a 256 | cut -c1-12)"
+LABEL_PREFIX="com.noca.services.$(printf '%s' "$ROOT" | shasum -a 256 | cut -c1-12)"
 KEYS=(computer_controller browser_controller terminal_controller)
 NAMES=(computer_controller browser_controller terminal_controller)
 PORTS=(8000 8001 8002)

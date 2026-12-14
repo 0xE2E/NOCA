@@ -53,17 +53,17 @@ func TestMacOSInstallPlanUsesUserSession(t *testing.T) {
 		t.Skip("POSIX shell syntax validation")
 	}
 	installer := RemoteServiceInstaller{RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
-		if command != `printf '%s' "$HOME/.nemocua/services"` {
+		if command != `printf '%s' "$HOME/.noca/services"` {
 			t.Fatalf("unexpected probe: %s", command)
 		}
-		return "/Users/test user/.nemocua/services", nil
+		return "/Users/test user/.noca/services", nil
 	}}
 	opts := InstallOptions{Package: ServicePackageRef{Platform: macOSARM64ServicePlatform, Version: "0.0.0-dev-macos", FileName: "mac.tar.gz"}, ServiceAuthToken: "test-token"}
 	stage, archive, create, extract, auth, setup, launch, verify, err := installer.buildPlan(context.Background(), &fakeSSHClient{}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stage != "/Users/test user/.nemocua/services/0.0.0-dev-macos" || archive != stage+"/mac.tar.gz" {
+	if stage != "/Users/test user/.noca/services/0.0.0-dev-macos" || archive != stage+"/mac.tar.gz" {
 		t.Fatal(stage, archive)
 	}
 	if setup != "" || !strings.Contains(launch, "run_macos.sh") || !strings.Contains(verify, "status") {
@@ -80,7 +80,7 @@ func TestMacOSObservationUsesNativeProcessOwnership(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX shell syntax validation")
 	}
-	command := posixServiceObservationCommand("/Users/test user/.nemocua/services/1", true)
+	command := posixServiceObservationCommand("/Users/test user/.noca/services/1", true)
 	if strings.Contains(command, "/proc/") || !strings.Contains(command, "-o comm=") {
 		t.Fatal(command)
 	}
@@ -119,7 +119,7 @@ func TestMacOSLockSerializesAndReleasesOnEOF(t *testing.T) {
 		t.Skip("macOS base64 flags")
 	}
 	root := filepath.Join(t.TempDir(), "services with spaces")
-	script := strings.ReplaceAll(macOSServiceLockScript, `root="$HOME/.nemocua/services"`, "root="+shellQuote(root))
+	script := strings.ReplaceAll(macOSServiceLockScript, `root="$HOME/.noca/services"`, "root="+shellQuote(root))
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	first := exec.CommandContext(ctx, "/bin/sh", "-c", script)
@@ -137,7 +137,7 @@ func TestMacOSLockSerializesAndReleasesOnEOF(t *testing.T) {
 	t.Cleanup(func() { _ = in.Close(); _ = first.Process.Kill() })
 	reader := bufio.NewReader(out)
 	line, err := reader.ReadString('\n')
-	if err != nil || strings.TrimSpace(line) != "NEMOCUA_LOCKED" {
+	if err != nil || strings.TrimSpace(line) != "NOCA_LOCKED" {
 		t.Fatalf("lock: %q, %v", line, err)
 	}
 	second := exec.CommandContext(ctx, "/bin/sh", "-c", script)
@@ -160,7 +160,7 @@ func TestMacOSLockSerializesAndReleasesOnEOF(t *testing.T) {
 func TestMacOSActiveStageRejectsForeignPath(t *testing.T) {
 	installer := RemoteServiceInstaller{RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
 		if strings.HasPrefix(command, "printf") {
-			return "/Users/test/.nemocua/services", nil
+			return "/Users/test/.noca/services", nil
 		}
 		return `{"version":"1","path":"/tmp/foreign/1"}`, nil
 	}}

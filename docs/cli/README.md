@@ -873,7 +873,7 @@ AWS_ENV=1 noca vm create --service-tag <version>
 
 CLI archives and checksums are published by the GitHub Actions release workflow; see [Release packaging](#release-packaging).
 
-`noca vm create` uses a reusable stopped Multipass instance named `noca-vm-base`. If that base exists and is stopped, the CLI clones it with `multipass clone noca-vm-base --name <generated-name>` and starts the clone. If the base does not exist, the CLI launches and fully provisions `noca-vm-base`, deploys the NOCA services package under the persistent `/opt/nemocua/services/<version>` directory, stops the completed base, then clones and starts the generated user-facing VM. The base is never added to the NOCA VM registry. A base in any state other than stopped is rejected so it cannot be cloned inconsistently. Successful creation reports separate `[PERF]` measurements for base creation, the `multipass clone` operation, and starting the cloned VM; a reused base reports a base-creation duration of `0s`.
+`noca vm create` uses a reusable stopped Multipass instance named `noca-vm-base`. If that base exists and is stopped, the CLI clones it with `multipass clone noca-vm-base --name <generated-name>` and starts the clone. If the base does not exist, the CLI launches and fully provisions `noca-vm-base`, deploys the NOCA services package under the persistent `/opt/noca/services/<version>` directory, stops the completed base, then clones and starts the generated user-facing VM. The base is never added to the NOCA VM registry. A base in any state other than stopped is rejected so it cannot be cloned inconsistently. Successful creation reports separate `[PERF]` measurements for base creation, the `multipass clone` operation, and starting the cloned VM; a reused base reports a base-creation duration of `0s`.
 
 Every clone receives newly generated SSH, VNC, and service-auth credentials before it is saved. Because the Linux service processes stop with the base, the CLI restarts them and verifies their authenticated health on the final clone. An incomplete newly launched base is removed if provisioning fails. Once the base has been successfully provisioned and stopped, it is preserved if the final clone or start operation fails so a later `vm create` can retry without reprovisioning.
 
@@ -1076,7 +1076,7 @@ unsuccessfully unless all services are running and ready; a `degraded` state
 independently launched services first. Omit `--service-tag` to use configured
 version selection, including the usual `latest` lookup.
 
-Linux uses the existing host setup and `/opt/nemocua/services` package layout;
+Linux uses the existing host setup and `/opt/noca/services` package layout;
 non-root desktop users need sudo authorization (`sudo -v` before installation,
 or suitable passwordless sudo). Windows uses the existing Windows package and
 scheduled-task launcher with its normal desktop-session requirements. Windows
@@ -1095,7 +1095,7 @@ For an unpublished build, copy
 `~/.noca/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
 An explicit cached tag avoids remote version lookup, but the cache must also contain its valid signed `.manifest.json` sidecar. Unsigned local builds are not accepted.
 
-Services install under `~/.nemocua/services/<version>` and run as the logged-in
+Services install under `~/.noca/services/<version>` and run as the logged-in
 desktop user's `launchd` jobs in `gui/<uid>`, without login/boot persistence.
 Chrome/Chromium and an unlocked Aqua session are required. The CLI prints a
 permission notice: grant **Screen Recording** and **Accessibility** in System
@@ -1107,7 +1107,7 @@ as `degraded`, allowing browser/terminal work and permission correction.
 Remote Macs also support the existing BYOVM command with `--kind byovm`, SSH
 credentials and Remote Login enabled for the desktop user. Both local and remote
 Mac lifecycle operations share the same lock and ownership checks. After a
-forced kill, inspect `~/.nemocua/services/.lifecycle-lock` before removing a
+forced kill, inspect `~/.noca/services/.lifecycle-lock` before removing a
 confirmed stale directory and retrying.
 
 ## Tech Stack

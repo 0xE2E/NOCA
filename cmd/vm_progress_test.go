@@ -151,7 +151,7 @@ func TestVMAddReporterFlushesProgressBarBeforeNormalMessage(t *testing.T) {
 	}
 
 	reporter.Handle("  - Uploaded NOCA services archive: 5.0 MiB / 266.6 MiB (2%)")
-	reporter.Handle("  - Extracting NOCA services archive in C:/Temp/nemocua-services/0.0.60")
+	reporter.Handle("  - Extracting NOCA services archive in C:/Temp/noca-services/0.0.60")
 
 	got := errOut.String()
 	if !strings.Contains(got, "\n  - Extracting NOCA services archive") {

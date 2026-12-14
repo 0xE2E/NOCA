@@ -219,7 +219,7 @@ fi
         for forbidden in (
             "browser_use",
             "playwright",
-            "nemocua_recording",
+            "noca_recording",
             "pyautogui",
             "pynput",
             "pyscreeze",

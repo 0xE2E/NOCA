@@ -122,7 +122,7 @@ func (s *serviceLockStream) awaitReady(ctx context.Context) error {
 	ready := make(chan error, 1)
 	go func() {
 		line, err := s.reader.ReadString('\n')
-		if err == nil && strings.TrimSpace(line) != "NEMOCUA_LOCKED" {
+		if err == nil && strings.TrimSpace(line) != "NOCA_LOCKED" {
 			err = fmt.Errorf("%s", strings.TrimSpace(line))
 		}
 		ready <- err
@@ -189,7 +189,7 @@ func (s *serviceLockStream) release() {
 
 const linuxServiceLockScript = `set -eu
 command -v flock >/dev/null || { echo 'flock is required for service lifecycle locking'; exit 1; }
-lock=/tmp/nemocua-service-lifecycle.lock
+lock=/tmp/noca-service-lifecycle.lock
 [ ! -L "$lock" ] || { echo 'service lock path must not be a symbolic link'; exit 1; }
 umask 000
 exec 9>>"$lock"
@@ -198,7 +198,7 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 130' INT TERM HUP
-printf 'NEMOCUA_LOCKED\n'
+printf 'NOCA_LOCKED\n'
 while IFS= read -r encoded; do
  printf '%s' "$encoded" | base64 -d > "$work/command"
  code=0
@@ -211,7 +211,7 @@ done
 // The launch gate closes the small race between a delegated scheduled launcher
 // checking the owner's event and that owner releasing its mutation mutex.
 const windowsServiceLockScript = `$ErrorActionPreference = 'Stop'
-$mutex = New-Object System.Threading.Mutex($false, 'Global\NeMoCUAServiceMutation')
+$mutex = New-Object System.Threading.Mutex($false, 'Global\NOCAServiceMutation')
 $owned = $false
 $lease = $null
 $gate = $null
@@ -220,7 +220,7 @@ try {
  if (-not $owned) { [Console]::WriteLine('another service operation is in progress'); exit 75 }
  # A delegated launcher can outlive a forcibly terminated owner. Its launch
  # gate must also be free before a new mutation is admitted.
- $startupGate = New-Object System.Threading.Mutex($false, 'Global\NeMoCUAServiceLaunch')
+ $startupGate = New-Object System.Threading.Mutex($false, 'Global\NOCAServiceLaunch')
  $startupOwned = $false
  try { $startupOwned = $startupGate.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $startupOwned = $true }
  if (-not $startupOwned) {
@@ -230,14 +230,14 @@ try {
  }
  $startupGate.ReleaseMutex(); $startupGate.Dispose()
  $env:NOCA_SERVICE_LOCK_OWNER = [Guid]::NewGuid().ToString('N')
- $lease = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, ('Global\NeMoCUAServiceOwner-' + $env:NOCA_SERVICE_LOCK_OWNER))
+ $lease = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, ('Global\NOCAServiceOwner-' + $env:NOCA_SERVICE_LOCK_OWNER))
  # Windows PowerShell ConsoleStream can block on SSH pipes. Read the OS handle
  # directly, as PowerShell's SSH remoting transport does (PowerShell issue 14478).
- Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class NeMoCUAStandardInput { [DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int kind); }'
- $inputHandle = New-Object Microsoft.Win32.SafeHandles.SafeFileHandle([NeMoCUAStandardInput]::GetStdHandle(-10), $false)
+ Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class NOCAStandardInput { [DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int kind); }'
+ $inputHandle = New-Object Microsoft.Win32.SafeHandles.SafeFileHandle([NOCAStandardInput]::GetStdHandle(-10), $false)
  $inputStream = New-Object System.IO.FileStream($inputHandle, [System.IO.FileAccess]::Read)
  $inputReader = New-Object System.IO.StreamReader($inputStream)
- [Console]::WriteLine('NEMOCUA_LOCKED')
+ [Console]::WriteLine('NOCA_LOCKED')
  while ($null -ne ($line = $inputReader.ReadLine())) {
   $command = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($line))
   $info = New-Object System.Diagnostics.ProcessStartInfo
@@ -269,7 +269,7 @@ try {
 } finally {
  if ($null -ne $lease) { $lease.Dispose() }
  if ($owned) {
-  $gate = New-Object System.Threading.Mutex($false, 'Global\NeMoCUAServiceLaunch')
+  $gate = New-Object System.Threading.Mutex($false, 'Global\NOCAServiceLaunch')
   try { [void]$gate.WaitOne() } catch [System.Threading.AbandonedMutexException] {}
   $mutex.ReleaseMutex()
   $gate.ReleaseMutex()
@@ -280,7 +280,7 @@ try {
 `
 
 const windowsLauncherLockScript = `$ErrorActionPreference = 'Stop'
-$launchGate = New-Object System.Threading.Mutex($false, 'Global\NeMoCUAServiceLaunch')
+$launchGate = New-Object System.Threading.Mutex($false, 'Global\NOCAServiceLaunch')
 $launchOwned = $false
 try { $launchOwned = $launchGate.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $launchOwned = $true }
 if (-not $launchOwned) { $launchGate.Dispose(); exit 0 }
@@ -289,10 +289,10 @@ $mutationOwned = $false
 try {
  $delegated = $false
  if ($LockOwner -match '^[a-f0-9]{32}$') {
-  try { $ownerEvent = [System.Threading.EventWaitHandle]::OpenExisting('Global\NeMoCUAServiceOwner-' + $LockOwner); $delegated = $true; $ownerEvent.Dispose() } catch {}
+  try { $ownerEvent = [System.Threading.EventWaitHandle]::OpenExisting('Global\NOCAServiceOwner-' + $LockOwner); $delegated = $true; $ownerEvent.Dispose() } catch {}
  }
  if (-not $delegated) {
-  $mutationMutex = New-Object System.Threading.Mutex($false, 'Global\NeMoCUAServiceMutation')
+  $mutationMutex = New-Object System.Threading.Mutex($false, 'Global\NOCAServiceMutation')
   try { $mutationOwned = $mutationMutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mutationOwned = $true }
   if (-not $mutationOwned) { exit 0 }
   # Ignore a stale task left behind by another installed version.

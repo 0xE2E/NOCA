@@ -50,7 +50,7 @@ class BrowserRuntimeTests(unittest.TestCase):
         )
 
     def test_browser_logs_use_browser_service_name(self):
-        base_dir = Path("/tmp/nemocua-services")
+        base_dir = Path("/tmp/noca-services")
         self.assertEqual(
             self.runtime.resolve_log_file(base_dir=base_dir),
             base_dir / "logs" / "browser_controller.log",
@@ -75,7 +75,7 @@ class TerminalRuntimeTests(unittest.TestCase):
         )
 
     def test_terminal_logs_use_terminal_service_name(self):
-        base_dir = Path("/tmp/nemocua-services")
+        base_dir = Path("/tmp/noca-services")
         self.assertEqual(
             self.runtime.resolve_log_file(base_dir=base_dir),
             base_dir / "logs" / "terminal_controller.log",
@@ -353,7 +353,7 @@ class ExecutableRunnerTests(unittest.TestCase):
             "https://download-chromium.appspot.com/dl/Win_x64?type=snapshots",
             installer_contents,
         )
-        self.assertIn(r"C:\nemocua-browsers", installer_contents)
+        self.assertIn(r"C:\noca-browsers", installer_contents)
         self.assertIn(r"chrome-win\chrome.exe", installer_contents)
 
         for forbidden in ("venv", "pip install", "PLAYWRIGHT_BROWSERS_PATH", "playwright install"):
@@ -411,7 +411,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         self.assertNotIn("Linux_x64%2FLAST_CHANGE", launcher_contents)
         self.assertNotIn("Linux_x64%2F$REVISION%2Fchrome-linux.zip", launcher_contents)
         self.assertIn("is_snap_chromium()", launcher_contents)
-        self.assertIn("$HOME/snap/chromium/common/nemocua-profile/default", launcher_contents)
+        self.assertIn("$HOME/snap/chromium/common/noca-profile/default", launcher_contents)
         self.assertIn("--no-first-run", launcher_contents)
         self.assertIn("--force-renderer-accessibility=complete", launcher_contents)
         self.assertIn("NOCA_FORCE_BROWSER_USER_DATA_DIR", launcher_contents)

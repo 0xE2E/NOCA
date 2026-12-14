@@ -148,7 +148,7 @@ func writeLocalServiceFile(destination string, content io.Reader, mode os.FileMo
 	if err := os.MkdirAll(filepath.Dir(destination), 0o700); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(filepath.Dir(destination), ".nemocua-upload-*")
+	file, err := os.CreateTemp(filepath.Dir(destination), ".noca-upload-*")
 	if err != nil {
 		return err
 	}

@@ -56,9 +56,9 @@ type RemoteInstallProgressFunc func(string)
 const (
 	windowsServiceLaunchLogDeadlineSeconds = 30
 	windowsServiceLauncherHeartbeatSeconds = 5
-	windowsTempDirMarker                   = "NEMOCUA_WINDOWS_TEMP_DIR="
+	windowsTempDirMarker                   = "NOCA_WINDOWS_TEMP_DIR="
 	serviceReadinessTimeoutSeconds         = 900
-	linuxServiceInstallRoot                = "/opt/nemocua/services"
+	linuxServiceInstallRoot                = "/opt/noca/services"
 	serviceActiveStageFileName             = "active-stage.json"
 	linuxARM64ServicePlatform              = "linux-arm64"
 	linuxX8664ServicePlatform              = "linux-x86_64"
@@ -330,7 +330,7 @@ func (i RemoteServiceInstaller) launchRemoteServices(ctx context.Context, client
 		if err := i.verifySecureLinuxServices(ctx, client, plan.stageDir, opts.ServiceAuthToken); err != nil {
 			return "", err
 		}
-		return "NEMOCUA_SECURE_SERVICES_READY", nil
+		return "NOCA_SECURE_SERVICES_READY", nil
 	}
 
 	remoteInstallProgress(opts.Progress, "Starting NOCA services")
@@ -399,8 +399,8 @@ func remoteInstallProgress(progress RemoteInstallProgressFunc, format string, ar
 }
 
 const (
-	serviceStatusActiveMarker   = "NEMOCUA_SERVICES_ACTIVE=true"
-	serviceStatusInactiveMarker = "NEMOCUA_SERVICES_ACTIVE=false"
+	serviceStatusActiveMarker   = "NOCA_SERVICES_ACTIVE=true"
+	serviceStatusInactiveMarker = "NOCA_SERVICES_ACTIVE=false"
 )
 
 func serviceStatusCommand(platform string) (string, error) {
@@ -409,7 +409,7 @@ func serviceStatusCommand(platform string) (string, error) {
 	}
 	switch strings.TrimSpace(platform) {
 	case linuxX8664ServicePlatform, linuxARM64ServicePlatform:
-		return `sh -lc 'missing=""; for port in 8000 8001 8002; do if command -v ss >/dev/null 2>&1 && ss -ltn | grep -q ":${port} "; then continue; fi; if netstat -an 2>/dev/null | grep -q ":${port} .*LISTEN"; then continue; fi; missing="$missing $port"; done; if [ -z "$missing" ]; then echo NEMOCUA_SERVICES_ACTIVE=true; else echo NEMOCUA_SERVICES_ACTIVE=false; echo "missing_ports:$missing"; fi'`, nil
+		return `sh -lc 'missing=""; for port in 8000 8001 8002; do if command -v ss >/dev/null 2>&1 && ss -ltn | grep -q ":${port} "; then continue; fi; if netstat -an 2>/dev/null | grep -q ":${port} .*LISTEN"; then continue; fi; missing="$missing $port"; done; if [ -z "$missing" ]; then echo NOCA_SERVICES_ACTIVE=true; else echo NOCA_SERVICES_ACTIVE=false; echo "missing_ports:$missing"; fi'`, nil
 	case "windows":
 		return windowsServiceStatusCommand(), nil
 	default:
@@ -442,9 +442,9 @@ foreach ($port in 8000,8001,8002) {
     }
 }
 if ($missing.Count -eq 0) {
-    Write-Output 'NEMOCUA_SERVICES_ACTIVE=true'
+    Write-Output 'NOCA_SERVICES_ACTIVE=true'
 } else {
-    Write-Output 'NEMOCUA_SERVICES_ACTIVE=false'
+    Write-Output 'NOCA_SERVICES_ACTIVE=false'
     Write-Output ('missing_ports:' + ($missing -join ','))
 }
 `
@@ -502,7 +502,7 @@ func (i RemoteServiceInstaller) buildPlan(ctx context.Context, client sshClient,
 		if err != nil {
 			return "", "", "", "", "", "", "", "", fmt.Errorf("detect remote windows temp dir: %w", err)
 		}
-		stageDir := windowsJoinPath(stageRoot, "nemocua-services", version)
+		stageDir := windowsJoinPath(stageRoot, "noca-services", version)
 		remoteArchive := windowsJoinPath(stageDir, fileName)
 		taskName := windowsScheduledTaskName(version)
 		createCmd := fmt.Sprintf(`powershell -NoProfile -Command "& { New-Item -ItemType Directory -Force -LiteralPath %s }"`, powershellSingleQuote(stageDir))
@@ -596,7 +596,7 @@ func (i RemoteServiceInstaller) existingServiceStage(ctx context.Context, client
 		script := fmt.Sprintf("test -s %s && cat %s", shellQuote(markerPath), shellQuote(markerPath))
 		command = shellCommandPrefix + shellQuote(script)
 	case "windows":
-		command = encodedPowerShellCommand(`$root = Join-Path $env:TEMP 'nemocua-services'
+		command = encodedPowerShellCommand(`$root = Join-Path $env:TEMP 'noca-services'
 $marker = Join-Path $root 'active-stage.json'
 if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw ('missing active service stage marker: ' + $marker) }
 Get-Content -LiteralPath $marker -Raw
@@ -622,7 +622,7 @@ func validateActiveServiceStage(marker activeServiceStage, platform, macRoot str
 		return "", fmt.Errorf("active NOCA services stage marker requires version and path")
 	}
 	if strings.TrimSpace(platform) == "windows" {
-		if !isWindowsDriveAbsolutePath(marker.Path) || !strings.Contains(strings.ToLower(marker.Path), "/nemocua-services/") {
+		if !isWindowsDriveAbsolutePath(marker.Path) || !strings.Contains(strings.ToLower(marker.Path), "/noca-services/") {
 			return "", fmt.Errorf("active NOCA services stage marker contains invalid path %q", marker.Path)
 		}
 	} else if isMacOSServicePlatform(platform) && path.Dir(marker.Path) != macRoot {
@@ -880,7 +880,7 @@ if [ ! -f "$stage/run_executables.sh" ]; then
   echo "active NOCA services stage is missing run_executables.sh: $stage" >&2
   exit 1
 fi
-echo "NEMOCUA_SERVICE_AUTH_REFRESH_STAGE=$stage"
+echo "NOCA_SERVICE_AUTH_REFRESH_STAGE=$stage"
 umask 077
 token_file="$stage/service-auth-token"
 if [ -s "$token_file" ]; then
@@ -896,8 +896,8 @@ fi
 current_host=$(hostname)
 for profile in \
   "${BROWSER_USER_DATA_DIR:-}" \
-  "$HOME/.nemocua-browsers/profile/default" \
-  "$HOME/snap/chromium/common/nemocua-profile/default"; do
+  "$HOME/.noca-browsers/profile/default" \
+  "$HOME/snap/chromium/common/noca-profile/default"; do
   [ -n "$profile" ] || continue
   lock="$profile/SingletonLock"
   if [ ! -e "$lock" ] && [ ! -L "$lock" ]; then
@@ -933,7 +933,7 @@ for port in 8000 8001 8002; do
 done
 sleep 1
 cd "$stage"
-nohup env NOCA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NOCA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NOCA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/nemocua-services-refresh.log" 2>&1 &
+nohup env NOCA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NOCA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NOCA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/noca-services-refresh.log" 2>&1 &
 auth_header=%s
 deadline=$(($(date +%%s)+%d))
 while true; do
@@ -950,7 +950,7 @@ while true; do
   if [ "$(date +%%s)" -ge "$deadline" ]; then
     echo "NOCA services did not pass authenticated health checks on ports:$missing" >&2
     for log in \
-      "$stage/nemocua-services-refresh.log" \
+      "$stage/noca-services-refresh.log" \
       "$stage/logs/chromium.log" \
       "$stage/logs/browser_use.log" \
       "$stage/logs/computer_use.log" \
@@ -1001,14 +1001,14 @@ func windowsServiceAuthTokenCommand(stageDir, token string) string {
 	script := fmt.Sprintf(`$ErrorActionPreference = 'Stop'
 %s
 $tokenPath = Join-Path %s 'service-auth-token'
-Add-NeMoCUAServiceAuthToken $tokenPath %s
+Add-NOCAServiceAuthToken $tokenPath %s
 `, windowsAppendServiceAuthTokenFunction(), powershellSingleQuote(stageDir), powershellSingleQuote(token))
 	return encodedPowerShellCommand(script)
 }
 
 func windowsAppendServiceAuthTokenFunction() string {
 	return `$utf8 = [System.Text.UTF8Encoding]::new($false)
-function Add-NeMoCUAServiceAuthToken {
+function Add-NOCAServiceAuthToken {
     param([string]$TokenPath, [string]$Token)
     if ((Test-Path -LiteralPath $TokenPath) -and ((Get-Item -LiteralPath $TokenPath).Length -gt 0)) {
         [System.IO.File]::AppendAllText($TokenPath, [Environment]::NewLine + $Token, $utf8)
@@ -1027,17 +1027,17 @@ $stage = Get-Item -LiteralPath %s -ErrorAction Stop
 if (-not (Test-Path -LiteralPath (Join-Path $stage.FullName 'run_executables.bat') -PathType Leaf)) {
     throw ('active NOCA services stage is missing run_executables.bat: ' + $stage.FullName)
 }
-Write-Output ('NEMOCUA_SERVICE_AUTH_REFRESH_STAGE=' + $stage.FullName)
+Write-Output ('NOCA_SERVICE_AUTH_REFRESH_STAGE=' + $stage.FullName)
 $tokenPath = Join-Path $stage.FullName 'service-auth-token'
-Add-NeMoCUAServiceAuthToken $tokenPath %s
-$taskName = 'NeMoCUAServices-' + ($stage.Name -replace '[^A-Za-z0-9_-]', '-')
-Get-ScheduledTask -TaskName 'NeMoCUAServices-*' -ErrorAction SilentlyContinue | Stop-ScheduledTask -ErrorAction SilentlyContinue
+Add-NOCAServiceAuthToken $tokenPath %s
+$taskName = 'NOCAServices-' + ($stage.Name -replace '[^A-Za-z0-9_-]', '-')
+Get-ScheduledTask -TaskName 'NOCAServices-*' -ErrorAction SilentlyContinue | Stop-ScheduledTask -ErrorAction SilentlyContinue
 foreach ($port in 8000,8001,8002) {
     Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
         Select-Object -ExpandProperty OwningProcess -Unique |
         ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
 }
-$wrapperPath = Join-Path $stage.FullName 'nemocua-launch.ps1'
+$wrapperPath = Join-Path $stage.FullName 'noca-launch.ps1'
 if (-not (Test-Path -LiteralPath $wrapperPath)) {
     throw ('could not find NOCA services launcher wrapper: ' + $wrapperPath)
 }
@@ -1045,10 +1045,10 @@ $tlsCAPath = Join-Path $stage.FullName 'service-tls\ca.pem'
 if (-not (Test-Path -LiteralPath $tlsCAPath -PathType Leaf)) {
     throw ('active NOCA services stage is missing TLS CA: ' + $tlsCAPath)
 }
-$statusPath = Join-Path $stage.FullName 'nemocua-services.status.json'
-$exitCodePath = Join-Path $stage.FullName 'nemocua-services.exitcode'
-$pidPath = Join-Path $stage.FullName 'nemocua-services.pid'
-$logPath = Join-Path $stage.FullName 'nemocua-services.log'
+$statusPath = Join-Path $stage.FullName 'noca-services.status.json'
+$exitCodePath = Join-Path $stage.FullName 'noca-services.exitcode'
+$pidPath = Join-Path $stage.FullName 'noca-services.pid'
+$logPath = Join-Path $stage.FullName 'noca-services.log'
 Remove-Item -Force -LiteralPath $statusPath,$exitCodePath,$pidPath,$logPath -ErrorAction SilentlyContinue
 $startedAt = (Get-Date).ToUniversalTime().ToString('o')
 $payload = [ordered]@{
@@ -1132,12 +1132,12 @@ env NOCA_SERVICE_AUTH_TOKEN_FILE="$PWD/service-auth-token" NOCA_SERVICE_TLS_CERT
 }
 
 func windowsScheduledTaskName(version string) string {
-	return "NeMoCUAServices-" + strings.NewReplacer(".", "-", "_", "-", "/", "-", `\`, "-").Replace(version)
+	return "NOCAServices-" + strings.NewReplacer(".", "-", "_", "-", "/", "-", `\`, "-").Replace(version)
 }
 
 func (i RemoteServiceInstaller) writeWindowsLaunchFiles(ctx context.Context, client sshClient, stageDir, taskName string) error {
-	launcherPath := windowsJoinPath(stageDir, "nemocua-launch.cmd")
-	wrapperPath := windowsJoinPath(stageDir, "nemocua-launch.ps1")
+	launcherPath := windowsJoinPath(stageDir, "noca-launch.cmd")
+	wrapperPath := windowsJoinPath(stageDir, "noca-launch.ps1")
 	if err := i.writeWindowsTextFile(ctx, client, launcherPath, windowsLauncherScript()); err != nil {
 		return fmt.Errorf("write windows service launcher %s: %w", launcherPath, err)
 	}
@@ -1151,7 +1151,7 @@ func (i RemoteServiceInstaller) writeWindowsLaunchFiles(ctx context.Context, cli
 }
 
 func (i RemoteServiceInstaller) writeWindowsVerifierFile(ctx context.Context, client sshClient, stageDir string) error {
-	verifyPath := windowsJoinPath(stageDir, "nemocua-verify.ps1")
+	verifyPath := windowsJoinPath(stageDir, "noca-verify.ps1")
 	if err := i.writeWindowsTextFile(ctx, client, verifyPath, windowsServiceVerifyScript()); err != nil {
 		return fmt.Errorf("write windows service verifier %s: %w", verifyPath, err)
 	}
@@ -1225,7 +1225,7 @@ func windowsWriteASCIIFileCommand(remotePath, content string) string {
 	contentBase64 := gzipBase64String(content)
 	script := fmt.Sprintf(`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-function Convert-NeMoCUACompressedBase64ToString {
+function Convert-NOCACompressedBase64ToString {
     param([string]$Value)
     $bytes = [Convert]::FromBase64String($Value)
     $inputStream = New-Object System.IO.MemoryStream
@@ -1241,7 +1241,7 @@ function Convert-NeMoCUACompressedBase64ToString {
         $inputStream.Dispose()
     }
 }
-$content = Convert-NeMoCUACompressedBase64ToString %s
+$content = Convert-NOCACompressedBase64ToString %s
 Set-Content -LiteralPath %s -Value $content -Encoding ASCII
 $written = Get-Item -LiteralPath %s -ErrorAction Stop
 if ($written.Length -le 0) {
@@ -1261,11 +1261,11 @@ func windowsScheduledTaskStartCommand(stageDir, taskName string) string {
 $ProgressPreference = 'SilentlyContinue'
 $stageDir = %s
 $taskName = %s
-$wrapperPath = Join-Path $stageDir 'nemocua-launch.ps1'
-$statusPath = Join-Path $stageDir 'nemocua-services.status.json'
-$exitCodePath = Join-Path $stageDir 'nemocua-services.exitcode'
-$pidPath = Join-Path $stageDir 'nemocua-services.pid'
-$logPath = Join-Path $stageDir 'nemocua-services.log'
+$wrapperPath = Join-Path $stageDir 'noca-launch.ps1'
+$statusPath = Join-Path $stageDir 'noca-services.status.json'
+$exitCodePath = Join-Path $stageDir 'noca-services.exitcode'
+$pidPath = Join-Path $stageDir 'noca-services.pid'
+$logPath = Join-Path $stageDir 'noca-services.log'
 Remove-Item -Force -LiteralPath $statusPath,$exitCodePath,$pidPath,$logPath -ErrorAction SilentlyContinue
 $startedAt = (Get-Date).ToUniversalTime().ToString('o')
 $payload = [ordered]@{
@@ -1317,7 +1317,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 set "NOCA_SERVICE_AUTH_TOKEN_FILE=%~dp0service-auth-token"
 set "NOCA_SERVICE_TLS_CERT_FILE=%~dp0service-tls\server-cert.pem"
 set "NOCA_SERVICE_TLS_KEY_FILE=%~dp0service-tls\server-key.pem"
-set "LOG_PATH=%~dp0nemocua-services.log"
+set "LOG_PATH=%~dp0noca-services.log"
 cd /d "%~dp0"
 set "EXIT_CODE=0"
 (
@@ -1336,16 +1336,16 @@ func windowsLauncherWrapperScript() string {
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 $stageDir = $PSScriptRoot
-$launcherPath = Join-Path $stageDir 'nemocua-launch.cmd'
-$statusPath = Join-Path $stageDir 'nemocua-services.status.json'
-$exitCodePath = Join-Path $stageDir 'nemocua-services.exitcode'
-$pidPath = Join-Path $stageDir 'nemocua-services.pid'
+$launcherPath = Join-Path $stageDir 'noca-launch.cmd'
+$statusPath = Join-Path $stageDir 'noca-services.status.json'
+$exitCodePath = Join-Path $stageDir 'noca-services.exitcode'
+$pidPath = Join-Path $stageDir 'noca-services.pid'
 $startedAt = (Get-Date).ToUniversalTime().ToString('o')
 $stalledAfterSeconds = %d
 $heartbeatMilliseconds = %d * 1000
 $deadline = (Get-Date).ToUniversalTime().AddSeconds($stalledAfterSeconds)
 
-function Write-NeMoCUAStatus {
+function Write-NOCAStatus {
     param(
         [string]$State,
         [string]$Stage,
@@ -1367,28 +1367,28 @@ function Write-NeMoCUAStatus {
 try {
     Set-Content -LiteralPath $pidPath -Value $PID -Encoding ASCII
     Remove-Item -Force -LiteralPath $exitCodePath -ErrorAction SilentlyContinue
-    Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'Starting NOCA services launcher'
+    Write-NOCAStatus -State 'running' -Stage 'launcher' -Message 'Starting NOCA services launcher'
     $process = Start-Process -FilePath 'cmd.exe' -ArgumentList @('/d','/c',('"' + $launcherPath + '"')) -WorkingDirectory $stageDir -WindowStyle Hidden -PassThru
     while (-not $process.WaitForExit($heartbeatMilliseconds)) {
         if ((Get-Date).ToUniversalTime() -ge $deadline) {
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
             Set-Content -LiteralPath $exitCodePath -Value 124 -Encoding ASCII
-            Write-NeMoCUAStatus -State 'stalled' -Stage 'launcher' -Message ('NOCA services launcher stalled after ' + $stalledAfterSeconds + ' seconds without completing') -ExitCode 124
+            Write-NOCAStatus -State 'stalled' -Stage 'launcher' -Message ('NOCA services launcher stalled after ' + $stalledAfterSeconds + ' seconds without completing') -ExitCode 124
             exit 124
         }
-        Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'NOCA services launcher still running'
+        Write-NOCAStatus -State 'running' -Stage 'launcher' -Message 'NOCA services launcher still running'
     }
     $exitCode = $process.ExitCode
     Set-Content -LiteralPath $exitCodePath -Value $exitCode -Encoding ASCII
     if ($exitCode -eq 0) {
-        Write-NeMoCUAStatus -State 'succeeded' -Stage 'launcher' -Message 'NOCA services launcher completed' -ExitCode $exitCode
+        Write-NOCAStatus -State 'succeeded' -Stage 'launcher' -Message 'NOCA services launcher completed' -ExitCode $exitCode
     } else {
-        Write-NeMoCUAStatus -State 'failed' -Stage 'launcher' -Message ('NOCA services launcher failed with exit code ' + $exitCode) -ExitCode $exitCode
+        Write-NOCAStatus -State 'failed' -Stage 'launcher' -Message ('NOCA services launcher failed with exit code ' + $exitCode) -ExitCode $exitCode
     }
     exit $exitCode
 } catch {
     Set-Content -LiteralPath $exitCodePath -Value 1 -Encoding ASCII
-    Write-NeMoCUAStatus -State 'failed' -Stage 'launcher' -Message $_.Exception.Message -ExitCode 1
+    Write-NOCAStatus -State 'failed' -Stage 'launcher' -Message $_.Exception.Message -ExitCode 1
     exit 1
 }
 } finally {
@@ -1401,7 +1401,7 @@ try {
 }
 
 func windowsServiceVerifyCommand(stageDir string) string {
-	verifyPath := windowsJoinPath(stageDir, "nemocua-verify.ps1")
+	verifyPath := windowsJoinPath(stageDir, "noca-verify.ps1")
 	return fmt.Sprintf(`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File %s`, powershellDoubleQuote(verifyPath))
 }
 
@@ -1411,9 +1411,9 @@ func windowsServiceVerifyScript() string {
 	return fmt.Sprintf(`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $stageDir = $PSScriptRoot
-$logPath = Join-Path $stageDir 'nemocua-services.log'
-$statusPath = Join-Path $stageDir 'nemocua-services.status.json'
-$exitCodePath = Join-Path $stageDir 'nemocua-services.exitcode'
+$logPath = Join-Path $stageDir 'noca-services.log'
+$statusPath = Join-Path $stageDir 'noca-services.status.json'
+$exitCodePath = Join-Path $stageDir 'noca-services.exitcode'
 $authTokenPath = Join-Path $stageDir 'service-auth-token'
 $authToken = ''
 if (Test-Path -LiteralPath $authTokenPath) {
@@ -1426,10 +1426,10 @@ function Get-LogStatus {
     if (Test-Path -LiteralPath $logPath) {
         $logTail = (Get-Content -LiteralPath $logPath -Tail 80 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
         if ($logTail) {
-            return ([Environment]::NewLine + 'nemocua-services.log tail:' + [Environment]::NewLine + $logTail)
+            return ([Environment]::NewLine + 'noca-services.log tail:' + [Environment]::NewLine + $logTail)
         }
     }
-    return '; nemocua-services.log was not created'
+    return '; noca-services.log was not created'
 }
 function Read-LauncherStatus {
     if (-not (Test-Path -LiteralPath $statusPath)) {

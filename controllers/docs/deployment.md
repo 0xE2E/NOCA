@@ -170,7 +170,7 @@ computer executable and restart it after permission changes.
 
 Run `run_executables.bat` from the extracted package with the credential paths
 configured. The runner starts the executables minimized, sets hidden-console
-flags, and obtains cached Chromium beneath `C:\nemocua-browsers\chromium` when
+flags, and obtains cached Chromium beneath `C:\noca-browsers\chromium` when
 needed. It selects that host browser through `BROWSER_EXECUTABLE_PATH`; Chromium
 is not embedded in the controller executables. Keep an interactive user desktop
 available for computer actions and visible browser operation.
