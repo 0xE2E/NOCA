@@ -77,7 +77,7 @@ func signTestServicePayload(payload any) ([]byte, error) {
 		return nil, err
 	}
 	digest := sha256.Sum256(der)
-	header, err := json.Marshal(map[string]string{"alg": "EdDSA", "kid": "sha256:" + hex.EncodeToString(digest[:]), "typ": "nemocua-service-package-manifest+jws"})
+	header, err := json.Marshal(map[string]string{"alg": "EdDSA", "kid": "sha256:" + hex.EncodeToString(digest[:]), "typ": "noca-service-package-manifest+jws"})
 	if err != nil {
 		return nil, err
 	}
