@@ -18,6 +18,9 @@ export PKG_CONFIG_PATH="$NOCA_NATIVE_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
 export CPPFLAGS="-I$NOCA_NATIVE_PREFIX/include ${CPPFLAGS:-}"
 export LDFLAGS="-L$NOCA_NATIVE_PREFIX/lib -Wl,-rpath,$NOCA_NATIVE_PREFIX/lib ${LDFLAGS:-}"
 export MACOSX_DEPLOYMENT_TARGET=13.0
+# Locally built wheels can link to an earlier checkout's absolute native prefix.
+# --no-binary alone still allows pip to reuse those wheels on a self-hosted runner.
+export PIP_NO_CACHE_DIR=1
 export PIP_NO_BINARY=lxml,pillow
 export SKIP_SYSTEM_DEPENDENCIES=1
 export SKIP_PLAYWRIGHT_BROWSER_INSTALL=1

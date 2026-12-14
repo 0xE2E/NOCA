@@ -66,7 +66,7 @@ class NativeBuildLoggingTests(unittest.TestCase):
             self.assertIn('native OpenSSL fixture', result.stdout)
             self.assertNotIn('wrong OpenSSL executable', result.stderr)
 
-    def test_macos_bootstrap_uses_homebrew_python_without_a_hosted_tool_cache(self):
+    def test_macos_build_uses_homebrew_python_and_rebuilds_native_wheels(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             scripts, tools = root / 'scripts', root / 'tools'
@@ -91,14 +91,19 @@ class NativeBuildLoggingTests(unittest.TestCase):
             wrapper = scripts / 'ci-macos-build.sh'
             shutil.copyfile(ROOT / 'scripts/ci-macos-build.sh', wrapper)
             (scripts / 'build_secure_macos_runtime.sh').write_text(
-                'printf "%s\\n" "$NOCA_BOOTSTRAP_PYTHON" > "$BOOTSTRAP_OBSERVED"\nexit 23\n'
+                'printf "%s\\n" "$NOCA_BOOTSTRAP_PYTHON" > "$BOOTSTRAP_OBSERVED"\n'
+            )
+            (root / 'setup.sh').write_text(
+                'printf "%s\\n" "$PIP_NO_BINARY" "$PIP_NO_CACHE_DIR" > "$FIXTURE_ROOT/pip-options"\nexit 23\n'
             )
             env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'],
                        FIXTURE_ROOT=str(root), BOOTSTRAP_PREFIX=str(bootstrap.parent.parent),
                        BREW_REQUEST=str(root / 'brew-request'), BOOTSTRAP_OBSERVED=str(root / 'bootstrap-path'))
+            env.pop('PIP_NO_CACHE_DIR', None)
             result = subprocess.run(['bash', str(wrapper)], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
             self.assertEqual((root / 'bootstrap-path').read_text().strip(), str(bootstrap))
+            self.assertEqual((root / 'pip-options').read_text().splitlines(), ['lxml,pillow', '1'])
             self.assertIn('Homebrew bootstrap Python', result.stdout)
             self.assertIn('python@3.12', (root / 'brew-request').read_text())
 
