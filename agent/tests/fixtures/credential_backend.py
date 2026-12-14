@@ -17,7 +17,7 @@ def install_unit_credential_backend():
     """Install an isolated synthetic backend for ordinary Linux unit tests."""
     if sys.platform != "linux" or os.environ.get("NOCA_CREDENTIAL_COMMAND"):
         return
-    directory = tempfile.TemporaryDirectory(prefix="nemocua-test-vault-")
+    directory = tempfile.TemporaryDirectory(prefix="noca-test-vault-")
     atexit.register(directory.cleanup)
     os.environ["NOCA_CREDENTIAL_ROOT"] = directory.name
     os.environ["NOCA_CREDENTIAL_COMMAND"] = str(Path(__file__).with_name("credential_cli.py"))

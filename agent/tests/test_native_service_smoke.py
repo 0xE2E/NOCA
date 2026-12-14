@@ -33,7 +33,7 @@ class NativeServiceSmokeTests(unittest.IsolatedAsyncioTestCase):
         self.settings = load_settings(Path(os.environ["NOCA_NATIVE_SERVICES_CONFIG"]), environ={})
         self.clients = ServiceClients(self.settings)
         self.addAsyncCleanup(self.clients.aclose)
-        workspace = tempfile.TemporaryDirectory(prefix="nemocua-service-smoke-")
+        workspace = tempfile.TemporaryDirectory(prefix="noca-service-smoke-")
         self.addCleanup(workspace.cleanup)
         self.root = Path(workspace.name)
         self.windows = os.environ.get("NOCA_NATIVE_TARGET_OS") == "windows"

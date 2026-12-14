@@ -16,8 +16,8 @@ from uuid import uuid4
                      "requires a real model and exclusively assigned Multipass POSIX VM")
 class NativeRecoveryTests(unittest.TestCase):
     def test_killed_runner_never_repeats_a_confirmed_remote_append(self):
-        state = Path(tempfile.mkdtemp(prefix="nemocua-native-recovery-"))
-        target = "/tmp/nemocua-recovery-" + uuid4().hex
+        state = Path(tempfile.mkdtemp(prefix="noca-native-recovery-"))
+        target = "/tmp/noca-recovery-" + uuid4().hex
         done = target + "-done"
         print("Native recovery evidence:", state, flush=True)
         (state / "manifest.json").write_text(json.dumps({"target": target, "done": done}), encoding="utf-8")

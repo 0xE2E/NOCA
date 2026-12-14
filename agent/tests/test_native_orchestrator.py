@@ -22,8 +22,8 @@ from noca_agent.store import Store
 class NativeOrchestratorTests(unittest.IsolatedAsyncioTestCase):
     async def exercise(self, mode):
         settings = load_settings(Path(os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"]))
-        settings.state_dir = Path(tempfile.mkdtemp(prefix="nemocua-native-orchestrator-"))
-        target = "/tmp/nemocua-task5-" + uuid4().hex
+        settings.state_dir = Path(tempfile.mkdtemp(prefix="noca-native-orchestrator-"))
+        target = "/tmp/noca-task5-" + uuid4().hex
         (settings.state_dir / "native-manifest.json").write_text(json.dumps({
             "mode": mode, "task_id": "native-" + mode, "target_file": target + "/heading.txt"
         }), encoding="utf-8")
@@ -95,7 +95,7 @@ class NativeBrowserTitleTests(unittest.IsolatedAsyncioTestCase):
 class NativeTerminalFileTests(unittest.IsolatedAsyncioTestCase):
     async def test_read_file_does_not_include_shell_prompts_or_command_markers(self):
         settings = load_settings(Path(os.environ["NOCA_NATIVE_TERMINAL_CONFIG"]))
-        path = "/tmp/nemocua-file-contract-" + uuid4().hex + ".txt"
+        path = "/tmp/noca-file-contract-" + uuid4().hex + ".txt"
         async with ServiceClients(settings) as clients:
             await clients.terminal("write_file", path=path, content="Example Domain")
             actual = await clients.terminal("read_file", path=path)

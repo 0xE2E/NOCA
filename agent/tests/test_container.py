@@ -69,7 +69,7 @@ for item in index['archives']:
 
     def test_interactive_and_login_bash_in_container_terminal(self):
         # Exercise a real PTY through docker exec, independent of terminal tools.
-        name = "nemocua-shell-test-" + uuid4().hex
+        name = "noca-shell-test-" + uuid4().hex
         self.docker("run", "-d", "--name", name, "--read-only", "--tmpfs", "/tmp",
                     "--entrypoint", "/bin/sleep", os.environ["NOCA_CONTAINER_IMAGE"], "120")
         self.addCleanup(self.docker, "rm", "-f", name)
@@ -119,7 +119,7 @@ print(json.dumps({'uid': os.getuid(), 'package': noca_agent.__file__,
         self.assertFalse(error["ok"])
 
     def test_human_state_survives_container_replacement(self):
-        volume = "nemocua-container-test-" + uuid4().hex
+        volume = "noca-container-test-" + uuid4().hex
         self.docker("volume", "create", volume)
         self.addCleanup(self.docker, "volume", "rm", volume)
         # Environment configuration works with remote Docker daemons (including

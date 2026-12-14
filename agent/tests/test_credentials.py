@@ -66,7 +66,7 @@ class CredentialTests(unittest.TestCase):
         original_link = os.link
         for kind in ("authorization", "oauth"):
             module = "noca_agent.mcp_authorization_store" if kind == "authorization" else "noca_agent.mcp_oauth"
-            with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
+            with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="noca-test-vault-") as vault, \
                     tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
                         "NOCA_CREDENTIAL_COMMAND": str(command.resolve()), "NOCA_CREDENTIAL_ROOT": vault}):
                 settings = Settings(mcp={"registry_file": Path(directory).resolve() / "servers.yaml", "servers": {
@@ -127,7 +127,7 @@ class CredentialTests(unittest.TestCase):
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         for kind in ("authorization", "oauth"):
             module = "noca_agent.mcp_authorization_store" if kind == "authorization" else "noca_agent.mcp_oauth"
-            with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
+            with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="noca-test-vault-") as vault, \
                     tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
                         "NOCA_CREDENTIAL_COMMAND": str(command.resolve()), "NOCA_CREDENTIAL_ROOT": vault}):
                 winner = credentials.protect_key(Fernet.generate_key())
@@ -166,7 +166,7 @@ class CredentialTests(unittest.TestCase):
                                           ("fsync", KeyboardInterrupt), ("link", KeyboardInterrupt)):
                 for cleanup_fails in (False, True):
                     with self.subTest(store=kind, operation=operation, error=error_type, cleanup_fails=cleanup_fails), \
-                            tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
+                            tempfile.TemporaryDirectory(prefix="noca-test-vault-") as vault, \
                             tempfile.TemporaryDirectory() as directory:
                         root = Path(directory).resolve()
                         settings = Settings(mcp={"registry_file": root / "servers.yaml", "servers": {
@@ -244,7 +244,7 @@ class CredentialTests(unittest.TestCase):
         from noca_agent import mcp_host
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
-        with tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as directory:
+        with tempfile.TemporaryDirectory(prefix="noca-test-vault-") as directory:
             environment = {"NOCA_CREDENTIAL_COMMAND": str(command.resolve()),
                            "NOCA_CREDENTIAL_ROOT": directory}
             with patch.dict(os.environ, environment), patch.object(mcp_host.sys, "platform", "linux"):

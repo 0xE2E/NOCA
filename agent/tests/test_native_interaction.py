@@ -32,7 +32,7 @@ class NativeInteractionTests(unittest.IsolatedAsyncioTestCase):
             Path(os.environ["NOCA_NATIVE_INTERACTION_CONFIG"]), environ={})
         self.clients = ServiceClients(self.settings)
         self.addAsyncCleanup(self.clients.aclose)
-        workspace = tempfile.TemporaryDirectory(prefix="nemocua-interaction-smoke-")
+        workspace = tempfile.TemporaryDirectory(prefix="noca-interaction-smoke-")
         self.addCleanup(workspace.cleanup)
         self.root = Path(workspace.name)
 

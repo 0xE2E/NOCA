@@ -16,7 +16,7 @@ from uuid import uuid4
                      "requires a real model and exclusively assigned Multipass POSIX VM")
 class NativeControlTests(unittest.TestCase):
     def test_browser_approvals_restore_the_real_session(self):
-        state = Path(tempfile.mkdtemp(prefix="nemocua-native-browser-approval-"))
+        state = Path(tempfile.mkdtemp(prefix="noca-native-browser-approval-"))
         print("Native browser approval evidence:", state, flush=True)
         prefix = ["noca-agent", "--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
         count = 0
@@ -56,8 +56,8 @@ class NativeControlTests(unittest.TestCase):
             commands.append([os.environ["NOCA_OUTER_CLI"], "task"])
         for prefix in commands:
             with self.subTest(command=prefix):
-                state = Path(tempfile.mkdtemp(prefix="nemocua-native-controls-"))
-                target = "/tmp/nemocua-human-" + uuid4().hex
+                state = Path(tempfile.mkdtemp(prefix="noca-native-controls-"))
+                target = "/tmp/noca-human-" + uuid4().hex
                 print("Native interaction evidence:", state, flush=True)
                 (state / "manifest.json").write_text(json.dumps({"target": target, "command": prefix}), encoding="utf-8")
                 count = 0
@@ -118,8 +118,8 @@ class NativeControlTests(unittest.TestCase):
                 self.assertEqual(actual(), "release-A\n")
 
                 # A separate task is denied before the first target action.
-                state = Path(tempfile.mkdtemp(prefix="nemocua-native-denial-"))
-                target = "/tmp/nemocua-denied-" + uuid4().hex
+                state = Path(tempfile.mkdtemp(prefix="noca-native-denial-"))
+                target = "/tmp/noca-denied-" + uuid4().hex
                 print("Native denial evidence:", state, flush=True)
                 current = invoke("run", "--query", f"Use terminal_use to write the text denied to the new file {target} and verify it.",
                                  "--mode", "sequential")
@@ -141,8 +141,8 @@ class NativeControlTests(unittest.TestCase):
         self._control_during_real_command("stop", outer=True)
 
     def _control_during_real_command(self, control, outer=False):
-        state = Path(tempfile.mkdtemp(prefix=f"nemocua-native-{control}-"))
-        target = f"/tmp/nemocua-{control}-" + uuid4().hex
+        state = Path(tempfile.mkdtemp(prefix=f"noca-native-{control}-"))
+        target = f"/tmp/noca-{control}-" + uuid4().hex
         print(f"Native {control} evidence:", state, flush=True)
         prefix = ["noca-agent", "--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
 

@@ -46,7 +46,7 @@ class NativeWorkflowTests(unittest.TestCase):
         return payload["data"]
 
     def exercise_collection(self, mode):
-        evidence = Path(tempfile.mkdtemp(prefix="nemocua-full-collection-"))
+        evidence = Path(tempfile.mkdtemp(prefix="noca-full-collection-"))
         task = "collection-" + uuid4().hex[:12]
         target = "/tmp/" + task
         print("Full collection evidence:", evidence, flush=True)
@@ -92,7 +92,7 @@ class NativeWorkflowTests(unittest.TestCase):
 
     def test_browser_desktop_terminal_report_with_revised_requirements(self):
         """New workflow: join distinct sources, then revise a verified report."""
-        evidence = Path(tempfile.mkdtemp(prefix="nemocua-full-report-"))
+        evidence = Path(tempfile.mkdtemp(prefix="noca-full-report-"))
         task = "report-" + uuid4().hex[:12]
         target = "/tmp/" + task
         print("Full report evidence:", evidence, flush=True)

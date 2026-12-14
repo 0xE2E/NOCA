@@ -38,7 +38,7 @@ def native_approval_required(tool, args):
     if tool == "terminal":
         return not (
             args.get("command") == "run"
-            and args.get("shell_command", "").strip() == "echo nemocua-native-check"
+            and args.get("shell_command", "").strip() == "echo noca-native-check"
         )
     return True
 
@@ -52,7 +52,7 @@ class NativeExecutorTests(unittest.IsolatedAsyncioTestCase):
         settings = load_settings(Path(os.environ["NOCA_NATIVE_CONFIG"]))
         settings.validate_execution()
         workspace = Path(
-            os.environ.get("NOCA_NATIVE_WORKSPACE") or tempfile.mkdtemp(prefix="nemocua-native-")
+            os.environ.get("NOCA_NATIVE_WORKSPACE") or tempfile.mkdtemp(prefix="noca-native-")
         )
         async with ServiceClients(settings) as clients:
             try:
@@ -97,7 +97,7 @@ class NativeExecutorTests(unittest.IsolatedAsyncioTestCase):
                         any(
                             isinstance(o.result, dict)
                             and o.result.get("return_code") == 0
-                            and "nemocua-native-check" in (o.result.get("output") or "")
+                            and "noca-native-check" in (o.result.get("output") or "")
                             for o in result.observations
                         )
                     )
@@ -120,7 +120,7 @@ class NativeExecutorTests(unittest.IsolatedAsyncioTestCase):
     async def test_terminal(self):
         await self.run_native(
             "terminal_use",
-            "Run echo nemocua-native-check on the target and verify the output marker and zero exit code.",
+            "Run echo noca-native-check on the target and verify the output marker and zero exit code.",
         )
 
 

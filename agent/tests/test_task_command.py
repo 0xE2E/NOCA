@@ -219,7 +219,7 @@ if __name__ == '__main__':
         self.assertIn('Permission denied', result['stderr'])
         result = await self.python(
             'import os, uuid; from pathlib import Path; '
-            'p = Path("/dev/shm") / ("nemocua-test-" + uuid.uuid4().hex); '
+            'p = Path("/dev/shm") / ("noca-test-" + uuid.uuid4().hex); '
             f'p.symlink_to({str(self.secret)!r}); '
             '\ntry:\n    p.write_text("bad")\n'
             'except PermissionError:\n    pass\n'
