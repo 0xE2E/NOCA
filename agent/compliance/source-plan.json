@@ -38,7 +38,7 @@
   ],
   "delivery": "in-container",
   "source_directory": "/opt/nemocua/open-source/sources",
-  "source_repository": "https://github.com/NVIDIA/NemoCUA/tree/main/agent",
+  "source_repository": "https://github.com/NVIDIA/NOCA/tree/main/agent",
   "primary_sources": [
     {
       "kind": "ubuntu",

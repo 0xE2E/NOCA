@@ -10,7 +10,7 @@ goal into steps, runs each step with the right tools on a target machine, checks
 own work against what you asked for, and saves everything it does so a task can be
 paused, inspected and resumed.
 
-The agent lives in [`agent/`](.) of the [NOCA repository](https://github.com/NVIDIA/NemoCUA).
+The agent lives in [`agent/`](.) of the [NOCA repository](https://github.com/NVIDIA/NOCA).
 It is usually launched for you by the [NOCA CLI](../docs/cli/README.md), which provisions the
 sandbox, target machine and model routing, but it also runs on its own.
 
@@ -153,7 +153,7 @@ start deterministic local servers.
 
 ## Community
 
-- **Bugs and feature requests:** [GitHub Issues](https://github.com/NVIDIA/NemoCUA/issues)
+- **Bugs and feature requests:** [GitHub Issues](https://github.com/NVIDIA/NOCA/issues)
 - **Security vulnerabilities:** follow [SECURITY.md](../SECURITY.md). Do not open a public issue.
 - **Contributing:** see [CONTRIBUTING.md](../CONTRIBUTING.md).
 

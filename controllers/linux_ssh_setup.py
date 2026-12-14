@@ -7,7 +7,7 @@ This script connects to a Linux machine via SSH and performs the following setup
 1. Install Git using package manager
 2. Install Python 3.11+ using package manager
 3. Setup TigerVNC server for remote desktop access (required for computer_controller service)
-4. Clone the nemocua-services repository
+4. Clone the NVIDIA/NOCA repository
 5. Run setup.sh with sudo (for system packages) and start.sh WITHOUT sudo (for X11 access)
 6. Check listening ports
 
@@ -57,7 +57,7 @@ def load_env_config() -> tuple:
     """Load configuration from config.env file."""
     config = {
         "GIT_TOKEN": "sample_token",
-        "REPO_URL": "github.com/NVIDIA/NemoCUA.git",
+        "REPO_URL": "github.com/NVIDIA/NOCA.git",
         "TARGET_DIR": "/opt/nemocua-services",
         "SERVICE_PORTS": "8000,8001,8002",
         "VNC_MODE": "managed",
@@ -109,7 +109,7 @@ class LinuxSSHSetup:
         self.git_token = self.config.get("GIT_TOKEN", "sample_token")
         self.repo_url = self.config.get(
             "REPO_URL",
-            "github.com/NVIDIA/NemoCUA.git",
+            "github.com/NVIDIA/NOCA.git",
         )
         self.checkout_dir = self.config.get("TARGET_DIR", "/opt/nemocua-services")
         subdir = self.config.get("REPO_SUBDIR", "controllers").strip("/")

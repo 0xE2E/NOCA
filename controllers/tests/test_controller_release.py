@@ -123,7 +123,7 @@ class ControllerReleaseTests(unittest.TestCase):
             subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', str(private)], check=True, capture_output=True)
             subprocess.run(['openssl', 'pkey', '-in', str(private), '-pubout', '-out', str(public)], check=True, capture_output=True)
             environment = dict(SERVICE_PACKAGE_SIGNING_KEY=private.read_text(),
-                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NemoCUA',
+                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NOCA',
                                GITHUB_RUN_ID='123', GITHUB_SERVER_URL='https://github.com', GITHUB_JOB='publish')
             with patch.dict(os.environ, environment):
                 release.sign_release(output, 'v1.2.3', public)
@@ -149,7 +149,7 @@ class ControllerReleaseTests(unittest.TestCase):
             subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', str(private)],
                            check=True, capture_output=True)
             environment = dict(SERVICE_PACKAGE_SIGNING_KEY=private.read_text(),
-                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NemoCUA',
+                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NOCA',
                                GITHUB_RUN_ID='123', GITHUB_SERVER_URL='https://github.com', GITHUB_JOB='publish')
             with patch.dict(os.environ, environment), self.assertRaises(ManifestError):
                 release.sign_release(archives, 'services-v1.2.3',

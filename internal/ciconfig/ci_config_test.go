@@ -59,7 +59,7 @@ type releaseTarget struct {
 	Runner string `yaml:"runner"`
 }
 
-const repositoryURL = "https://github.com/NVIDIA/NemoCUA"
+const repositoryURL = "https://github.com/NVIDIA/NOCA"
 
 func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 	workflow := readActionsWorkflow(t, "ci.yml")

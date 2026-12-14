@@ -74,7 +74,7 @@ that the terminal service denies an unauthenticated health request and accepts
 the same request with a test bearer token. These checks do not qualify real
 Windows UI Automation, macOS Accessibility, or Linux desktop sessions.
 
-Legacy SSH source installers now clone `github.com/NVIDIA/NemoCUA.git` into
+Legacy SSH source installers now clone `github.com/NVIDIA/NOCA.git` into
 `TARGET_DIR` and run from `TARGET_DIR/controllers`. `REPO_SUBDIR` can select another
 relative path or be empty for a standalone layout. Package deployment through
 the Go CLI continues to use its signed release archives.
@@ -139,9 +139,9 @@ For a build before merging, use the
 Create the `build-controllers` repository label once, then add it to the PR:
 
 ```sh
-gh label create build-controllers --repo NVIDIA/NemoCUA \
+gh label create build-controllers --repo NVIDIA/NOCA \
   --description "Build controller packages for all four platforms" --color 1D76DB
-gh pr edit <PR-number> --repo NVIDIA/NemoCUA --add-label build-controllers
+gh pr edit <PR-number> --repo NVIDIA/NOCA --add-label build-controllers
 ```
 
 The label starts all four native builds against the PR merge commit. New commits

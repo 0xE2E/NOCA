@@ -26,7 +26,7 @@ func signedGitHubReleaseFixture(t *testing.T, platform, version string) (githubR
 	if err != nil {
 		t.Fatal(err)
 	}
-	assetURL := "https://api.github.com/repos/NVIDIA/NemoCUA/releases/assets/"
+	assetURL := "https://api.github.com/repos/NVIDIA/NOCA/releases/assets/"
 	return githubRelease{TagName: serviceReleaseTag(version), Assets: []githubReleaseAsset{
 		{Name: name, State: "uploaded", URL: assetURL + name, Digest: sha256Digest(archive)},
 		{Name: name + servicePackageManifestSuffix, State: "uploaded", URL: assetURL + name + servicePackageManifestSuffix, Digest: sha256Digest(manifest)},

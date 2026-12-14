@@ -101,8 +101,8 @@ Use Python 3.12 to match source CI; controller dependencies require Python 3.11 
 ## Install from source
 
 ```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA/controllers
+git clone https://github.com/NVIDIA/NOCA.git
+cd NOCA/controllers
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt

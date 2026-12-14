@@ -186,7 +186,7 @@ def attribution(output, plan, registry, archives):
         "THIRD-PARTY NOTICES — NOCA agent container\n",
         "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n",
         "NVIDIA-authored agent code: Apache-2.0. Third-party terms are retained below.\n",
-        "Source and build recipe: https://github.com/NVIDIA/NemoCUA/tree/main/agent\n",
+        f"Source and build recipe: {plan['source_repository']}\n",
         "This software is based in part on the work of the Independent JPEG Group.\n",
         "Portions of this software are copyright © 2026 The FreeType Project "
         "(www.freetype.org). All rights reserved.\n",

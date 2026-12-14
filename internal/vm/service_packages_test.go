@@ -250,7 +250,7 @@ func privateGitHubServiceTransport(t *testing.T, version, fileName string, archi
 	t.Helper()
 	return roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		switch req.URL.Path {
-		case "/repos/NVIDIA/NemoCUA/releases/tags/services-v0.0.66-dev-v35":
+		case "/repos/NVIDIA/NOCA/releases/tags/services-v0.0.66-dev-v35":
 			*metadataCalls++
 			if *metadataCalls == 1 {
 				assertGitHubRequestHeader(t, req, "Authorization", "")
@@ -261,11 +261,11 @@ func privateGitHubServiceTransport(t *testing.T, version, fileName string, archi
 				TagName: serviceReleaseTag(version), Prerelease: true,
 				Assets: []githubReleaseAsset{{
 					Name: fileName, State: "uploaded", Digest: sha256Digest(archive),
-					URL:                "https://api.github.com/repos/NVIDIA/NemoCUA/releases/assets/1234",
-					BrowserDownloadURL: "https://github.com/NVIDIA/NemoCUA/releases/download/services-v0.0.66-dev-v35/" + fileName,
+					URL:                "https://api.github.com/repos/NVIDIA/NOCA/releases/assets/1234",
+					BrowserDownloadURL: "https://github.com/NVIDIA/NOCA/releases/download/services-v0.0.66-dev-v35/" + fileName,
 				}},
 			}), nil
-		case "/repos/NVIDIA/NemoCUA/releases/assets/1234":
+		case "/repos/NVIDIA/NOCA/releases/assets/1234":
 			*downloadCalls++
 			assertGitHubRequestHeader(t, req, "Authorization", "Bearer github-cli-token")
 			assertGitHubRequestHeader(t, req, "Accept", "application/octet-stream")
@@ -294,7 +294,7 @@ func TestServicePackageManagerUsesGitHubCLIAuthenticationForPrivateRelease(t *te
 	metadataCalls, tokenCalls, downloadCalls := 0, 0, 0
 	client := signedTestServiceClient(t, &http.Client{Transport: privateGitHubServiceTransport(t, version, fileName, archive, &metadataCalls, &downloadCalls)})
 	manager := ServicePackageManager{
-		CacheDir: cacheDir, ReleaseAPIURL: "https://api.github.com/repos/NVIDIA/NemoCUA/releases", HTTPClient: client,
+		CacheDir: cacheDir, HTTPClient: client,
 		ResolveGitHubToken: func(context.Context) (string, error) {
 			tokenCalls++
 			return "github-cli-token\n", nil

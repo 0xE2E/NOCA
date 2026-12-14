@@ -14,11 +14,11 @@ The handbook includes a [generated CLI reference](../../hosted_docs/docs/docs/cl
 
 ## GitHub migration status
 
-The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). The source, CLI releases, service releases, and agent images have separate delivery paths:
+The GitHub destination is [NVIDIA/NOCA](https://github.com/NVIDIA/NOCA). The source, CLI releases, service releases, and agent images have separate delivery paths:
 
 | Component | Distribution | Current status |
 | --- | --- | --- |
-| CLI source and issues | NVIDIA/NemoCUA | GitHub destination; public-release approval is still required |
+| CLI source and issues | NVIDIA/NOCA | GitHub destination; public-release approval is still required |
 | Agent source | [`agent/`](../../agent/) | Python package, tests, container build, and GitHub CI; see the [agent README](../../agent/README.md) and [agent docs](../../agent/docs/README.md) |
 | Controllers source | [`controllers/`](../../controllers/) | Browser, Computer Interaction, and terminal APIs; see the [migration record](../../controllers/docs/repository-migration.md) |
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
@@ -34,7 +34,7 @@ Repository visibility does not change package visibility or grant model-provider
 
 ### Install
 
-Use the CLI archives from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), or [build from source](#build-from-source). CLI archives are named `nemocua_<version>_<os>_<arch>.tar.gz`, where `os` is `linux` or `darwin` and `arch` is `amd64` or `arm64`. Check the selected archive against the release's `checksums.txt` before extracting it. Keep the included legal notices and third-party licenses.
+Use the CLI archives from [NVIDIA/NOCA Releases](https://github.com/NVIDIA/NOCA/releases), or [build from source](#build-from-source). CLI archives are named `nemocua_<version>_<os>_<arch>.tar.gz`, where `os` is `linux` or `darwin` and `arch` is `amd64` or `arm64`. Check the selected archive against the release's `checksums.txt` before extracting it. Keep the included legal notices and third-party licenses.
 
 The installer URL below is a placeholder pending GitHub migration. Do not run this command until the URL is updated. The checked-in installer now downloads versioned GitHub CLI release assets and verifies their checksums.
 
@@ -322,9 +322,9 @@ noca sandbox unlink <sandbox-name>
 ```
 ## Architecture
 
-[![NOCA architecture explorer: operator host, agent sandbox and target services](../architecture.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
+[![NOCA architecture explorer: operator host, agent sandbox and target services](../architecture.svg)](https://github.com/NVIDIA/NOCA/deployments)
 
-**[Open documentation deployments →](https://github.com/NVIDIA/NemoCUA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
+**[Open documentation deployments →](https://github.com/NVIDIA/NOCA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
 
 Open the latest successful `github-pages` deployment, then choose **Explorer** in the documentation navbar. No local server is needed.
 
@@ -806,11 +806,11 @@ Service packages require an Ed25519-signed `<archive-name>.manifest.json` sideca
 
 GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
-Controller packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `nemocua-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
+Controller packages come from [NVIDIA/NOCA GitHub Releases](https://github.com/NVIDIA/NOCA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `nemocua-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
 
 Public requests start anonymously. A GitHub `401`, `403`, or `404` triggers one retry with `GH_TOKEN`, then `GITHUB_TOKEN`, or the active `gh auth` credential. For private releases, run `gh auth login --hostname github.com` or supply a token through the environment. GitHub CLI lookup uses known installation paths, not the inherited `PATH`. Tokens are sent only to HTTPS `api.github.com` or `github.com` on the default HTTPS port and are removed on redirects to other destinations. Asset API downloads use `Accept: application/octet-stream`. Any advertised GitHub SHA-256 digest is checked in addition to the mandatory signed-manifest verification.
 
-The default release API is `https://api.github.com/repos/NVIDIA/NemoCUA/releases`. Override it with `service_release_api_url` in the config file or `SERVICE_RELEASE_API_URL` in the environment. GitHub credentials are not forwarded to a custom API host. Sandbox registry authentication is configured separately.
+The default release API is `https://api.github.com/repos/NVIDIA/NOCA/releases`. Override it with `service_release_api_url` in the config file or `SERVICE_RELEASE_API_URL` in the environment. GitHub credentials are not forwarded to a custom API host. Sandbox registry authentication is configured separately.
 
 The native agent image comes from the GitHub Container Registry (`ghcr.io`); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag. If `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, `noca sandbox create` logs Docker into `ghcr.io` with them through a temporary `DOCKER_CONFIG` when a pull is required; otherwise it uses the operator's existing Docker credentials (for example after `docker login ghcr.io`). While the package is private, set `NEMOCUA_REGISTRY_USERNAME` to your GitHub username and `NEMOCUA_REGISTRY_TOKEN` to a token with `read:packages`, or log Docker in yourself, for example with `gh auth token | docker login ghcr.io -u <github-user> --password-stdin` (the `gh` login needs the `read:packages` scope: `gh auth refresh -s read:packages`). The configured credentials are sent only to `ghcr.io`; custom registries selected with `--agent-image` always use the operator's Docker credentials. By default `noca sandbox create` uses `ghcr.io/nvidia/noca:latest`; pass `--base-tag v0.0.1` to use `ghcr.io/nvidia/noca:v0.0.1` instead. An omitted `--pull-policy` refreshes `:latest` from the registry on every creation and reuses a locally cached versioned tag or digest. Set `--pull-policy always` to force a refresh, `--pull-policy missing` to pull only on a cache miss, or `--pull-policy never` to require the selected image to exist locally without pulling it. Configured registry tokens are passed to Docker on stdin and are not written to the normal Docker config; pulled image layers remain in the local Docker daemon cache.
 
@@ -822,7 +822,7 @@ Example `~/.nemocua/config.yaml`:
 
 ```yaml
 nemocua_services_version: "<optional-service-package-version>"
-service_release_api_url: https://api.github.com/repos/NVIDIA/NemoCUA/releases
+service_release_api_url: https://api.github.com/repos/NVIDIA/NOCA/releases
 service_package_s3_base_uri: s3://<your-bucket>/<prefix>
 ```
 
@@ -830,7 +830,7 @@ Equivalent environment override:
 
 ```bash
 export NEMOCUA_SERVICES_VERSION=<optional-service-package-version>
-export SERVICE_RELEASE_API_URL=https://api.github.com/repos/NVIDIA/NemoCUA/releases
+export SERVICE_RELEASE_API_URL=https://api.github.com/repos/NVIDIA/NOCA/releases
 # AWS EC2 only:
 export AWS_ENV=1
 export NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI=s3://<your-bucket>/<prefix>
@@ -904,8 +904,8 @@ For dashboard-capable VMs, NOCA provisions a per-VM VNC password and stores it i
 ### Build from source
 
 ```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA
+git clone https://github.com/NVIDIA/NOCA.git
+cd NOCA
 go build -o noca .
 ```
 
@@ -1156,8 +1156,8 @@ replacing an existing destination requires explicit approval.
 NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
 
 Automatic NVIDIA retrievals include [OpenShell releases](https://github.com/NVIDIA/OpenShell/releases),
-[NOCA agent images](https://github.com/NVIDIA/NemoCUA/pkgs/container/nemocua),
-and [NOCA services release archives](https://github.com/NVIDIA/NemoCUA/releases).
+[NOCA agent images](https://github.com/NVIDIA/NOCA/pkgs/container/noca),
+and [NOCA services release archives](https://github.com/NVIDIA/NOCA/releases).
 The agent image build uses `nvcr.io/nvidia/base/ubuntu:24.04` from NVIDIA's registry.
 Configured model providers, MCP servers, and remote services retain their own
 terms. See [agent container publishing evidence](../../agent/docs/container-publishing.md)

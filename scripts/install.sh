@@ -4,7 +4,7 @@
 
 set -eu
 
-base_url="${NEMOCUA_INSTALL_BASE_URL:-https://github.com/NVIDIA/NemoCUA}"
+base_url="${NEMOCUA_INSTALL_BASE_URL:-https://github.com/NVIDIA/NOCA}"
 version="${NEMOCUA_INSTALL_VERSION:-latest}"
 install_dir="${NEMOCUA_INSTALL_DIR:-"$HOME/.local/bin"}"
 

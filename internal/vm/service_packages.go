@@ -82,7 +82,7 @@ var renameCachedArchive = os.Rename
 var servicePackageLockAcquireTimeout = 2 * time.Second
 
 const maxHTTPErrorBodyBytes = 4096
-const DefaultServiceReleaseAPIURL = "https://api.github.com/repos/NVIDIA/NemoCUA/releases"
+const DefaultServiceReleaseAPIURL = "https://api.github.com/repos/NVIDIA/NOCA/releases"
 const serviceReleaseTagPrefix = "services-v"
 const ServicePackageHTTPTimeout = 5 * time.Minute
 

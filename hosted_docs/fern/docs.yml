@@ -27,7 +27,7 @@ logo:
   right-text: NOCA
 navbar-links:
   - type: github
-    value: https://github.com/NVIDIA/NemoCUA
+    value: https://github.com/NVIDIA/NOCA
 
 check:
   rules:

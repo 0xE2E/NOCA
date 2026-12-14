@@ -138,7 +138,7 @@ Add `--dry-run` to preview changes. Reinstallation replaces the selected `noca-c
 To install the skill before installing the CLI:
 
 ```bash
-curl -fsSL https://github.com/NVIDIA/NemoCUA/releases/latest/download/install-agent-skill.sh | sh
+curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install-agent-skill.sh | sh
 ```
 
 The script downloads `noca-cli.tar.gz` and `checksums.txt`, verifies SHA-256, and replaces the skill in all three directories. It requires `curl`, `tar`, a SHA-256 utility (`sha256sum` or `shasum`), and standard shell tools. It installs instructions only; executing the workflows still requires `noca`.
@@ -146,7 +146,7 @@ The script downloads `noca-cli.tar.gz` and `checksums.txt`, verifies SHA-256, an
 To select one agent:
 
 ```bash
-curl -fsSL https://github.com/NVIDIA/NemoCUA/releases/latest/download/install-agent-skill.sh | sh -s -- --agent codex
+curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install-agent-skill.sh | sh -s -- --agent codex
 ```
 
 The script accepts `all`, `codex`, `claude`, or `agents`. Use `noca agent-skill install --dry-run` to preview a bundled-skill installation.
@@ -157,7 +157,7 @@ The latest repository release may not include CLI skill assets. Replace `X.Y.Z` 
 
 ```bash
 export NEMOCUA_AGENT_SKILL_VERSION='X.Y.Z'
-curl -fsSL "https://github.com/NVIDIA/NemoCUA/releases/download/v${NEMOCUA_AGENT_SKILL_VERSION#v}/install-agent-skill.sh" | sh -s -- --agent codex
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NEMOCUA_AGENT_SKILL_VERSION#v}/install-agent-skill.sh" | sh -s -- --agent codex
 ```
 
 An optional leading `v` is accepted; development versions use `X.Y.Z-dev-vN`. `NEMOCUA_INSTALL_VERSION` controls the CLI installer separately. Release scripts use anonymous downloads; private assets require a separate authenticated download.

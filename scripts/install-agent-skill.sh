@@ -4,7 +4,7 @@
 
 set -eu
 
-base_url="${NEMOCUA_AGENT_SKILL_BASE_URL:-https://github.com/NVIDIA/NemoCUA}"
+base_url="${NEMOCUA_AGENT_SKILL_BASE_URL:-https://github.com/NVIDIA/NOCA}"
 version="${NEMOCUA_AGENT_SKILL_VERSION:-latest}"
 skill_name="${NEMOCUA_AGENT_SKILL_NAME:-noca-cli}"
 agent="${NEMOCUA_AGENT_SKILL_AGENT:-all}"

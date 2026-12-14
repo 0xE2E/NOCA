@@ -7,7 +7,7 @@ This script connects to a Windows machine via SSH and performs the following set
 1. Install WinGet PowerShell module
 2. Install Git using WinGet
 3. Install PsTools for interactive sessions
-4. Clone the nemocua-services repository
+4. Clone the NVIDIA/NOCA repository
 5. Run setup and start scripts
 6. Check listening ports
 
@@ -38,7 +38,7 @@ def load_env_config() -> tuple:
     """Load configuration from config.env file."""
     config = {
         "GIT_TOKEN": "sample_token",
-        "REPO_URL": "github.com/NVIDIA/NemoCUA.git",
+        "REPO_URL": "github.com/NVIDIA/NOCA.git",
         "TARGET_DIR": "C:\\nemocua-services",
         "SERVICE_PORTS": "8000,8001,8002",
         "NVCF_API_KEY": "",  # NVIDIA Cloud Functions API key
@@ -99,7 +99,7 @@ class WindowsSSHSetup:
         self.git_token = self.config.get("GIT_TOKEN", "sample_token")
         self.repo_url = self.config.get(
             "REPO_URL",
-            "github.com/NVIDIA/NemoCUA.git",
+            "github.com/NVIDIA/NOCA.git",
         )
         # Use Windows-style paths
         self.checkout_dir = self.config.get("TARGET_DIR", "C:\\nemocua-services").replace("/", "\\")

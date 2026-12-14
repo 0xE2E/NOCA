@@ -61,7 +61,7 @@ func signedTestManifest(archive []byte, name string) ([]byte, error) {
 			"version": version, "platform": osName, "architecture": arch, "media_type": mediaType,
 		},
 		"build": map[string]any{
-			"system": "github-actions", "project_id": "1", "project_path": "NVIDIA/NemoCUA",
+			"system": "github-actions", "project_id": "1", "project_path": "NVIDIA/NOCA",
 			"source_commit": strings.Repeat("a", 40), "source_ref": "v" + version,
 			"pipeline_id": "1", "pipeline_url": "https://example.invalid/pipelines/1",
 			"job_id": "2", "job_url": "https://example.invalid/jobs/2",

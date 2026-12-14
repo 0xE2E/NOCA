@@ -28,7 +28,7 @@ FROM nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6
 ```
 
 Both packaging and runtime stages derive from that stage. The multi-platform
-digest was used by both successful container jobs in [Agent CI run 42715076761](https://github.com/NVIDIA/NemoCUA/actions/runs/42715076761).
+digest was used by both successful container jobs in [Agent CI run 42715076761](https://github.com/NVIDIA/NOCA/actions/runs/42715076761).
 Later changes to the `24.04` tag do not change this build's base. Update the
 Dockerfile, source plan, and source coverage evidence together when adopting a
 new digest, then qualify both Linux architectures. The approval reference was
@@ -49,7 +49,7 @@ base sources on NVIDIA hosting. No written offer is used.
 
 | Material | Recipient location |
 | --- | --- |
-| Agent source and build recipe | [NVIDIA/NemoCUA agent source](https://github.com/NVIDIA/NemoCUA/tree/main/agent); installed `.py` modules under `/usr/local/lib/python3.12/dist-packages/nemocua_agent/`. Use the matching release revision for a shipped image. |
+| Agent source and build recipe | [NVIDIA/NOCA agent source](https://github.com/NVIDIA/NOCA/tree/main/agent); installed `.py` modules under `/usr/local/lib/python3.12/dist-packages/nemocua_agent/`. Use the matching release revision for a shipped image. |
 | Unchanged base sources matching 84 binary versions | [NVIDIA base source archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar). Its verified package manifest is retained as `NVIDIA_BASE_SOURCE_MANIFEST.txt` inside the image. |
 | Eight remaining base binaries | Five exact source packages for apt, audit, systemd, xz-utils, and zlib, under `/opt/nemocua/open-source/sources/ubuntu/`. These supplement version differences in the NVIDIA archive. |
 | Added Ubuntu packages | `/opt/nemocua/open-source/sources/ubuntu/`, including exact `.dsc`, original archives, and distribution patches for 22 source identities. |

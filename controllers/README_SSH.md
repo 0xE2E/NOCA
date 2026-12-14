@@ -22,7 +22,7 @@ Both utilities take `ip`, `username`, and `password` positionally and accept
 list; use your own SSH session and the manual source commands below if you require
 key-based interactive access without a password argument.
 
-The utilities clone `NVIDIA/NemoCUA` into `TARGET_DIR`, then run setup from its
+The utilities clone `NVIDIA/NOCA` into `TARGET_DIR`, then run setup from its
 `controllers/` subdirectory. `REPO_SUBDIR` selects that relative directory.
 They install host software and configure the target environment; inspect the
 script before running it on a development host. Configuration is read from
@@ -31,7 +31,7 @@ script before running it on a development host. Configuration is read from
 
 | Variable | Purpose |
 | --- | --- |
-| `REPO_URL` | Repository URL; default `github.com/NVIDIA/NemoCUA.git` |
+| `REPO_URL` | Repository URL; default `github.com/NVIDIA/NOCA.git` |
 | `REPO_SUBDIR` | Setup directory within the checkout; default `controllers` |
 | `TARGET_DIR` | Checkout location on the remote machine |
 | `GIT_TOKEN` | Optional credential for repository cloning |
@@ -42,7 +42,7 @@ script before running it on a development host. Configuration is read from
 For example, a Linux host with an existing VNC desktop may use:
 
 ```bash
-REPO_URL=github.com/NVIDIA/NemoCUA.git
+REPO_URL=github.com/NVIDIA/NOCA.git
 REPO_SUBDIR=controllers
 TARGET_DIR=/opt/nemocua-services
 VNC_MODE=existing
