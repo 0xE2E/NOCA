@@ -22,7 +22,7 @@ import (
 
 const (
 	bootstrapQueryParam = "bootstrap"
-	sessionCookieName   = "nemocua_vmdashboard_session"
+	sessionCookieName   = "noca_vmdashboard_session"
 	randomTokenSize     = 32
 )
 
