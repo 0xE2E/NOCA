@@ -58,7 +58,7 @@ Choose one credential source when creating or updating a provider:
 | `--api-key-stdin` | Read one nonempty key line, at most 8192 bytes, into this CLI process |
 | `--api-key-ref REFERENCE` | Resolve a Linux saved credential on the host |
 
-Raw `--api-key` values are rejected. Environment-variable names and saved references can be persisted; raw provider keys are not saved in `~/.nemocua/router.yaml`.
+Raw `--api-key` values are rejected. Environment-variable names and saved references can be persisted; raw provider keys are not saved in `~/.noca/router.yaml`.
 
 ```bash
 noca router provider update nvidia-prod --api-key-stdin < /path/to/private-key-file
@@ -118,7 +118,7 @@ Run the probe before the sandbox's first autonomous task and after gateway/route
 
 A successful probe does not validate an upstream key, model, quota, parser deployment, Codex Responses compatibility, or target-controller health. After it succeeds, use a real model-backed task or parser request to exercise those dependencies.
 
-Router status and the TUI expose routes, recent requests, and available traffic/latency metrics. Process diagnostics are in `~/.nemocua/router.log`. A port conflict fails rather than selecting another port or terminating an unverified process. Use `router stop` and `router start` for lifecycle control.
+Router status and the TUI expose routes, recent requests, and available traffic/latency metrics. Process diagnostics are in `~/.noca/router.log`. A port conflict fails rather than selecting another port or terminating an unverified process. Use `router stop` and `router start` for lifecycle control.
 
 The router's `GET /health` endpoint reports HTTP 503 with `credential_unavailable` when it cannot obtain required credentials. A `credential_reload_pending` indication means a credential reload failed while the router retained its preceding working configuration. Correct the credential source and inspect status again; a running process alone does not establish that a new configuration took effect.
 

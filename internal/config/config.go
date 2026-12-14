@@ -8,16 +8,19 @@ import (
 	"path/filepath"
 )
 
-// Dir returns the noca config directory (~/.nemocua).
+// DirName is the default directory under the operator's home.
+const DirName = ".noca"
+
+// Dir returns the noca config directory (~/.noca).
 func Dir() string {
 	if root := os.Getenv("NOCA_CREDENTIAL_ROOT"); root != "" {
 		return root
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".nemocua")
+	return filepath.Join(home, DirName)
 }
 
-// FilePath returns the full path to a config file inside ~/.nemocua/.
+// FilePath returns the full path to a config file inside ~/.noca/.
 func FilePath(name string) string {
 	return filepath.Join(Dir(), name)
 }

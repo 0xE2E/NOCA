@@ -40,7 +40,7 @@ noca vm add --kind byovm --name desktop-1 --host '<target-address>' \
 The CLI stores CA copies at these paths:
 
 ```text
-Operator host:  ~/.nemocua/service-tls/<sha256-of-vm-id>/ca.pem
+Operator host:  ~/.noca/service-tls/<sha256-of-vm-id>/ca.pem
 Linux target:  /opt/nemocua/services/<version>/service-tls/ca.pem
 macOS target:  ~/.nemocua/services/<version>/service-tls/ca.pem
 Windows target: <TEMP>\nemocua-services\<version>\service-tls\ca.pem
@@ -49,7 +49,7 @@ Linked sandbox: /app/config/nemocua-service-ca.pem
 
 Target paths use the provisioning account's home or TEMP directory. `<version>` is the installed package version; `noca vm services status <vm-id> --output json` reports the package directory in `active_stage`.
 
-On the operator host, select `vms[].id` from `vm list` and calculate its CA path below. This uses Python 3 and respects `NOCA_CREDENTIAL_ROOT`, which overrides `~/.nemocua`. The hash uses the VM ID, not its address or display name.
+On the operator host, select `vms[].id` from `vm list` and calculate its CA path below. This uses Python 3 and respects `NOCA_CREDENTIAL_ROOT`, which overrides `~/.noca`. The hash uses the VM ID, not its address or display name.
 
 ```bash
 noca vm list --output json
@@ -61,7 +61,7 @@ import os
 import sys
 from pathlib import Path
 
-root = Path(os.environ.get("NOCA_CREDENTIAL_ROOT") or Path.home() / ".nemocua")
+root = Path(os.environ.get("NOCA_CREDENTIAL_ROOT") or Path.home() / ".noca")
 vm_hash = hashlib.sha256(sys.argv[1].encode("utf-8")).hexdigest()
 print(root / "service-tls" / vm_hash / "ca.pem")
 PY

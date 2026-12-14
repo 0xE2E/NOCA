@@ -59,7 +59,7 @@ Use an unused ID with `task start --task-id ... --query ...` to create a task. U
 
 `--output json` selects structured output where the command supports it. Response shapes are command-specific. Lite controller responses include their own HTTP `status_code` and body; an HTTP failure can be returned as data even when the CLI exits successfully.
 
-`--config` selects the CLI configuration file, not a new isolated workspace for every registry. Host metadata defaults to `~/.nemocua`: `sandboxes.yaml` records sandboxes, `vms.yaml` records targets, `router.yaml` stores providers/routes, and `mcp/servers.yaml` stores MCP registrations. Use the [CLI Reference](/docs/docs/cli-reference) for exact flags and [Configuration](/docs/docs/configuration) for configuration scope.
+`--config` selects the CLI configuration file, not a new isolated workspace for every registry. Host metadata defaults to `~/.noca`: `sandboxes.yaml` records sandboxes, `vms.yaml` records targets, `router.yaml` stores providers/routes, and `mcp/servers.yaml` stores MCP registrations. Use the [CLI Reference](/docs/docs/cli-reference) for exact flags and [Configuration](/docs/docs/configuration) for configuration scope.
 
 ## Check the layer that failed
 

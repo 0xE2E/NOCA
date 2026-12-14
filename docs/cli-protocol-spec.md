@@ -30,7 +30,7 @@ This document defines the current behavior of:
 - `noca task feedback list|show`
 - the local preflight that requires a sandbox-to-VM link for task starts
 - the sandbox parser flag stored locally and mirrored into the sandbox agent config
-- task metadata written to `~/.nemocua/sandboxes.yaml`
+- task metadata written to `~/.noca/sandboxes.yaml`
 - the in-sandbox harness and Codex log paths used by managed task launches
 
 This document does not define:
@@ -44,7 +44,7 @@ This document does not define:
 | Term | Definition |
 |---|---|
 | **CLI** | The `noca` binary. In the implemented managed task flow, it launches and controls persisted harness tasks inside a sandbox through `openshell sandbox exec`. |
-| **Managed sandbox** | An OpenShell-managed sandbox tracked in `~/.nemocua/sandboxes.yaml`. |
+| **Managed sandbox** | An OpenShell-managed sandbox tracked in `~/.noca/sandboxes.yaml`. |
 
 ## OpenShell gateway contract
 
@@ -64,7 +64,7 @@ OpenShell release archives and their separate official checksum manifests use fi
 | **Linked VM** | A VM record associated with a sandbox through `noca sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
 | **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
 | **Harness task** | A persisted task managed by the native agent module or Codex entrypoint inside the sandbox. |
-| **Active task ID** | The task identifier stored as `active_task_id` in `~/.nemocua/sandboxes.yaml`. |
+| **Active task ID** | The task identifier stored as `active_task_id` in `~/.noca/sandboxes.yaml`. |
 
 ### 1.3 Design Summary
 
@@ -141,7 +141,7 @@ Behavior:
 3. Rejects conflicting active tasks reported by the harness.
 4. Native/Codex launches use their runtime entrypoint with `--config`, `--state-dir`, and `run --query ... --mode sequential` or `resume`.
 5. Native/Codex waits for the launched process to acknowledge ownership in persisted events.
-6. Stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.nemocua/sandboxes.yaml`.
+6. Stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.noca/sandboxes.yaml`.
 7. Prints a human-readable success line.
 
 Use `--query` for a brand-new task. Omit `--query` when resuming an existing task with the same task ID.
@@ -184,8 +184,8 @@ noca sandbox edit <sandbox> --no-parser
 
 Behavior:
 
-1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `noca/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
-2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.nemocua/sandboxes.yaml`.
+1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `noca/general` model alias for inference, and saves `agent_runtime: codex` in `~/.noca/sandboxes.yaml`.
+2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.noca/sandboxes.yaml`.
 3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
 4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.
 5. Codex rejects `--parser` at creation and parser edits after creation.
@@ -350,7 +350,7 @@ Before a start, the CLI asks the harness for active tasks on that target. If ano
 The managed task path stores local metadata in:
 
 ```text
-~/.nemocua/sandboxes.yaml
+~/.noca/sandboxes.yaml
 ```
 
 Relevant sandbox fields include:
@@ -387,7 +387,7 @@ The standard launcher uses `>agent.log 2>&1`, so each start or resume replaces t
 
 VM linking is local-registry-backed and config-backed:
 
-- local metadata is stored in `~/.nemocua/sandboxes.yaml`
+- local metadata is stored in `~/.noca/sandboxes.yaml`
 - sandbox config is rewritten at `/app/config/config.toml`
 - `[services].base_host` points at either:
   - `services-vm` when unlinked

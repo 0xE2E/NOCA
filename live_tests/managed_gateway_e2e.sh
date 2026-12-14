@@ -9,7 +9,7 @@ IFS=$'\n\t'
 # Read live_tests/README.md before running.
 
 REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-NOCA_DIR="${HOME}/.nemocua"
+NOCA_DIR="${HOME}/.noca"
 MANIFEST="${NOCA_DIR}/openshell/gateway/manifest.yaml"
 SANDBOX_REGISTRY="${NOCA_DIR}/sandboxes.yaml"
 INSTALLATION_ID="${NOCA_DIR}/installation-id"

@@ -349,7 +349,7 @@ func TestStoreSaveSeparatesAndHydratesCredentials(t *testing.T) {
 }
 
 func TestStoreLoadMigratesLegacyCredentials(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), ".nemocua")
+	dir := filepath.Join(t.TempDir(), ".noca")
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatalf("Mkdir() error = %v", err)
 	}

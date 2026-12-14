@@ -165,7 +165,7 @@ func init() {
 	mcpCmd.AddCommand(newMCPRelayCommand())
 	// Each command can select its own registry path.
 	for _, command := range []*cobra.Command{newMCPAddCommand(), newMCPListCommand(), newMCPRemoveCommand(), newMCPCheckCommand(), newMCPLoginCommand(), newMCPLogoutCommand()} {
-		command.Flags().String("registry", "", "Registry path (defaults to ~/.nemocua/mcp/servers.yaml)")
+		command.Flags().String("registry", "", "Registry path (defaults to ~/.noca/mcp/servers.yaml)")
 		mcpCmd.AddCommand(command)
 	}
 }

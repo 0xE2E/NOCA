@@ -57,7 +57,7 @@ def _credential_command() -> str:
 def _call(arguments, value=None):
     """Invoke the trusted CLI without exposing secret values or provider errors."""
     command = _credential_command()
-    root = os.environ.get("NOCA_CREDENTIAL_ROOT") or str(Path.home() / ".nemocua")
+    root = os.environ.get("NOCA_CREDENTIAL_ROOT") or str(Path.home() / ".noca")
     try:
         result = subprocess.run([command, "credentials", "--root", root, *arguments],
                                 input=value, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

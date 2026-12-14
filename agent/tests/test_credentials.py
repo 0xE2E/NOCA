@@ -28,6 +28,15 @@ SCALAR_SOURCES = (
 
 
 class CredentialTests(unittest.TestCase):
+    def test_host_credential_root(self):
+        with tempfile.TemporaryDirectory() as home, patch.object(Path, "home", return_value=Path(home)), \
+                patch.object(credentials, "_credential_command", return_value="noca"), \
+                patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"synthetic")) as run:
+            for override, expected in (("", Path(home) / ".noca"), ("custom-root", Path("custom-root"))):
+                with self.subTest(root=override), patch.dict(os.environ, {"NOCA_CREDENTIAL_ROOT": override}):
+                    credentials.read(REF)
+                    self.assertEqual(run.call_args.args[0][1:4], ["credentials", "--root", str(expected)])
+
     def test_http_credential_sources_reject_line_endings_without_trimming(self):
         """Reject invalid HTTP tokens from files/references with sanitized diagnostics."""
         for model, name, field, required in SCALAR_SOURCES[:3]:

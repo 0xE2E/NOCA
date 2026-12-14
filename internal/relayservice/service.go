@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 type Service struct {
@@ -169,7 +171,7 @@ func (s Service) removeLinux(ctx context.Context, path string) error {
 }
 
 func (s Service) logPath() string {
-	return filepath.Join(s.Home, ".nemocua", "relay", s.Label()+".log")
+	return filepath.Join(s.Home, config.DirName, "relay", s.Label()+".log")
 }
 func (s Service) writeDefinition(path, content string) error {
 	if err := os.MkdirAll(filepath.Dir(s.logPath()), 0700); err != nil {

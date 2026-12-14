@@ -27,7 +27,7 @@ Create/unlock the default collection through the desktop's own controls. NOCA ne
 
 For an explicitly managed headless account, select `--backend systemd`. Root uses the system host key. Unprivileged use requires a systemd version and configuration supporting user credentials. `doctor` performs an actual encryption/decryption round trip and fails when unsupported. Backend selection cannot silently switch. A metadata backup alone cannot recover OS-encrypted secrets on another machine.
 
-The default metadata root is `~/.nemocua`. `--root` and `NOCA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `noca` command, or the absolute `NOCA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
+The default metadata root is `~/.noca`. `--root` and `NOCA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `noca` command, or the absolute `NOCA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
 
 ## Saved sources
 

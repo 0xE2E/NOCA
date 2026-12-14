@@ -10,7 +10,7 @@ Linking starts a host relay automatically, managed by launchd on macOS or the sy
 
 Adding, removing, or replacing a host MCP registration does not restart relay workers. Run `noca sandbox mcp sync <target>` to apply the configuration and restart only that sandbox's managed relay. This can interrupt that sandbox's active MCP calls and transfers; other sandbox workers stay running. Foreground relays must be restarted manually.
 
-Relay startup and reconnection are asynchronous. A disconnected operation can fail; recovery never automatically resends an uncertain tool call or publishes a transfer again. On macOS, worker diagnostics are in `~/.nemocua/relay/`; on Linux use the systemd user journal.
+Relay startup and reconnection are asynchronous. A disconnected operation can fail; recovery never automatically resends an uncertain tool call or publishes a transfer again. On macOS, worker diagnostics are in `~/.noca/relay/`; on Linux use the systemd user journal.
 
 Upload an input and start a task:
 

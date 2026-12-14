@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 var (
@@ -53,13 +55,7 @@ type Store struct {
 	Backend Backend // Dependency injection for contract tests and embedded callers.
 }
 
-func DefaultRoot() string {
-	if value := os.Getenv("NOCA_CREDENTIAL_ROOT"); value != "" {
-		return value
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".nemocua")
-}
+func DefaultRoot() string { return config.Dir() }
 
 func Default() *Store                { return &Store{Root: DefaultRoot()} }
 func ValidReference(ref string) bool { return referencePattern.MatchString(ref) }

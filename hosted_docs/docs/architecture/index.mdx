@@ -572,7 +572,7 @@ An optional `X-Model-Id` header takes precedence over the body model. Model para
 
 #### Configuration example
 
-The CLI persists these provider/route fields in `~/.nemocua/router.yaml`. Replace model placeholders with IDs available to the configured account:
+The CLI persists these provider/route fields in `~/.noca/router.yaml`. Replace model placeholders with IDs available to the configured account:
 
 ```yaml
 listen: ":8090"
@@ -621,7 +621,7 @@ An omitted `public_url` uses the same fixed endpoint; it is not computed from an
 
 ### Local state
 
-The default host state root is `~/.nemocua/`. `--config` selects the CLI configuration file; it does not relocate every registry. `NOCA_CREDENTIAL_ROOT` overrides paths resolved through the shared config/credential root; some runtime-managed paths remain under their explicit home directories.
+The default host state root is `~/.noca/`. `--config` selects the CLI configuration file; it does not relocate every registry. `NOCA_CREDENTIAL_ROOT` overrides paths resolved through the shared config/credential root; some runtime-managed paths remain under their explicit home directories.
 
 #### Host state
 

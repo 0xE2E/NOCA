@@ -188,7 +188,7 @@ func TestEnsureBinaryFailsChecksumMismatch(t *testing.T) {
 
 func TestEnsureBinaryReusesCachedBinary(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -214,7 +214,7 @@ func TestEnsureBinaryReusesCachedBinary(t *testing.T) {
 func TestEnsureBinaryPreservesCacheWhenVersionProbeTimesOut(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	platform := "probe-timeout"
-	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, platform)
+	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, platform)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	t.Setenv("ARGS_FILE", argsPath)
 
 	platform := "test-default-workspace"
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, platform)
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, platform)
 	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ esac
 
 func TestRunStreamsAndCapturesOutput(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -362,7 +362,7 @@ func TestRunStreamsAndCapturesOutput(t *testing.T) {
 
 func TestRunDoesNotAttachStdinForNonInteractiveCommands(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -391,7 +391,7 @@ func TestRunDoesNotAttachStdinForNonInteractiveCommands(t *testing.T) {
 
 func TestRunAttachesStdinForSandboxConnect(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -420,7 +420,7 @@ func TestRunAttachesStdinForSandboxConnect(t *testing.T) {
 
 func TestIsSandboxReadyUsesQuietStructuredGet(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -489,7 +489,7 @@ func TestDeletionPollingCapturesOutput(t *testing.T) {
 func checkDeletionPollingOutput(t *testing.T, message string) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
-	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -661,15 +661,15 @@ func TestDeterministicServiceIdentityUsesGatewayRootHash(t *testing.T) {
 func TestParseLaunchctlPrintCapturesProgramPIDAndEnvironment(t *testing.T) {
 	raw := `path = /Users/test/Library/LaunchAgents/com.nvidia.nemocua.openshell.test.plist
 state = running
-program = /Users/test/.nemocua/openshell/openshell-gateway
+program = /Users/test/.noca/openshell/openshell-gateway
 environment = {
 	DOCKER_HOST => unix:///tmp/docker.sock
-	OPENSHELL_DB_URL => sqlite:/Users/test/.nemocua/openshell/gateway/data/openshell.db
+	OPENSHELL_DB_URL => sqlite:/Users/test/.noca/openshell/gateway/data/openshell.db
 }
 pid = 1234
 `
 	state := parseLaunchctlPrint("com.nvidia.nemocua.openshell.test", raw)
-	if !state.Loaded || !state.Running || state.PID != 1234 || state.Program != "/Users/test/.nemocua/openshell/openshell-gateway" {
+	if !state.Loaded || !state.Running || state.PID != 1234 || state.Program != "/Users/test/.noca/openshell/openshell-gateway" {
 		t.Fatalf("parsed launchd state = %+v", state)
 	}
 	if state.Environment["DOCKER_HOST"] != "unix:///tmp/docker.sock" || !strings.HasPrefix(state.Environment["OPENSHELL_DB_URL"], "sqlite:") {
@@ -1792,7 +1792,7 @@ func TestCanonicalGatewayRootTreatsSymlinkedHomeAsSameRoot(t *testing.T) {
 	base := t.TempDir()
 	realHome := filepath.Join(base, "real-home")
 	linkedHome := filepath.Join(base, "linked-home")
-	if err := os.MkdirAll(filepath.Join(realHome, ".nemocua", "openshell", "gateway"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(realHome, ".noca", "openshell", "gateway"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(realHome, linkedHome); err != nil {

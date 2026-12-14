@@ -12,7 +12,7 @@ def main():
     home = Path(tempfile.mkdtemp(prefix="nemocua-credential-integration-"))
     os.environ.update(HOME=str(home), XDG_RUNTIME_DIR=str(home / "runtime"), NOCA_CREDENTIAL_COMMAND=CLI)
     Path(os.environ["XDG_RUNTIME_DIR"]).mkdir(mode=0o700)
-    root = home / ".nemocua"
+    root = home / ".noca"
     os.environ["NOCA_CREDENTIAL_ROOT"] = str(root)
     run(["gnome-keyring-daemon", "--unlock", "--components=secrets"], b"synthetic-integration-password\n")
     command(root, "configure", "--backend", "secret-service")

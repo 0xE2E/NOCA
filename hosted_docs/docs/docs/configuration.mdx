@@ -7,14 +7,14 @@ Configuration is owned by the process that consumes it. Host CLI settings, route
 
 ## Files and scope
 
-Host paths below use the default state root, `~/.nemocua`.
+Host paths below use the default state root, `~/.noca`.
 
 | Configuration | Location | Consumer |
 | --- | --- | --- |
-| CLI defaults | `~/.nemocua/config.yaml`, or global `--config` | Each CLI invocation |
-| Inference routing | `~/.nemocua/router.yaml` | Host router: providers, aliases, and input-check policy |
-| Input-check service | `~/.nemocua/guardrails/config.yaml` | Guardrails service: safety model, direct upstream, credentials, and listener |
-| Host MCP registry | `~/.nemocua/mcp/servers.yaml` | MCP commands and host relay workers |
+| CLI defaults | `~/.noca/config.yaml`, or global `--config` | Each CLI invocation |
+| Inference routing | `~/.noca/router.yaml` | Host router: providers, aliases, and input-check policy |
+| Input-check service | `~/.noca/guardrails/config.yaml` | Guardrails service: safety model, direct upstream, credentials, and listener |
+| Host MCP registry | `~/.noca/mcp/servers.yaml` | MCP commands and host relay workers |
 | Sandbox runtime | `/app/config/config.toml` | Native runtime; Codex harness also reads its model/controller settings |
 | Codex engine | `/app/.codex/config.toml` in the packaged image | Codex-specific provider and execution settings |
 | Sandbox MCP registry | `/sandbox/.nemocua/mcp/servers.yaml` | Native runtime discovery and execution metadata |

@@ -26,7 +26,7 @@ func NewSimulatedSandboxLogSource(root, target string) *SimulatedSandboxLogSourc
 	return &SimulatedSandboxLogSource{root: root, target: target}
 }
 
-// NewDefaultSimulatedSandboxLogSource loads from ~/.nemocua/simulated.
+// NewDefaultSimulatedSandboxLogSource loads from ~/.noca/simulated.
 func NewDefaultSimulatedSandboxLogSource(target string) *SimulatedSandboxLogSource {
 	return NewSimulatedSandboxLogSource(filepath.Join(config.Dir(), "simulated"), target)
 }

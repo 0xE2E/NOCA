@@ -31,7 +31,7 @@ func TestLiveServiceLifecycle(t *testing.T) {
 	}
 	t.Setenv("HOME", liveTestHome)
 	home := liveTestHome
-	store := NewStore(filepath.Join(home, ".nemocua", "vms.yaml"))
+	store := NewStore(filepath.Join(home, ".noca", "vms.yaml"))
 	v, e := store.Get(id)
 	if e != nil {
 		t.Fatal(e)
@@ -448,7 +448,7 @@ func liveTestRecord(t *testing.T) Record {
 		t.Skip("live VM opt in")
 	}
 	t.Setenv("HOME", liveTestHome)
-	v, err := NewStore(filepath.Join(liveTestHome, ".nemocua", "vms.yaml")).Get(id)
+	v, err := NewStore(filepath.Join(liveTestHome, ".noca", "vms.yaml")).Get(id)
 	if err != nil {
 		t.Fatal(err)
 	}

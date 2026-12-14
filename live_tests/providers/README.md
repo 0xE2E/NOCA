@@ -32,7 +32,7 @@ The managed test router uses fixed `http://host.openshell.internal:8090/v1`. Ope
 ## Host state backup and recovery
 
 Before modifying host files, the runner creates
-`~/.nemocua/provider-live-backup/` with owner-only `0700` permissions. It saves
+`~/.noca/provider-live-backup/` with owner-only `0700` permissions. It saves
 `router.yaml`, `router.log`, `router.pid`, `sandboxes.yaml`, and `mcp/servers.yaml`,
 preserving their original permissions and recording files that were absent.
 The private manifest also records the previous active OpenShell gateway.

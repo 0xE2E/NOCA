@@ -64,7 +64,7 @@ Use the Unix socket for your own Docker daemon if it differs from the Colima exa
 The test exits before mutation if it finds any of the following:
 
 - an existing managed gateway manifest;
-- a tracked sandbox in `~/.nemocua/sandboxes.yaml`;
+- a tracked sandbox in `~/.noca/sandboxes.yaml`;
 - a live NOCA router process.
 
 You must explicitly acknowledge destructive cleanup:
@@ -118,23 +118,23 @@ If `golangci-lint` is not installed, the script reports that lint was skipped. A
 
 Before testing, the script backs up these files when present:
 
-- `~/.nemocua/router.yaml`
-- `~/.nemocua/router.log`
-- `~/.nemocua/mcp/servers.yaml`
-- `~/.nemocua/sandboxes.yaml`
+- `~/.noca/router.yaml`
+- `~/.noca/router.log`
+- `~/.noca/mcp/servers.yaml`
+- `~/.noca/sandboxes.yaml`
 
 An exit trap stops the test router, destroys the gateway and its sandboxes, removes the decoy OpenShell registration, restores the previous active registration when possible, and restores the backed-up files. Installation identity files are removed only when the test created them and no managed gateway remains.
 
 The following caches intentionally remain:
 
-- `~/.nemocua/openshell/v0.1.4/`, because gateway destroy promises to retain the pinned binary cache;
+- `~/.noca/openshell/v0.1.4/`, because gateway destroy promises to retain the pinned binary cache;
 - pulled Docker image layers;
 - extracted sandbox package caches.
 
 If automatic cleanup reports a warning, inspect the retained manifest before taking action:
 
 ```bash
-cat ~/.nemocua/openshell/gateway/manifest.yaml
+cat ~/.noca/openshell/gateway/manifest.yaml
 go run . gateway status 2>/dev/null || true
 ```
 
@@ -147,7 +147,7 @@ go run . gateway destroy --yes
 ## VM service lifecycle and API checks
 
 `internal/vm/service_lock_live_test.go` is opt-in and uses the real VM registry,
-SSH credentials, and CA PEMs from the invoking user's `~/.nemocua`. It stops and
+SSH credentials, and CA PEMs from the invoking user's `~/.noca`. It stops and
 restarts the selected VM's services and leaves them running. Run only against a
 VM whose desktop and browser sessions may be interrupted:
 

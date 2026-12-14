@@ -25,7 +25,7 @@ func seedRouterConfig(t *testing.T, routes map[string]router.Route) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	cfgPath := filepath.Join(home, ".nemocua", "router.yaml")
+	cfgPath := filepath.Join(home, ".noca", "router.yaml")
 	cfg := router.Config{
 		Listen: ":8090",
 		Providers: map[string]router.Provider{

@@ -178,6 +178,29 @@ func TestDefaultAPIKeyEnv(t *testing.T) {
 	}
 }
 
+func TestInitConfigReadsNOCAHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	oldCfgFile := cfgFile
+	cfgFile = ""
+	viper.Reset()
+	t.Cleanup(func() { cfgFile = oldCfgFile; viper.Reset() })
+
+	dir := filepath.Join(home, ".noca")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("noca_services_version: 0.0.66\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	initConfig()
+	if got := viper.ConfigFileUsed(); got != path {
+		t.Fatalf("config file = %q, want %q", got, path)
+	}
+}
+
 func TestNOCAServicesVersionEnvironmentOverridesConfig(t *testing.T) {
 	oldCfgFile := cfgFile
 	cfgFile = filepath.Join(t.TempDir(), "config.yaml")
@@ -254,7 +277,7 @@ func TestReadmeMentionsNOCAServicesVersionForBYOVM(t *testing.T) {
 	for _, fragment := range []string{
 		"noca_services_version",
 		"unset, `noca vm add` resolves the latest compatible published service release",
-		"~/.nemocua/cache/services/",
+		"~/.noca/cache/services/",
 		"starts the packaged service binaries directly",
 	} {
 		if !strings.Contains(text, fragment) {

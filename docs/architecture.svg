@@ -24,7 +24,7 @@
   <rect class="box" x="455" y="95" width="505" height="135" fill="#e7efff"/>
   <text class="label" x="478" y="137">NOCA CLI (Go / Cobra)</text>
   <text class="body" x="478" y="170">Task, sandbox, VM, gateway, router commands</text>
-  <text class="note" x="478" y="198">Local registry and configuration under ~/.nemocua</text>
+  <text class="note" x="478" y="198">Local registry and configuration under ~/.noca</text>
 
   <path class="arrow" d="M371 161 H450"/>
   <text class="note" x="375" y="119">argv</text>

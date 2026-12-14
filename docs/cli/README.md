@@ -163,9 +163,9 @@ noca gateway status
 noca gateway info
 ```
 
-`gateway start` creates one isolated NOCA-managed user service with a unique `noca-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.nemocua/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
+`gateway start` creates one isolated NOCA-managed user service with a unique `noca-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.noca/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
 
-The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.nemocua/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, and MCP-sync commands remain disabled until the lifecycle is `running`.
+The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.noca/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, and MCP-sync commands remain disabled until the lifecycle is `running`.
 
 Before starting, stopping, or destroying the gateway, NOCA inspects the exact service and every process holding `gateway/data/openshell.db`. A process is considered managed only when its user, executable, configuration, database, port, and managed root all match. Unknown or ambiguous database users fail closed and are reported; NOCA never kills them. `gateway stop` waits for the service, PID, listener, and database handle to disappear before recording `stopped`, so repeated stop is a true inactive no-op and a stale live process cannot be hidden by manifest state.
 
@@ -197,7 +197,7 @@ Every sandbox command—including tasks, logs, router probes, and VM unlink clea
 The OpenShell state layout is:
 
 ```text
-~/.nemocua/
+~/.noca/
 ├── installation-id
 ├── sandboxes.yaml
 └── openshell/
@@ -285,7 +285,7 @@ noca router start --foreground
 noca sandbox create
 ```
 
-The router uses **fixed port 8090** and advertises **`http://host.openshell.internal:8090/v1`** to sandboxes. Alternate listener ports or managed `public_url` values are rejected: correct conflicting values in `~/.nemocua/router.yaml`. An occupied port causes an error, with no automatic alternate port and no termination of an unverified listener. Upstream provider URLs and credentials remain router configuration. The sandbox policy permits specific HTTP paths and binaries; the host alias alone does not grant access. The router defaults to a wildcard HTTP listener and has no inbound client authentication. OpenShell policy restricts sandbox traffic; it does not protect direct connections to host port 8090. Keep that port reachable only from trusted host/Docker networks.
+The router uses **fixed port 8090** and advertises **`http://host.openshell.internal:8090/v1`** to sandboxes. Alternate listener ports or managed `public_url` values are rejected: correct conflicting values in `~/.noca/router.yaml`. An occupied port causes an error, with no automatic alternate port and no termination of an unverified listener. Upstream provider URLs and credentials remain router configuration. The sandbox policy permits specific HTTP paths and binaries; the host alias alone does not grant access. The router defaults to a wildcard HTTP listener and has no inbound client authentication. OpenShell policy restricts sandbox traffic; it does not protect direct connections to host port 8090. Keep that port reachable only from trusted host/Docker networks.
 
 Verify inference from inside the sandbox:
 
@@ -615,7 +615,7 @@ This should return a JSON error with code `capability_mismatch`.
 10. Inspect the saved router config if anything looks off:
 
 ```bash
-cat ~/.nemocua/router.yaml
+cat ~/.noca/router.yaml
 noca router status
 ```
 
@@ -654,11 +654,11 @@ Native, Lite, and Codex sandboxes start with `[services].base_host = "services-v
 
 Native tasks run sequentially and require tool approvals by default. Pass `--approve-tools` with `task start --query` to pre-approve all available tools for a new native task. The agent saves that policy; omit the flag when resuming. The flag is supported only for native-agent tasks and cannot change an existing task's approval policy. `task start --query` creates a new task; starting an existing task with a query fails. Omit `--query` to resume a suspended or interrupted task. Inspect pending requests with `task status`, record an approval with `task respond --request-id <id> --decision approve` (or `deny`), then resume. Input requests use `--message` instead of `--decision`. Startup succeeds only after the launched process acknowledges ownership in the persisted event log. Native task listing, status, events, logs, result, stop and context injection use the agent's public CLI. Native task destruction, plan-history commands, and tool catalog inspection on non-Lite sandboxes report that they are unsupported.
 
-Codex sandboxes are created with `noca sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `noca/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
+Codex sandboxes are created with `noca sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `noca/general` model alias, set `agent_runtime: codex` in `~/.noca/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
 
 The validated `v0.1.0-dev-codex-v1` image is Linux ARM64. Its digest is `sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f`; use `--agent-image ghcr.io/nvidia/nemocua@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f` to pin those contents explicitly. The derived build adapts process cleanup to OpenShell’s positive-PID signal policy and rejects an unexpected runner implementation. Codex images remain outside the native/Lite signing-key check.
 
-Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `noca sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.nemocua/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:
+Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `noca sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.noca/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:
 
 ```toml
 [parser]
@@ -726,7 +726,7 @@ noca sandbox create --name my-sandbox
 noca sandbox link my-sandbox <registered-target>
 ```
 
-BYOVM service packages are cached under `~/.nemocua/cache/services/`. Set `noca_services_version` to pin a default service package, or pass `--service-tag v0.0.6` to `noca vm add` / `noca vm create` for a one-off override. The flag accepts either `v0.0.6` or `0.0.6`; when `noca_services_version` is unset, `noca vm add` resolves the latest compatible published service release. During provisioning, the installer starts the packaged service binaries directly, and the packaged launch scripts provision or reuse the host browser runtime on the target.
+BYOVM service packages are cached under `~/.noca/cache/services/`. Set `noca_services_version` to pin a default service package, or pass `--service-tag v0.0.6` to `noca vm add` / `noca vm create` for a one-off override. The flag accepts either `v0.0.6` or `0.0.6`; when `noca_services_version` is unset, `noca vm add` resolves the latest compatible published service release. During provisioning, the installer starts the packaged service binaries directly, and the packaged launch scripts provision or reuse the host browser runtime on the target.
 
 ### VM Service Lifecycle
 
@@ -811,10 +811,10 @@ This means task queueing, if introduced later, should be target-local: queue wor
 
 ## Configuration
 
-NOCA CLI stores local configuration in `~/.nemocua/`:
+NOCA CLI stores local configuration in `~/.noca/`:
 
 ```text
-~/.nemocua/
+~/.noca/
 ├── config.yaml          # Credentials and settings
 ├── credentials.json     # VM credential records or protected-store references, depending on platform
 ├── guardrails/          # Managed safety-service config, policy, and optional private API key
@@ -827,9 +827,9 @@ NOCA CLI stores local configuration in `~/.nemocua/`:
 
 The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state and logs are maintained by the harness inside the sandbox under the recorded `active_task_runs_dir`; no external task database is part of the CLI architecture.
 
-On Linux, saved VM credentials use protected-store references backed by Secret Service or an explicitly configured systemd backend. Other platforms retain their platform-specific persistence. The CLI restricts `~/.nemocua/` to mode `0700` and credential metadata, registry, temporary, and lock files to mode `0600` on POSIX systems. See [credential storage](../credential-storage.md) for backend configuration, runtime delivery, and recovery.
+On Linux, saved VM credentials use protected-store references backed by Secret Service or an explicitly configured systemd backend. Other platforms retain their platform-specific persistence. The CLI restricts `~/.noca/` to mode `0700` and credential metadata, registry, temporary, and lock files to mode `0600` on POSIX systems. See [credential storage](../credential-storage.md) for backend configuration, runtime delivery, and recovery.
 
-For the VM subsystem, `noca vm create` and BYOVM `noca vm add` deploy NOCA services from the packaged service archives cached under `~/.nemocua/cache/services/`. Set `noca_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
+For the VM subsystem, `noca vm create` and BYOVM `noca vm add` deploy NOCA services from the packaged service archives cached under `~/.noca/cache/services/`. Set `noca_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
 
 Service packages require an Ed25519-signed `<archive-name>.manifest.json` sidecar. The CLI embeds the trusted [service signing public key](../../security/service-package-signing-public.pub); it does not download a trust key with the archive. The CLI verifies the signature, archive SHA-256 and size, requested filename, version, platform, architecture, and media type before adding a package to the cache. It also checks the signed build metadata. The installer verifies the cached archive again before uploading or executing it. Verification uses Go's standard library; Python, OpenSSL, and Cosign are not required for service packages.
 
@@ -847,7 +847,7 @@ For a deterministic deployment or rollback, create a replacement sandbox with a 
 
 On AWS EC2, set `AWS_ENV=1`. For default `noca sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `nemocua-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `noca vm create` and `noca vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from the S3 location you configure with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index, and it has no default bucket: set `NOCA_SERVICE_PACKAGE_S3_BASE_URI` (or `service_package_s3_base_uri` in the config file) to an `s3://` URI; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
 
-Example `~/.nemocua/config.yaml`:
+Example `~/.noca/config.yaml`:
 
 ```yaml
 noca_services_version: "<optional-service-package-version>"
@@ -920,7 +920,7 @@ After `noca vm create` or `noca vm add`, the CLI prints a ready-to-copy `noca sa
 
 A VM can be linked to only one sandbox at a time. If it is already in use, unlink the current sandbox before reusing that VM. This prevents 2 harnesses from acting on a machine at the same time.
 
-For dashboard-capable VMs, NOCA provisions a per-VM VNC password and stores it in `~/.nemocua/credentials.json`. The raw VNC service listens on the VM network interface. Multipass noVNC browser access is intended to go through the localhost tunnel; BYOVM noVNC access may use the VM-hosted URL directly when the network permits it.
+For dashboard-capable VMs, NOCA provisions a per-VM VNC password and stores it in `~/.noca/credentials.json`. The raw VNC service listens on the VM network interface. Multipass noVNC browser access is intended to go through the localhost tunnel; BYOVM noVNC access may use the VM-hosted URL directly when the network permits it.
 ## Requirements
 
 - Docker Engine, Docker Desktop, or Colima with a reachable absolute Unix `DOCKER_HOST`
@@ -1092,7 +1092,7 @@ and `scripts/package_macos.sh`. The controller build workflow runs these checks
 on the native macOS ARM64 runner before the release workflow signs the package manifest.
 For an unpublished build, copy
 `noca-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz` into
-`~/.nemocua/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
+`~/.noca/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
 An explicit cached tag avoids remote version lookup, but the cache must also contain its valid signed `.manifest.json` sidecar. Unsigned local builds are not accepted.
 
 Services install under `~/.nemocua/services/<version>` and run as the logged-in

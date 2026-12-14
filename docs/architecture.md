@@ -52,7 +52,7 @@ The CLI product is broader than the currently implemented managed task surface. 
 - **Service Proxy / Lite Interface** — exposes a direct operator path to computer/browser/terminal services for `task view` / `task send` workflows.
 - **Interactive UX** — Bubbletea/Lipgloss TUI for logs and operator-oriented inspection.
 
-At the current managed-task boundary, the CLI does **not** own the in-sandbox workflow itself, but it does own the local record of linked VM metadata and active task metadata in `~/.nemocua/sandboxes.yaml`.
+At the current managed-task boundary, the CLI does **not** own the in-sandbox workflow itself, but it does own the local record of linked VM metadata and active task metadata in `~/.noca/sandboxes.yaml`.
 
 ### OS Execution Layer
 
@@ -91,7 +91,7 @@ Before native sandbox creation, Cosign verifies the selected manifest digest wit
 
 VM service packages are GitHub Release assets in `NVIDIA/NOCA`. Release tags use `services-v<version>` or `v<version>`, while assets use `noca-controllers-<platform>-v<version>.<extension>` plus `.manifest.json`. An unset or `latest` version selects the newest published service version containing both assets for the target platform, including prereleases. Drafts, unrelated tags, and releases without the required pair are skipped. An explicit version looks up its matching release tag after the cache is checked. Requests start anonymously; a GitHub `401`, `403`, or `404` permits one retry using `GH_TOKEN`, `GITHUB_TOKEN`, or the active GitHub CLI credential. Authenticated asset downloads use the asset API with `Accept: application/octet-stream`. Tokens are limited to HTTPS `api.github.com` and `github.com` on the default HTTPS port and stripped on redirects elsewhere. Advertised SHA-256 digests are checked before mandatory signed-manifest verification. `service_release_api_url` or `SERVICE_RELEASE_API_URL` can override the default release API.
 
-The VM service-package resolver also branches on `AWS_ENV=1`. Cache hits continue to use `~/.nemocua/cache/services`. On a cache miss, AWS mode builds the platform-specific archive name from the explicitly pinned version and downloads it and its `.manifest.json` sidecar with `aws s3 cp` from `service_package_s3_base_uri` (no default; set it or `NOCA_SERVICE_PACKAGE_S3_BASE_URI` to an `s3://` URI). The AWS CLI obtains credentials from the EC2 instance profile. The alternate environment and config settings remain supported. AWS mode does not contact the release API; it requires an explicit version because the S3 layout has no latest-version index.
+The VM service-package resolver also branches on `AWS_ENV=1`. Cache hits continue to use `~/.noca/cache/services`. On a cache miss, AWS mode builds the platform-specific archive name from the explicitly pinned version and downloads it and its `.manifest.json` sidecar with `aws s3 cp` from `service_package_s3_base_uri` (no default; set it or `NOCA_SERVICE_PACKAGE_S3_BASE_URI` to an `s3://` URI). The AWS CLI obtains credentials from the EC2 instance profile. The alternate environment and config settings remain supported. AWS mode does not contact the release API; it requires an explicit version because the S3 layout has no latest-version index.
 
 Both GitHub and S3 service-package flows require signed Ed25519 manifests. The CLI embeds `security/service-package-signing-public.pub` as the trust anchor, verifies the signature and the requested artifact identity, then checks the archive digest and size before publishing the pair to its private cache. Cache hits and the deployment boundary verify the pair again. Signed build fields provide provenance metadata, not an independent attestation of build safety; the build provider does not select a download source or trust key. Missing or invalid manifests prevent deployment. Existing installed services and cloned bases are not retroactively attested by this archive check.
 
@@ -145,7 +145,7 @@ The Model Router is:
 
 - **OpenAI-compatible** — standard chat-completions style proxy
 - **Parser-capable** — optional parser-capability routing through `POST /v1/completions` for image-in/parser-JSON-out providers such as NVCF
-- **Stateless and config-driven** — route table + provider credentials from `~/.nemocua/router.yaml`
+- **Stateless and config-driven** — route table + provider credentials from `~/.noca/router.yaml`
 - **Low overhead** — HTTP rewrite + forward only
 - **Hot-reloadable** — route table changes do not require sandbox recreation
 
@@ -157,7 +157,7 @@ Guardrails runs as a separate, operator-managed Python 3.12 Docker service on ho
 
 A passed check allows the original request to continue to the upstream provider. A blocked check returns HTTP 403; a modified, unknown, failed, or unavailable check returns HTTP 503 instead of forwarding unchecked text. Non-text user content returns HTTP 400 while input checks are enabled; requests without a user message, such as tool continuations, are outside this input-check scope. This integration does not inspect model output, tool arguments, tool results, images, parser completions, or embeddings.
 
-The `noca guardrail` commands install and manage the container and update the router's Guardrails settings; no manual `router.yaml` edit is required. The service mounts an editable policy from `~/.nemocua/guardrails/policy/`, publishes only to `127.0.0.1` (port 8000 by default), and takes its safety-model endpoint and API key from the Guardrails configuration. `start` and `enable` verify a real input check before enabling router checks. `disable` deliberately bypasses checks without stopping the service; `stop` leaves an enabled router policy in place, so inference fails closed until the service restarts or checks are explicitly disabled.
+The `noca guardrail` commands install and manage the container and update the router's Guardrails settings; no manual `router.yaml` edit is required. The service mounts an editable policy from `~/.noca/guardrails/policy/`, publishes only to `127.0.0.1` (port 8000 by default), and takes its safety-model endpoint and API key from the Guardrails configuration. `start` and `enable` verify a real input check before enabling router checks. `disable` deliberately bypasses checks without stopping the service; `stop` leaves an enabled router policy in place, so inference fails closed until the service restarts or checks are explicitly disabled.
 
 ## Target controllers
 
@@ -295,14 +295,14 @@ In this branch, the implemented task-execution surface is `noca task ...`.
 <!-- | **Auth Manager** | Login/logout and credential handling for operator-facing CLI usage. | -->
 | Component | Responsibility |
 |---|---|
-| **Config Store** | Local config under `~/.nemocua/`, including `config.yaml` and `router.yaml`. `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN` provide optional GHCR image credentials; custom registries use the operator's Docker login. `service_release_api_url` selects the GitHub API used for VM packages. Does not store task records. |
+| **Config Store** | Local config under `~/.noca/`, including `config.yaml` and `router.yaml`. `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN` provide optional GHCR image credentials; custom registries use the operator's Docker login. `service_release_api_url` selects the GitHub API used for VM packages. Does not store task records. |
 | **Gateway Manager** | Wraps OpenShell gateway operations (`status`, `start`, `stop`, `destroy`, `info`, `select`) for operator/admin workflows. |
-| **Sandbox Manager** | Wraps OpenShell for sandbox lifecycle (`create`, `destroy`, `edit`, `list`, `status`, `info`) and sandbox metadata (stored in `~/.nemocua/sandboxes.yaml`). `create` resolves the image pull policy, prepares registry access only when a pull is required, then invokes OpenShell and exits after successful provisioning. Mutable `:latest` defaults to refresh; versioned tags and digests default to cache-on-hit. After provisioning, creation performs best-effort local MCP synchronization: failures are warnings and do not discard the sandbox. `list` treats `openshell sandbox list` as the source of truth for live sandbox inventory, then reconciles `~/.nemocua/sandboxes.yaml` by merging preserved local metadata for matching sandbox names, importing newly discovered live sandboxes, and pruning stale local-only records that no longer exist in OpenShell. `status` renders the parsed live state only, while `info` renders the full single-sandbox detail view. Sandbox-to-VM link metadata is persisted per sandbox; model aliases are managed with `router route`. In the managed NOCA agent flow, the sandbox manager provisions the sandbox and launches the in-sandbox runtime, while the services VM lifecycle is handled separately. |
+| **Sandbox Manager** | Wraps OpenShell for sandbox lifecycle (`create`, `destroy`, `edit`, `list`, `status`, `info`) and sandbox metadata (stored in `~/.noca/sandboxes.yaml`). `create` resolves the image pull policy, prepares registry access only when a pull is required, then invokes OpenShell and exits after successful provisioning. Mutable `:latest` defaults to refresh; versioned tags and digests default to cache-on-hit. After provisioning, creation performs best-effort local MCP synchronization: failures are warnings and do not discard the sandbox. `list` treats `openshell sandbox list` as the source of truth for live sandbox inventory, then reconciles `~/.noca/sandboxes.yaml` by merging preserved local metadata for matching sandbox names, importing newly discovered live sandboxes, and pruning stale local-only records that no longer exist in OpenShell. `status` renders the parsed live state only, while `info` renders the full single-sandbox detail view. Sandbox-to-VM link metadata is persisted per sandbox; model aliases are managed with `router route`. In the managed NOCA agent flow, the sandbox manager provisions the sandbox and launches the in-sandbox runtime, while the services VM lifecycle is handled separately. |
 | **Sandbox Linker** | Links or unlinks a managed sandbox to a registered VM, persists that relationship in the sandbox registry, rewrites `/app/config/config.toml` inside the sandbox so `[services]` points at the linked VM using HTTPS for Computer, Browser, and Terminal services, uploads the public VM CA, incrementally updates the OpenShell network policy for VM tool-service ports `8000-8002`, and restores the unlinked `services-vm` defaults on unlink. VM records without the required transport are rejected. VM ownership is exclusive at the CLI layer: one VM, one linked sandbox. VM occupancy is derived from sandbox records rather than persisted in both registries. |
 | **Managed Task Launcher** | Runs `python3 -m nemocua_agent` (native) or `/app/run_with_harness.py` (Codex) inside a managed sandbox via `openshell sandbox exec`, records active task metadata, rejects conflicting starts on the same sandbox, and supports cooperative cleanup. |
 | **Inference Manager** | Starts/stops the NOCA Model Router, manages provider credentials, and edits alias-to-upstream model routes. |
 | **Guardrails Manager** | Builds and runs the separate NeMo Guardrails service, manages its policy and safety-model credentials, verifies checks, and enables or disables the router's input preflight. |
-| **MCP Registry and Discovery** | Registers HTTP/SSE endpoints or stdio commands in `~/.nemocua/mcp/servers.yaml` and reconciles sandbox access from that configuration. The native agent indexes full descriptions locally, exposes server summaries and searches with BM25 through Pydantic AI's deferred loading mechanism. Tool schemas, dispatch, approvals and observations follow the same path for every server. Existing host-side adapters use this registry like any other MCP server. |
+| **MCP Registry and Discovery** | Registers HTTP/SSE endpoints or stdio commands in `~/.noca/mcp/servers.yaml` and reconciles sandbox access from that configuration. The native agent indexes full descriptions locally, exposes server summaries and searches with BM25 through Pydantic AI's deferred loading mechanism. Tool schemas, dispatch, approvals and observations follow the same path for every server. Existing host-side adapters use this registry like any other MCP server. |
 | **Lite Request Runner** | Executes Lite `session` / `view` / `send` commands and the Lite tool catalog by invoking the native agent's `lite-*` commands inside managed Lite sandboxes. |
 | **Action Catalog** | Static description of Lite service actions and request shapes exposed by `noca actions` (e.g. `POST /mouse/click` with a `state_id` and target). |
 | **VM Manager** | Deploys and validates VM/BYOVM service endpoints over SSH. The separate noVNC tunnel forwards desktop traffic; sandbox-to-service calls do not use that tunnel. |
@@ -342,7 +342,7 @@ The currently implemented managed autonomous path is `noca task start <target> -
 
 - `noca task start <target> --task-id <id> [--query "..."]` launches the native module or Codex entrypoint inside the sandbox with `openshell sandbox exec`.
 - Managed sandbox query launches require a linked VM first. This is a local preflight check against sandbox metadata, not a live VM reachability guarantee.
-- The CLI stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.nemocua/sandboxes.yaml`.
+- The CLI stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.noca/sandboxes.yaml`.
 - The current CLI implements cooperative task reads and controls through the harness entrypoint.
 
 **Task concurrency model:** One autonomous task reserves a sandbox at a time.
@@ -414,7 +414,7 @@ noca router probe <sandbox-id>
 
 ### Route Table
 
-The route table lives in `~/.nemocua/router.yaml`:
+The route table lives in `~/.noca/router.yaml`:
 
 ```yaml
 listen: ":8090"
@@ -524,7 +524,7 @@ noca router
 │                                  • Daemonized by default (spawns background process, writes PID file)
 │                                  • --foreground runs in the current terminal (Ctrl+C to stop)
 │                                  • Independent of gateway; sandbox policy grants access
-│                                  • Hot-reloads ~/.nemocua/router.yaml via fsnotify
+│                                  • Hot-reloads ~/.noca/router.yaml via fsnotify
 │
 ├── stop                           Stop the Model Router
 │                                  • Verifies PID file, listener ownership, and router health
@@ -586,7 +586,7 @@ noca router
                                    • Reports OK if router responds with "pong"
 ```
 
-### Configuration File (`~/.nemocua/router.yaml`)
+### Configuration File (`~/.noca/router.yaml`)
 
 ```yaml
 listen: ":8090"                              # Mandatory port; no automatic fallback
@@ -762,14 +762,14 @@ The current managed implementation stores task-related state in local sandbox me
 
 | Store | Contents | Lifetime |
 |---|---|---|
-| **Local Sandbox Registry (`~/.nemocua/sandboxes.yaml`)** | Sandbox IDs, state, linked VM metadata, model aliases, `active_task_id`, `active_task_runs_dir`, `last_task_start_at` | Persists across CLI invocations on the same machine |
+| **Local Sandbox Registry (`~/.noca/sandboxes.yaml`)** | Sandbox IDs, state, linked VM metadata, model aliases, `active_task_id`, `active_task_runs_dir`, `last_task_start_at` | Persists across CLI invocations on the same machine |
 | **In-Sandbox Log File** | Native/Codex: `<runs-dir>/<task-id>/agent.log` | Persists until sandbox teardown or manual cleanup |
 | **OpenShell Sandbox Runtime** | The live native agent or Codex wrapper process and current sandbox filesystem/config | Exists while the sandbox exists |
 
-Local CLI configuration remains under `~/.nemocua/`:
+Local CLI configuration remains under `~/.noca/`:
 
 ```text
-~/.nemocua/
+~/.noca/
 ├── config.yaml          # Credentials, defaults, CLI settings
 ├── credentials.json     # VM credential records or protected-store references, depending on platform
 ├── sandboxes.yaml       # Local sandbox registry (IDs, states, linked VM metadata, model aliases, active task metadata)
