@@ -51,10 +51,10 @@ class ControllerReleaseTests(unittest.TestCase):
 
     def test_archive_names_match_the_cli_package_contract(self):
         expected = {
-            'linux-x86_64': 'nemocua-controllers-linux-x86_64-v1.2.3.tar.gz',
-            'linux-arm64': 'nemocua-controllers-linux-arm64-v1.2.3.tar.gz',
-            'windows': 'nemocua-controllers-windows-v1.2.3.zip',
-            'macos-arm64': 'nemocua-controllers-macos-arm64-v1.2.3.tar.gz',
+            'linux-x86_64': 'noca-controllers-linux-x86_64-v1.2.3.tar.gz',
+            'linux-arm64': 'noca-controllers-linux-arm64-v1.2.3.tar.gz',
+            'windows': 'noca-controllers-windows-v1.2.3.zip',
+            'macos-arm64': 'noca-controllers-macos-arm64-v1.2.3.tar.gz',
         }
         for target, name in expected.items():
             with self.subTest(target=target):

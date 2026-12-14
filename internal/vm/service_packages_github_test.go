@@ -85,12 +85,14 @@ func TestGitHubReleaseRequiresManifestAssetBeforeDownloadingArchive(t *testing.T
 }
 
 func TestGitHubServiceReleaseDoesNotSelectLegacyArchiveNames(t *testing.T) {
-	release, _, _ := signedGitHubReleaseFixture(t, "windows", "1.2.3")
-	for i := range release.Assets {
-		release.Assets[i].Name = strings.Replace(release.Assets[i].Name, "nemocua-controllers-", "nemocua-services-", 1)
-	}
-	if _, ok := githubServiceReleaseForPlatform(release, "windows"); ok {
-		t.Fatal("legacy service archive names must not satisfy the controller package lookup")
+	for _, prefix := range []string{"nemocua-controllers-", "nemocua-services-"} {
+		release, _, _ := signedGitHubReleaseFixture(t, "windows", "1.2.3")
+		for i := range release.Assets {
+			release.Assets[i].Name = strings.Replace(release.Assets[i].Name, "noca-controllers-", prefix, 1)
+		}
+		if _, ok := githubServiceReleaseForPlatform(release, "windows"); ok {
+			t.Errorf("legacy archive prefix %q matched the controller package lookup", prefix)
+		}
 	}
 }
 

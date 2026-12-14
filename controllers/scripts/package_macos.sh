@@ -18,6 +18,6 @@ if [ -z "${NOCA_BUILD_VENV:-}" ] && [ ! -d "$build_venv" ] && [ -d .venv ]; then
     --platform macos --output "$package_dir"
 tag="${NOCA_PACKAGE_TAG:-v0.0.0-dev-macos}"
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$ ]] || { echo "Invalid package tag: $tag" >&2; exit 1; }
-archive="dist/nemocua-controllers-macos-$arch-$tag.tar.gz"
+archive="dist/noca-controllers-macos-$arch-$tag.tar.gz"
 COPYFILE_DISABLE=1 tar -czf "$archive" -C "$package_dir" .
 echo "Native macOS package: $archive"

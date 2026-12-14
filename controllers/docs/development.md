@@ -136,7 +136,7 @@ NOCA_BUILD_VENV="$PWD/.venv" NOCA_PACKAGE_TAG=v0.0.0-dev-macos \
 ```
 
 The helper checks Mach-O architecture and code signatures, stages notices, and
-writes `dist/nemocua-controllers-macos-<arch>-<tag>.tar.gz`. It does not upload or
+writes `dist/noca-controllers-macos-<arch>-<tag>.tar.gz`. It does not upload or
 add a trusted release manifest. Run an individual `dist/<controller>` binary with
 the standalone credential environment, or use the bundle runners described in
 [deployment](deployment.md#packaged-launchers). Keep the native package directory
@@ -147,10 +147,10 @@ package installer additionally requires a trusted signed manifest.
 
 | Target | Archive |
 | --- | --- |
-| Linux AMD64 | `nemocua-controllers-linux-x86_64-v<version>.tar.gz` |
-| Linux ARM64 | `nemocua-controllers-linux-arm64-v<version>.tar.gz` |
-| Windows AMD64 | `nemocua-controllers-windows-v<version>.zip` |
-| macOS ARM64 | `nemocua-controllers-macos-arm64-v<version>.tar.gz` |
+| Linux AMD64 | `noca-controllers-linux-x86_64-v<version>.tar.gz` |
+| Linux ARM64 | `noca-controllers-linux-arm64-v<version>.tar.gz` |
+| Windows AMD64 | `noca-controllers-windows-v<version>.zip` |
+| macOS ARM64 | `noca-controllers-macos-arm64-v<version>.tar.gz` |
 
 Controller-only releases use `services-v<version>`; CLI releases use `v<version>`. The release workflow builds all required targets and only signs after its required build dependencies succeed. `scripts/controller_release.py` requires exactly the four controller archives before signing. It writes one Ed25519-signed `.manifest.json` per archive and `controller-checksums.txt`.
 

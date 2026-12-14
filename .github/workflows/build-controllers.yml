@@ -179,7 +179,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: controller-release-macos-arm64
-          path: controllers/dist/nemocua-controllers-macos-arm64-*.tar.gz
+          path: controllers/dist/noca-controllers-macos-arm64-*.tar.gz
           if-no-files-found: error
           retention-days: 7
       - name: Retain security evidence

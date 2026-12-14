@@ -65,7 +65,7 @@ sidecars. The baseline generator accounts for the `controllers/` Git prefix.
 Native executables use the three controller package names, with `.exe` on
 Windows. CLI lifecycle checks resolve executable names within the verified stage.
 Ownership and foreign-listener checks still apply. Archives use
-`nemocua-controllers-<platform>-v<version>` and require the matching signed
+`noca-controllers-<platform>-v<version>` and require the matching signed
 manifest. Older `nemocua-services-*` archives are not selected. Release tags,
 transport manifest keys, authentication settings, ports, and HTTP APIs stay compatible.
 Tests use fake
