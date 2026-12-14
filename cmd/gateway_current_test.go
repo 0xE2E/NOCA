@@ -363,7 +363,7 @@ func TestGatewaySelectAcceptsOnlyManagedManifestName(t *testing.T) {
 		t.Fatal("external selection must be rejected before resolving OpenShell")
 		return nil, nil
 	}
-	if err := runGatewaySelect(context.Background(), io.Discard, "nemoclaw"); err == nil || !strings.Contains(err.Error(), `is not the NeMoCUA-managed gateway "nemocua-owned"`) {
+	if err := runGatewaySelect(context.Background(), io.Discard, "nemoclaw"); err == nil || !strings.Contains(err.Error(), `is not the NOCA-managed gateway "nemocua-owned"`) {
 		t.Fatalf("external select error = %v", err)
 	}
 
@@ -590,7 +590,7 @@ func TestGatewayDestroyDeletesEverySandboxAndRetainsCache(t *testing.T) {
 	if err := runGatewayDestroy(context.Background(), &stdout, true); err != nil {
 		t.Fatal(err)
 	}
-	if stdout.String() != "destroyed NeMoCUA gateway nemocua-owned; OpenShell cache retained\n" {
+	if stdout.String() != "destroyed NOCA gateway nemocua-owned; OpenShell cache retained\n" {
 		t.Fatalf("stdout = %q", stdout.String())
 	}
 	if service.removeCalls != 1 {
@@ -1051,7 +1051,7 @@ func TestGatewayDestroyResumesFinalStateFromOperation(t *testing.T) {
 	if service.removeCalls != 0 || service.verifyCalls != 1 {
 		t.Fatalf("service calls: remove=%d verify=%d", service.removeCalls, service.verifyCalls)
 	}
-	if !strings.Contains(stdout.String(), "destroyed NeMoCUA gateway nemocua-owned") {
+	if !strings.Contains(stdout.String(), "destroyed NOCA gateway nemocua-owned") {
 		t.Fatalf("stdout = %q", stdout.String())
 	}
 }

@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# NeMoCUA Linux host prerequisite installer.
+# NOCA Linux host prerequisite installer.
 # Run this script with sudo/root before launching run_executables.sh as the
 # desktop user.
 
 set -euo pipefail
 
 echo "======================================"
-echo "NeMoCUA Linux Host Setup"
+echo "NOCA Linux Host Setup"
 echo "======================================"
 echo ""
 
@@ -306,6 +306,6 @@ enable_desktop_accessibility
 
 echo ""
 echo "======================================"
-echo "NeMoCUA Linux host setup complete"
+echo "NOCA Linux host setup complete"
 echo "======================================"
 echo "Next: run ./run_executables.sh as the desktop user, not with sudo."

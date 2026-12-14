@@ -76,7 +76,7 @@ func (s Service) unit() string {
 	for i := range args {
 		args[i] = unitQuote(args[i])
 	}
-	return "[Unit]\nDescription=NeMoCUA sandbox relay\nStartLimitIntervalSec=0\n[Service]\nExecStart=" + strings.Join(args, " ") + "\nRestart=always\nRestartSec=5\n[Install]\nWantedBy=default.target\n"
+	return "[Unit]\nDescription=NOCA sandbox relay\nStartLimitIntervalSec=0\n[Service]\nExecStart=" + strings.Join(args, " ") + "\nRestart=always\nRestartSec=5\n[Install]\nWantedBy=default.target\n"
 }
 func (s Service) Ensure(ctx context.Context) error {
 	return s.ensure(ctx, false)

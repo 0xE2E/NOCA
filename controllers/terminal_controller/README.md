@@ -11,7 +11,7 @@ implementation through its source files, runtime state, execution, and cleanup.
 
 ## Install and start
 
-Run from `NemoCUA/controllers/`:
+Run from `NOCA/controllers/`:
 
 ```bash
 python3.12 -m venv .venv

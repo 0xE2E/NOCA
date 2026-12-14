@@ -97,7 +97,7 @@ func TestProxy_HealthEndpoint(t *testing.T) {
 
 func TestProxy_ProbeAlias(t *testing.T) {
 	proxy := newTestProxy(emptyConfig())
-	w := postJSON(proxy, "/v1/chat/completions", `{"model":"nemocua/_probe","messages":[]}`)
+	w := postJSON(proxy, "/v1/chat/completions", `{"model":"noca/_probe","messages":[]}`)
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", w.Code)
@@ -108,8 +108,8 @@ func TestProxy_ProbeAlias(t *testing.T) {
 	if body["id"] != "probe" {
 		t.Errorf("expected id=probe, got %v", body["id"])
 	}
-	if body["model"] != "nemocua/_probe" {
-		t.Errorf("expected model=nemocua/_probe, got %v", body["model"])
+	if body["model"] != "noca/_probe" {
+		t.Errorf("expected model=noca/_probe, got %v", body["model"])
 	}
 
 	choices, ok := body["choices"].([]any)

@@ -10,10 +10,10 @@ Run these commands from `agent/` in the NOCA repository:
 
 ```sh
 docker login nvcr.io
-docker build -t nemocua-agent:dev .
+docker build -t noca-agent:dev .
 # To build for an x86-64 deployment from an ARM64 host:
-docker build --platform linux/amd64 -t nemocua-agent:dev-amd64 .
-docker run --rm nemocua-agent:dev --help
+docker build --platform linux/amd64 -t noca-agent:dev-amd64 .
+docker run --rm noca-agent:dev --help
 ```
 
 The build stage produces the agent wheel from `pyproject.toml` and dependency
@@ -91,7 +91,7 @@ CLI and controller artifacts.
 Open Bash directly in a new container or an existing sandbox container:
 
 ```sh
-docker run --rm -it --entrypoint /bin/bash nemocua-agent:dev
+docker run --rm -it --entrypoint /bin/bash noca-agent:dev
 docker exec -it <container-name> /bin/bash --login
 ```
 
@@ -162,7 +162,7 @@ docker run --rm --init --read-only --tmpfs /tmp \
   --mount type=volume,src=nemocua-state,dst=/var/lib/nemocua \
   -e NOCA_AGENT_MODELS__DEFAULT__API_KEY \
   -e NOCA_AGENT_SERVICES__AUTH_TOKEN \
-  nemocua-agent:dev --config /config/agent.toml run \
+  noca-agent:dev --config /config/agent.toml run \
   --task-id example --query "Your objective and constraints" --mode sequential
 ```
 
@@ -194,7 +194,7 @@ and host-key verification; these files stay outside the agent container. See
 Build the image first, then run the opt-in container tests from the host:
 
 ```sh
-NOCA_CONTAINER_IMAGE=nemocua-agent:dev \
+NOCA_CONTAINER_IMAGE=noca-agent:dev \
   python -m unittest discover -s tests -p test_container.py -v
 ```
 
@@ -209,7 +209,7 @@ in its layers:
 docker run --rm --init --read-only --tmpfs /tmp \
   -e NOCA_TEST_INSTALLED=1 \
   --mount type=bind,src="$PWD/tests",dst=/verification/tests,readonly \
-  --entrypoint python nemocua-agent:dev \
+  --entrypoint python noca-agent:dev \
   -I -B -m unittest discover -s /verification/tests -v
 ```
 

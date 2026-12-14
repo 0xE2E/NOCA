@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-rem NeMoCUA Controllers Start Script
+rem NOCA Controllers Start Script
 rem This script starts all services using Python directly
 
 echo ======================================
-echo NeMoCUA Controllers Start Script
+echo NOCA Controllers Start Script
 echo ======================================
 echo.
 

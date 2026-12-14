@@ -47,7 +47,7 @@ func (c Config) Validate() error {
 		return errors.New("guardrail endpoint must be an absolute HTTP(S) API base URL without credentials, query, or fragment")
 	}
 	if u.Hostname() == "inference.local" || u.Hostname() == "host.openshell.internal" {
-		return errors.New("guardrail endpoint must not route back through NeMoCUA")
+		return errors.New("guardrail endpoint must not route back through NOCA")
 	}
 	if u.Hostname() == "integrate.api.nvidia.com" && strings.TrimRight(u.Path, "/") != "/v1" {
 		return errors.New("NVIDIA Guardrails endpoint must include /v1")

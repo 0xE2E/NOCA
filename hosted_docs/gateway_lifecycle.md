@@ -67,7 +67,7 @@ An OpenShell registration is only a client-side address-book entry. It is not pr
 The managed gateway name has the form:
 
 ```text
-nemocua-<12 lowercase hexadecimal characters>
+noca-<12 lowercase hexadecimal characters>
 ```
 
 The suffix comes from six cryptographically random bytes. The endpoint is always coherent loopback HTTPS:
@@ -288,7 +288,7 @@ JSON start output has this shape:
 
 ```json
 {
-  "gateway": "nemocua-...",
+  "gateway": "noca-...",
   "server": "https://127.0.0.1:...",
   "status": "connected",
   "version": "v0.1.4",
@@ -456,7 +456,7 @@ After confirmation, destruction runs in this exact order:
 The successful JSON result is:
 
 ```json
-{"gateway":"nemocua-...","destroyed":true}
+{"gateway":"noca-...","destroyed":true}
 ```
 
 The fixed `~/.nemocua/openshell/v0.1.4/` cache is outside the removed gateway directory and is deliberately retained. Unrelated OpenShell registrations are not removed, and destroy does not deliberately change their stored definitions.

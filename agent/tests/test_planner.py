@@ -493,7 +493,7 @@ class LegacyPlannerComparisonTests(unittest.TestCase):
         self.assertEqual(new.steps[0].dependencies, ["prepare"])
 
     def test_legacy_skips_adjustment_after_final_step_even_if_work_was_missed(self):
-        # Contrast with the integrated missing-work test: NemoCUA still assesses
+        # Contrast with the integrated missing-work test: NOCA still assesses
         # requirements and can add work after every generated step has finished.
         owner = SimpleNamespace(build_group_summary=lambda *args: "Finished the generated steps")
         plan = SimpleNamespace(steps={"a": SimpleNamespace(status="completed", description="Partial objective")})

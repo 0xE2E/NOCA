@@ -475,7 +475,7 @@ var commandCatalog = []commandSpec{
 		argv(lit("sandbox"), lit("model"), field("target"), lit("--set"), field("set")),
 		formFields(
 			req("Sandbox", "target", sandboxIDPlaceholder),
-			req("Alias mapping", "set", "nemocua/cua=nvidia/model"),
+			req("Alias mapping", "set", "noca/cua=nvidia/model"),
 		),
 		formTitle("Sandbox Model Set"),
 		runLabel("sandbox model set"),

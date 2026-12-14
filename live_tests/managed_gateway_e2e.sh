@@ -79,7 +79,7 @@ assert_decoy_active() {
         die "active gateway changed: got ${active:-<none>}, want ${DECOY}"
 }
 
-# These hostile defaults prove that command-line scope injected by NeMoCUA
+# These hostile defaults prove that command-line scope injected by NOCA
 # wins over both the arbitrary active registration and OpenShell environment.
 scoped_cli() {
     OPENSHELL_GATEWAY="${DECOY}" \
@@ -260,7 +260,7 @@ jq -e --arg gw "${GW}" --arg ep "${EP}" '
     .ownership == "owned" and .lifecycle == "running" and
     ((.version | ltrimstr("v")) == "0.1.4")
 ' "${TMP_ROOT}/gateway-start.json" >/dev/null || die "gateway start contract failed"
-[[ "${GW}" == nemocua-* ]] || die "unexpected gateway name: ${GW}"
+[[ "${GW}" == noca-* ]] || die "unexpected gateway name: ${GW}"
 [[ "$(manifest_value ownership)" == "owned" ]] || die "manifest ownership is not owned"
 [[ "$(manifest_value name)" == "${GW}" ]] || die "manifest name mismatch"
 [[ "$(manifest_value endpoint)" == "${EP}" ]] || die "manifest endpoint mismatch"

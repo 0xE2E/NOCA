@@ -33,8 +33,8 @@ func (p *verifiedPackages) VerifyBaseImage(_ context.Context, image string, env 
 
 func verificationManager(t *testing.T, p *verifiedPackages) (*Manager, *fakeReadyRuntime, string) {
 	t.Helper()
-	runtime := &fakeReadyRuntime{fakeRuntime: fakeRuntime{compat: openshell.Compatibility{SandboxPackage: "nemocua-ubuntu-24.04"}}}
-	p.pkg = sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Path: "/unverified/package", Hash: "unverified"}
+	runtime := &fakeReadyRuntime{fakeRuntime: fakeRuntime{compat: openshell.Compatibility{SandboxPackage: "noca-ubuntu-24.04"}}}
+	p.pkg = sandboxpkg.ExtractedPackage{Name: "noca-ubuntu-24.04", Path: "/unverified/package", Hash: "unverified"}
 	auth := filepath.Join(t.TempDir(), "docker-auth")
 	if err := os.Mkdir(auth, 0o700); err != nil {
 		t.Fatal(err)

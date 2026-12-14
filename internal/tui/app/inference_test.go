@@ -200,8 +200,8 @@ func TestTrafficSeriesUsesRecentRequestsBeforeRateSamples(t *testing.T) {
 		metrics[i] = state.InferenceMetric{Time: now.Add(time.Duration(i-7) * time.Second), ReqS: 2}
 	}
 	recent := []state.RecentRequest{
-		{Time: now.Add(-1 * time.Second), Alias: "nemocua/cua", Status: "2xx"},
-		{Time: now, Alias: "nemocua/cua", Status: "2xx"},
+		{Time: now.Add(-1 * time.Second), Alias: "noca/cua", Status: "2xx"},
+		{Time: now, Alias: "noca/cua", Status: "2xx"},
 	}
 
 	got := trafficSeries(metrics, recent)

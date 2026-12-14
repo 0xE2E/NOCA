@@ -30,13 +30,13 @@ func EnsureDir(path string) (string, error) {
 	return path, nil
 }
 
-// CacheDir returns the local NeMoCUA cache root.
+// CacheDir returns the local NOCA cache root.
 func CacheDir() string {
 	return FilePath("cache")
 }
 
 // ServicePackagesCacheDir returns the local cache directory for downloaded
-// NeMoCUA service archives.
+// NOCA service archives.
 func ServicePackagesCacheDir() string {
 	return filepath.Join(CacheDir(), "services")
 }
@@ -68,7 +68,7 @@ func OpenShellRootDir() string { return filepath.Join(Dir(), "openshell") }
 // resource-specific directories those operations may remove.
 func OperationsDir() string { return filepath.Join(Dir(), "operations") }
 
-// OpenShellGatewayDir contains the one gateway managed by NeMoCUA.
+// OpenShellGatewayDir contains the one gateway managed by NOCA.
 func OpenShellGatewayDir() string { return filepath.Join(OpenShellRootDir(), "gateway") }
 
 func OpenShellGatewayManifestPath() string {

@@ -1,10 +1,10 @@
 #!/bin/bash
 
-# NeMoCUA Controllers Start Script - Matching Windows version
+# NOCA Controllers Start Script - Matching Windows version
 set -e
 
 echo "======================================"
-echo "NeMoCUA Controllers Start Script"
+echo "NOCA Controllers Start Script"
 echo "======================================"
 echo ""
 

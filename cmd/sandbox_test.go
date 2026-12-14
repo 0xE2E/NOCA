@@ -445,7 +445,7 @@ func TestSandboxCreateUsesLifecycleManager(t *testing.T) {
 		createView: sandbox.View{Record: sandbox.Record{
 			ID:               "sbx_123",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 		}},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -554,7 +554,7 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 				ImageVerificationSkipped: true,
 				State:                    "created",
 				OpenShellVersion:         "v0.0.106",
-				SandboxPackage:           "nemocua-ubuntu-24.04",
+				SandboxPackage:           "noca-ubuntu-24.04",
 			}},
 		}, nil
 	}
@@ -588,6 +588,17 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 	}
 }
 
+func TestSandboxCoreDisplaysNOCAVersion(t *testing.T) {
+	var stdout bytes.Buffer
+	view := sandbox.View{Record: sandbox.Record{NeMoCUAVersion: "1.2.3"}}
+	if err := renderSandboxCore(&stdout, view); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "noca_version: 1.2.3\n") {
+		t.Fatalf("missing NOCA version in sandbox details: %s", stdout.String())
+	}
+}
+
 func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 	oldFactory := newSandboxLifecycleManager
 	oldOutput := output
@@ -610,7 +621,7 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 		GatewayName:       "nemocua-test",
 		GatewayEndpoint:   "https://127.0.0.1:8080",
 		OpenShellVersion:  "v0.0.106",
-		SandboxPackage:    "nemocua-ubuntu-24.04",
+		SandboxPackage:    "noca-ubuntu-24.04",
 	}}
 	newSandboxLifecycleManager = func(io.Writer) (sandboxLifecycleManager, error) {
 		return &fakeLifecycleManager{statusView: view, infoView: view}, nil
@@ -705,7 +716,7 @@ func TestSandboxCreatePassesParserFlagToLifecycleManager(t *testing.T) {
 		createView: sandbox.View{Record: sandbox.Record{
 			ID:               "sbx_parser",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			ParserEnabled:    true,
 		}},
 	}
@@ -733,7 +744,7 @@ func TestSandboxCreatePassesCodexFlagToLifecycleManager(t *testing.T) {
 		createView: sandbox.View{Record: sandbox.Record{
 			ID:               "sbx_codex",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 		}},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -760,7 +771,7 @@ func TestSandboxCreatePassesBaseTagToLifecycleManager(t *testing.T) {
 		createView: sandbox.View{Record: sandbox.Record{
 			ID:               "sbx_base_tag",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 		}},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -788,7 +799,7 @@ func TestSandboxCreatePassesPullPolicyToLifecycleManager(t *testing.T) {
 		createView: sandbox.View{Record: sandbox.Record{
 			ID:               "sbx_pull_policy",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 		}},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -859,7 +870,7 @@ func TestSandboxCreateEnablesAWSModeOnlyWhenAWSEnvIsOne(t *testing.T) {
 		createView: sandbox.View{Record: sandbox.Record{
 			ID:               "sbx_aws",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 		}},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -985,8 +996,8 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 
 	fake := &fakeLifecycleManager{
 		listViews: []sandbox.View{
-			{Record: sandbox.Record{ID: "sbx_1", State: "ready", LinkedVM: "vm-alpha", ParserEnabled: true, OpenShellVersion: "v0.0.25", SandboxPackage: "nemocua-ubuntu-24.04", SandboxBaseImage: "ghcr.io/nvidia/noca:v0.0.1"}},
-			{Record: sandbox.Record{ID: "sbx_2", State: "running", Lite: true, OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "nemocua-ubuntu-24.04"}},
+			{Record: sandbox.Record{ID: "sbx_1", State: "ready", LinkedVM: "vm-alpha", ParserEnabled: true, OpenShellVersion: "v0.0.25", SandboxPackage: "noca-ubuntu-24.04", SandboxBaseImage: "ghcr.io/nvidia/noca:v0.0.1"}},
+			{Record: sandbox.Record{ID: "sbx_2", State: "running", Lite: true, OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "noca-ubuntu-24.04"}},
 		},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -1235,7 +1246,7 @@ func TestSandboxCreateAllowsLiteAndRunsVMLinkPrompt(t *testing.T) {
 	fake := &fakeLifecycleManager{createView: sandbox.View{Record: sandbox.Record{
 		ID:               "sbx_lite",
 		OpenShellVersion: "v0.0.25",
-		SandboxPackage:   "nemocua-ubuntu-24.04",
+		SandboxPackage:   "noca-ubuntu-24.04",
 		Lite:             true,
 	}}}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -1287,7 +1298,7 @@ func TestSandboxCreatePrintsLinkGuidanceWhenNotInteractive(t *testing.T) {
 			createView: sandbox.View{Record: sandbox.Record{
 				ID:               "sbx_123",
 				OpenShellVersion: "v0.0.25",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				SandboxPackage:   "noca-ubuntu-24.04",
 			}},
 		}, nil
 	}
@@ -1429,7 +1440,7 @@ func TestSandboxCreateNotesSandboxSurvivesLinkFailure(t *testing.T) {
 			createView: sandbox.View{Record: sandbox.Record{
 				ID:               "sbx_123",
 				OpenShellVersion: "v0.0.25",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				SandboxPackage:   "noca-ubuntu-24.04",
 			}},
 		}, nil
 	}

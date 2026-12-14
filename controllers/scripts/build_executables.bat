@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-rem Build script for compiling NeMoCUA Controllers to executables
+rem Build script for compiling NOCA Controllers to executables
 echo ======================================
-echo NeMoCUA Controllers Executable Builder
+echo NOCA Controllers Executable Builder
 echo ======================================
 echo.
 

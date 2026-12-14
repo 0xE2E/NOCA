@@ -10,7 +10,7 @@ implementation through its source files, runtime state, execution, and cleanup.
 
 ## Install and start
 
-Run from `NemoCUA/controllers/`, not this subdirectory:
+Run from `NOCA/controllers/`, not this subdirectory:
 
 ```bash
 python3.12 -m venv .venv

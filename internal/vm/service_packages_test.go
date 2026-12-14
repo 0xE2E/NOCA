@@ -139,7 +139,7 @@ func TestServicePackageManagerEnsureDownloadsAWSArchiveWithoutNetwork(t *testing
 	if ref.FileName != wantFileName {
 		t.Fatalf("FileName = %q, want %q", ref.FileName, wantFileName)
 	}
-	if !containsProgressMessage(progress, "Downloading NeMoCUA services package from S3: "+wantFileName) {
+	if !containsProgressMessage(progress, "Downloading NOCA services package from S3: "+wantFileName) {
 		t.Fatalf("progress = %#v, want S3 download message", progress)
 	}
 	got, err := os.ReadFile(ref.LocalPath)
@@ -239,7 +239,7 @@ func TestServicePackageManagerEnsureDownloadsGitHubReleaseAsset(t *testing.T) {
 	if len(requests) != 2 {
 		t.Fatalf("requests = %#v, want release metadata and asset download", requests)
 	}
-	for _, want := range []string{"Downloading NeMoCUA services package from GitHub", "NeMoCUA services package cached"} {
+	for _, want := range []string{"Downloading NOCA services package from GitHub", "NOCA services package cached"} {
 		if !containsProgressMessage(progress, want) {
 			t.Fatalf("progress missing %q: %#v", want, progress)
 		}

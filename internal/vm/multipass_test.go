@@ -96,19 +96,19 @@ func TestMultipassLaunchWrapsTimeoutFailuresWithTimeoutMessage(t *testing.T) {
 func TestMultipassInstanceStateReadsStoppedStateFromJSON(t *testing.T) {
 	runner := &recordingCommandRunner{
 		results: []runnerResult{{
-			stdout: `{"info":{"nemocua-vm-base":{"state":"Stopped"}}}`,
+			stdout: `{"info":{"noca-vm-base":{"state":"Stopped"}}}`,
 		}},
 	}
 	client := &MultipassClient{Runner: runner}
 
-	state, err := client.InstanceState(context.Background(), "nemocua-vm-base")
+	state, err := client.InstanceState(context.Background(), "noca-vm-base")
 	if err != nil {
 		t.Fatalf("InstanceState() error = %v", err)
 	}
 	if state != MultipassStateStopped {
 		t.Fatalf("state = %q, want %q", state, MultipassStateStopped)
 	}
-	if got := strings.Join(runner.calls[0].Args, " "); got != "info nemocua-vm-base --format json" {
+	if got := strings.Join(runner.calls[0].Args, " "); got != "info noca-vm-base --format json" {
 		t.Fatalf("call = %q", got)
 	}
 }
@@ -117,20 +117,20 @@ func TestMultipassCloneStartAndStopBuildExpectedCommands(t *testing.T) {
 	runner := &recordingCommandRunner{}
 	client := &MultipassClient{Runner: runner}
 
-	if err := client.Clone(context.Background(), "nemocua-vm-base", "vm-alpha"); err != nil {
+	if err := client.Clone(context.Background(), "noca-vm-base", "vm-alpha"); err != nil {
 		t.Fatalf("Clone() error = %v", err)
 	}
 	if err := client.Start(context.Background(), "vm-alpha"); err != nil {
 		t.Fatalf("Start() error = %v", err)
 	}
-	if err := client.Stop(context.Background(), "nemocua-vm-base"); err != nil {
+	if err := client.Stop(context.Background(), "noca-vm-base"); err != nil {
 		t.Fatalf("Stop() error = %v", err)
 	}
 
 	want := []string{
-		"clone nemocua-vm-base --name vm-alpha",
+		"clone noca-vm-base --name vm-alpha",
 		"start vm-alpha",
-		"stop nemocua-vm-base",
+		"stop noca-vm-base",
 	}
 	if len(runner.calls) != len(want) {
 		t.Fatalf("calls = %#v, want %d", runner.calls, len(want))

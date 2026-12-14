@@ -1,10 +1,10 @@
 #!/bin/bash
 
-# Build script for compiling NeMoCUA Controllers to executables
+# Build script for compiling NOCA Controllers to executables
 set -e
 
 echo "======================================"
-echo "NeMoCUA Controllers Executable Builder"
+echo "NOCA Controllers Executable Builder"
 echo "======================================"
 echo ""
 

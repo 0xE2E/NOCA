@@ -25,7 +25,7 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 	view := sandbox.View{Record: sandbox.Record{
 		ID:               "sbx-a",
 		State:            "ready",
-		SandboxPackage:   "nemocua-ubuntu-24.04",
+		SandboxPackage:   "noca-ubuntu-24.04",
 		OpenShellVersion: "v1",
 		AgentRuntime:     "codex",
 		ParserEnabled:    true,
@@ -67,7 +67,7 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 	}
 	mustDecode(t, payload, &decoded)
 
-	if len(decoded.Sandboxes) != 1 || decoded.Sandboxes[0].ID != "sbx-a" || decoded.Sandboxes[0].SandboxPackage != "nemocua-ubuntu-24.04" {
+	if len(decoded.Sandboxes) != 1 || decoded.Sandboxes[0].ID != "sbx-a" || decoded.Sandboxes[0].SandboxPackage != "noca-ubuntu-24.04" {
 		t.Fatalf("sandbox row = %#v", decoded.Sandboxes)
 	}
 	if !decoded.Sandboxes[0].ParserEnabled || decoded.Sandboxes[0].Agent != "codex" {
@@ -76,7 +76,7 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 	if decoded.Sandboxes[0].Interface != "lite" {
 		t.Fatalf("sandbox interface = %q, want lite", decoded.Sandboxes[0].Interface)
 	}
-	if got := decoded.Sandboxes[0]; got.Name != "sbx-a" || got.Image != "nemocua-ubuntu-24.04" || got.Region != "local" || got.Gateway != "openshell" || got.AgentVersion != "v1" {
+	if got := decoded.Sandboxes[0]; got.Name != "sbx-a" || got.Image != "noca-ubuntu-24.04" || got.Region != "local" || got.Gateway != "openshell" || got.AgentVersion != "v1" {
 		t.Fatalf("sandbox detail strings = %#v", got)
 	}
 	if got := decoded.Sandboxes[0]; got.VCPUs != 8 || got.RAMGi != 16 || got.DiskGi != 80 || got.BridgePort != 8765 {
@@ -263,7 +263,7 @@ func TestRouterStatusJSONPopulatesTelemetry(t *testing.T) {
 
 func TestRouteAndProviderListJSON(t *testing.T) {
 	cfg := router.Config{
-		Routes: map[string]router.Route{"NeMoCUA/cua": {Provider: "nvidia", Model: "m1", Timeout: 60}},
+		Routes: map[string]router.Route{"noca/cua": {Provider: "nvidia", Model: "m1", Timeout: 60}},
 		Providers: map[string]router.Provider{
 			"nvidia":       {Type: "nvidia", BaseURL: "https://x", APIKeyEnv: "MISSING_API_KEY"},
 			"nvidia-empty": {Type: "nvidia"},
@@ -280,7 +280,7 @@ func TestRouteAndProviderListJSON(t *testing.T) {
 		} `json:"routes"`
 	}
 	mustDecode(t, encode(t, newRouteListJSON(cfg)), &routes)
-	if len(routes.Routes) != 1 || routes.Routes[0].Alias != "NeMoCUA/cua" || routes.Routes[0].Provider != "nvidia" {
+	if len(routes.Routes) != 1 || routes.Routes[0].Alias != "noca/cua" || routes.Routes[0].Provider != "nvidia" {
 		t.Fatalf("routes = %#v", routes)
 	}
 

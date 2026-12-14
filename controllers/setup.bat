@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-rem NeMoCUA Controllers Setup Script
+rem NOCA Controllers Setup Script
 rem This script installs all requirements for browser_controller, computer_controller, and terminal_controller services
 
 echo ======================================
-echo NeMoCUA Controllers Setup Script
+echo NOCA Controllers Setup Script
 echo ======================================
 echo.
 

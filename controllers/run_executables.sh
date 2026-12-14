@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# NeMoCUA Controllers Executable Runner
+# NOCA Controllers Executable Runner
 set -e
 
 if [[ "$(uname -s)" == Darwin ]]; then
@@ -8,7 +8,7 @@ if [[ "$(uname -s)" == Darwin ]]; then
 fi
 
 echo "======================================"
-echo "NeMoCUA Controllers Executable Runner"
+echo "NOCA Controllers Executable Runner"
 echo "======================================"
 echo ""
 

@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 
 echo ======================================
-echo NeMoCUA Controllers Executable Runner
+echo NOCA Controllers Executable Runner
 echo ======================================
 echo.
 

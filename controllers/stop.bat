@@ -5,7 +5,7 @@ rem Force Stop Script - Requires Admin Privileges
 rem This script aggressively kills all Python processes on the specified ports
 
 echo ======================================
-echo NeMoCUA Controllers Force Stop Script
+echo NOCA Controllers Force Stop Script
 echo ======================================
 echo.
 echo This script will forcefully terminate:

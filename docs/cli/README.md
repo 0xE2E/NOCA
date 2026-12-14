@@ -72,7 +72,7 @@ noca sandbox create
 noca sandbox create --name lucid-forge
 
 # Use a compatible NOCA agent image from another registry.
-noca sandbox create --agent-image registry.example/team/nemocua-agent --base-tag v1
+noca sandbox create --agent-image registry.example/team/noca-agent --base-tag v1
 
 # Override image refresh behavior when needed. The default refreshes :latest
 # and reuses a locally cached versioned tag or digest.
@@ -134,7 +134,7 @@ noca gateway status
 noca gateway info
 ```
 
-`gateway start` creates one isolated NOCA-managed user service with a unique `nemocua-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.nemocua/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
+`gateway start` creates one isolated NOCA-managed user service with a unique `noca-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.nemocua/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
 
 The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.nemocua/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, and MCP-sync commands remain disabled until the lifecycle is `running`.
 
@@ -280,15 +280,15 @@ Verify parser routing from inside the sandbox:
 ```bash
 # This tests sandbox → OpenShell HTTP enforcement → NOCA router → NVCF parser.
 # The payload file avoids OpenShell's command-argument size limit.
-curl -L -s -o /tmp/nemocua-parser-sample.png \
+curl -L -s -o /tmp/noca-parser-sample.png \
   https://www.conceptdraw.com/How-To-Guide/picture/Windows8Startscreen.png
-python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").read(); open("/tmp/nemocua-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
+python3 -c 'import base64,json; img=open("/tmp/noca-parser-sample.png","rb").read(); open("/tmp/noca-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -H "X-Model-Id: noca/parser" \
-  -d @/tmp/nemocua-parser-payload.json \
+  -d @/tmp/noca-parser-payload.json \
   < /dev/null
 ```
 
@@ -538,10 +538,10 @@ timeout = 30
 6. Create a parser payload from a PNG file:
 
 ```bash
-curl -L -o /tmp/nemocua-parser-sample.png \
+curl -L -o /tmp/noca-parser-sample.png \
   https://www.conceptdraw.com/How-To-Guide/picture/Windows8Startscreen.png
 
-python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").read(); open("/tmp/nemocua-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
+python3 -c 'import base64,json; img=open("/tmp/noca-parser-sample.png","rb").read(); open("/tmp/noca-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
 ```
 
 7. Test parser through the host router directly:
@@ -551,7 +551,7 @@ curl -s --max-time 45 http://127.0.0.1:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -H "X-Model-Id: noca/parser" \
-  -d @/tmp/nemocua-parser-payload.json
+  -d @/tmp/noca-parser-payload.json
 ```
 
 Successful parser output should include parser JSON from upstream, usually with an `omni_parser` object and `parsed_content_list`.
@@ -564,7 +564,7 @@ openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -H "X-Model-Id: noca/parser" \
-  -d @/tmp/nemocua-parser-payload.json \
+  -d @/tmp/noca-parser-payload.json \
   < /dev/null
 ```
 
@@ -609,7 +609,7 @@ These commands appear in `--help`, and this is their current implementation stat
 
 ### Sandbox Modes
 
-By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](../signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
+By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](../signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image noca-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
 
 **Managed (default):** The NOCA Agent runs in an OpenShell-managed sandbox with policy-enforced isolation and uses the desktop services on its linked VM. Open the target desktop with `noca vm dashboard <vm>`.
 
@@ -657,7 +657,7 @@ When parser is enabled in the sandbox, the runtime flow is:
 
 ```text
 NOCA agent screenshot tool
-  → raw desktop screenshot from nemocua-services
+  → raw desktop screenshot from NOCA controllers
   → vision analysis through normal LLM route
   → optional parser POST http://host.openshell.internal:8090/v1/completions
        headers: X-Model-Id: noca/parser
@@ -804,7 +804,7 @@ For the VM subsystem, `noca vm create` and BYOVM `noca vm add` deploy NOCA servi
 
 Service packages require an Ed25519-signed `<archive-name>.manifest.json` sidecar. The CLI embeds the trusted [service signing public key](../../security/service-package-signing-public.pub); it does not download a trust key with the archive. The CLI verifies the signature, archive SHA-256 and size, requested filename, version, platform, architecture, and media type before adding a package to the cache. It also checks the signed build metadata. The installer verifies the cached archive again before uploading or executing it. Verification uses Go's standard library; Python, OpenSSL, and Cosign are not required for service packages.
 
-GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
+GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `noca-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
 Controller packages come from [NVIDIA/NOCA GitHub Releases](https://github.com/NVIDIA/NOCA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `noca-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
 
@@ -844,7 +844,7 @@ AWS_ENV=1 noca vm create --service-tag <version>
 
 CLI archives and checksums are published by the GitHub Actions release workflow; see [Release packaging](#release-packaging).
 
-`noca vm create` uses a reusable stopped Multipass instance named `nemocua-vm-base`. If that base exists and is stopped, the CLI clones it with `multipass clone nemocua-vm-base --name <generated-name>` and starts the clone. If the base does not exist, the CLI launches and fully provisions `nemocua-vm-base`, deploys the NOCA services package under the persistent `/opt/nemocua/services/<version>` directory, stops the completed base, then clones and starts the generated user-facing VM. The base is never added to the NOCA VM registry. A base in any state other than stopped is rejected so it cannot be cloned inconsistently. Successful creation reports separate `[PERF]` measurements for base creation, the `multipass clone` operation, and starting the cloned VM; a reused base reports a base-creation duration of `0s`.
+`noca vm create` uses a reusable stopped Multipass instance named `noca-vm-base`. If that base exists and is stopped, the CLI clones it with `multipass clone noca-vm-base --name <generated-name>` and starts the clone. If the base does not exist, the CLI launches and fully provisions `noca-vm-base`, deploys the NOCA services package under the persistent `/opt/nemocua/services/<version>` directory, stops the completed base, then clones and starts the generated user-facing VM. The base is never added to the NOCA VM registry. A base in any state other than stopped is rejected so it cannot be cloned inconsistently. Successful creation reports separate `[PERF]` measurements for base creation, the `multipass clone` operation, and starting the cloned VM; a reused base reports a base-creation duration of `0s`.
 
 Every clone receives newly generated SSH, VNC, and service-auth credentials before it is saved. Because the Linux service processes stop with the base, the CLI restarts them and verifies their authenticated health on the final clone. An incomplete newly launched base is removed if provisioning fails. Once the base has been successfully provisioned and stopped, it is preserved if the final clone or start operation fails so a later `vm create` can retry without reprovisioning.
 
@@ -932,7 +932,7 @@ uv build --wheel
 ```
 
 From the repository root, build its container with
-`docker build -f agent/Dockerfile -t nemocua-agent:dev agent`.
+`docker build -f agent/Dockerfile -t noca-agent:dev agent`.
 See the [agent README](../../agent/README.md) for installation and a first run, and the [agent documentation](../../agent/docs/README.md) for configuration, architecture and feature guides.
 
 ### Services development

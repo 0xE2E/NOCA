@@ -161,7 +161,7 @@ func (secretService) Create(ctx context.Context, ref string, value []byte) error
 			return err
 		}
 		properties := map[string]dbus.Variant{
-			itemInterface + ".Label":      dbus.MakeVariant("NeMoCUA credential"),
+			itemInterface + ".Label":      dbus.MakeVariant("NOCA credential"),
 			itemInterface + ".Attributes": dbus.MakeVariant(map[string]string{"application": "nemocua", "reference": ref}),
 		}
 		var item, prompt dbus.ObjectPath

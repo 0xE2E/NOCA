@@ -66,7 +66,7 @@ func (r Record) ManagedGatewayWorkspace(name, endpoint string) (string, error) {
 		return "", fmt.Errorf("sandbox %q has an incomplete gateway binding", r.ID)
 	}
 	if recordedName != "" && (recordedName != strings.TrimSpace(name) || recordedEndpoint != strings.TrimSpace(endpoint)) {
-		return "", fmt.Errorf("sandbox %q gateway binding does not match the NeMoCUA-managed gateway", r.ID)
+		return "", fmt.Errorf("sandbox %q gateway binding does not match the NOCA-managed gateway", r.ID)
 	}
 	workspace := strings.TrimSpace(r.Workspace)
 	if workspace == "" {

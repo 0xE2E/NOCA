@@ -18,7 +18,7 @@ class OrchestratorCLITests(unittest.TestCase):
     def test_run_and_fresh_process_queries_with_approval_and_without(self):
         self.exercise()
 
-    @unittest.skipUnless(os.environ.get("NOCA_OUTER_CLI"), "set NOCA_OUTER_CLI to the built NemoCUA binary")
+    @unittest.skipUnless(os.environ.get("NOCA_OUTER_CLI"), "set NOCA_OUTER_CLI to the built NOCA binary")
     def test_outer_task_commands_complete_the_same_interactions(self):
         self.exercise(outer=True)
 

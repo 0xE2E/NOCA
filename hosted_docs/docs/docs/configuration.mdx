@@ -67,7 +67,7 @@ Use `router provider`, `router route`, and `guardrail` commands to validate and 
 | `guardrails.url`, `.config_id`, `.model` | Independent input-check service and its selected configuration/model |
 | `guardrails.timeout_seconds` | Positive check timeout; defaults to 5 when enabled and omitted/zero |
 
-Managed native configuration selects `noca/planning` for the planner, `noca/general` for other model roles, and `noca/parser` for optional image parsing. These aliases select router entries; they do not provision upstream models. The router's built-in `nemocua/_probe` response only tests connectivity.
+Managed native configuration selects `noca/planning` for the planner, `noca/general` for other model roles, and `noca/parser` for optional image parsing. These aliases select router entries; they do not provision upstream models. The router's built-in `noca/_probe` response only tests connectivity.
 
 Environment credentials must be available to the host process that resolves them. A provider update can restart an owned router using the updating CLI process's environment. Stdin credentials are process-local and do not persist for a later independent start. See [Credentials](/docs/docs/credentials) for saved references.
 

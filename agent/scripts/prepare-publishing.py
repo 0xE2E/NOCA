@@ -49,7 +49,7 @@ def download(url, destination, expected=""):
     cached = cache / hashlib.sha256(url.encode()).hexdigest()
     if not cached.exists():
         temporary = cached.with_name(cached.name + ".partial")
-        request = urllib.request.Request(url, headers={"User-Agent": "NemoCUA-source-compliance"})
+        request = urllib.request.Request(url, headers={"User-Agent": "NOCA-source-compliance"})
         for attempt in range(1, 4):
             try:
                 with urllib.request.urlopen(request, timeout=90) as response, temporary.open("wb") as output:

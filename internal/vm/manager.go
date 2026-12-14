@@ -33,7 +33,7 @@ const (
 	defaultSSHValidateRetries  = 12
 	defaultSSHValidateDelay    = 5 * time.Second
 	rollbackCleanupTimeout     = 30 * time.Second
-	defaultMultipassBaseName   = "nemocua-vm-base"
+	defaultMultipassBaseName   = "noca-vm-base"
 )
 
 var (

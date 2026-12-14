@@ -31,7 +31,7 @@ func (b *CLIBackend) effectiveConfig(snap LifecycleSnapshot) []ConfigNode {
 			leaf("timeout_seconds", "240", "default"),
 			leaf("planning_route", "noca/planning", routeOrigin(snap, "noca/planning")),
 			leaf("general_route", "noca/general", routeOrigin(snap, "noca/general")),
-			leaf("cua_route", "nemocua/cua", routeOrigin(snap, "nemocua/cua")),
+			leaf("cua_route", "noca/cua", routeOrigin(snap, "noca/cua")),
 			leaf("required_roles", "terminal, computer", "default"),
 		),
 		branch("sandboxes",

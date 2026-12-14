@@ -47,7 +47,7 @@ then select its local tag:
 
 ```sh
 noca sandbox create \
-  --agent-image nemocua-agent:dev \
+  --agent-image noca-agent:dev \
   --pull-policy never \
   --skip-image-verification
 ```

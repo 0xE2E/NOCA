@@ -10,7 +10,7 @@ implementation through its source files, runtime state, execution, and cleanup.
 
 ## Run from source
 
-From `NemoCUA/controllers/`, create and activate a Python environment (Python 3.12 matches CI). Install the computer-only dependencies, then start the module:
+From `NOCA/controllers/`, create and activate a Python environment (Python 3.12 matches CI). Install the computer-only dependencies, then start the module:
 
 ```bash
 python -m pip install -r computer_controller/requirements.txt

@@ -109,7 +109,7 @@ exec bash ./run_executables.sh
 		return err
 	}
 	quote := func(value string) string { return strconv.Quote(strings.ReplaceAll(value, "%", "%%")) }
-	unit := fmt.Sprintf("[Unit]\nDescription=NeMoCUA services with encrypted credentials\nAfter=network.target\n[Service]\nType=simple\nUser=%s\nWorkingDirectory=%s\nLoadCredentialEncrypted=nemocua-tls-key:%s\nExecStart=/bin/sh %s\nRestart=on-failure\nUMask=0077\n[Install]\nWantedBy=multi-user.target\n", opts.Connection.Username, stage, encrypted, quote(launcherPath))
+	unit := fmt.Sprintf("[Unit]\nDescription=NOCA services with encrypted credentials\nAfter=network.target\n[Service]\nType=simple\nUser=%s\nWorkingDirectory=%s\nLoadCredentialEncrypted=nemocua-tls-key:%s\nExecStart=/bin/sh %s\nRestart=on-failure\nUMask=0077\n[Install]\nWantedBy=multi-user.target\n", opts.Connection.Username, stage, encrypted, quote(launcherPath))
 	unitPath := path.Join(stage, secureLinuxUnit(stage))
 	if err := i.uploadText()(ctx, client, unitPath, unit, 0o600); err != nil {
 		return err

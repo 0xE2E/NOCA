@@ -114,7 +114,7 @@ noca router status
 noca router probe cua-1
 ```
 
-Run the probe before the sandbox's first autonomous task and after gateway/router recovery or changes to managed router access. It starts the router if needed, repairs its managed sandbox-policy block and router URLs, and checks sandbox HTTP access through OpenShell. The request uses `X-Model-Id: nemocua/_probe` at `/v1/chat/completions`; the router returns a built-in response without calling a provider. No user-created `nemocua/_probe` route is needed.
+Run the probe before the sandbox's first autonomous task and after gateway/router recovery or changes to managed router access. It starts the router if needed, repairs its managed sandbox-policy block and router URLs, and checks sandbox HTTP access through OpenShell. The request uses `X-Model-Id: noca/_probe` at `/v1/chat/completions`; the router returns a built-in response without calling a provider. No user-created `noca/_probe` route is needed.
 
 A successful probe does not validate an upstream key, model, quota, parser deployment, Codex Responses compatibility, or target-controller health. After it succeeds, use a real model-backed task or parser request to exercise those dependencies.
 

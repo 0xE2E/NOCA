@@ -164,7 +164,7 @@ func assertIntegrationResponse(t *testing.T, response *httptest.ResponseRecorder
 
 func assertIntegrationProbe(t *testing.T, proxy *Proxy) {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"nemocua/_probe","messages":[]}`))
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"noca/_probe","messages":[]}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	proxy.ServeHTTP(response, req)
@@ -175,8 +175,8 @@ func assertIntegrationProbe(t *testing.T, proxy *Proxy) {
 	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
 		t.Fatalf("decode probe response: %v", err)
 	}
-	if body["model"] != "nemocua/_probe" {
-		t.Errorf("probe: expected model=nemocua/_probe, got %v", body["model"])
+	if body["model"] != "noca/_probe" {
+		t.Errorf("probe: expected model=noca/_probe, got %v", body["model"])
 	}
 	choices, ok := body["choices"].([]any)
 	if !ok || len(choices) == 0 {
@@ -426,7 +426,7 @@ func TestIntegration_ProbeEndToEnd(t *testing.T) {
 	// 3. Create mock runtime that simulates sandbox exec → router call.
 	rt := &probeRuntime{routerAddr: routerAddr}
 
-	// 4. Test probe (nemocua/_probe) — should NOT hit upstream.
+	// 4. Test probe (noca/_probe) — should NOT hit upstream.
 	upstreamCalled = false
 
 	// Simulate what cmd/inference.go probe command does:
@@ -440,8 +440,8 @@ func TestIntegration_ProbeEndToEnd(t *testing.T) {
 		"curl", "-s", "--max-time", "10",
 		"http://host.openshell.internal:8090/v1/chat/completions",
 		"-H", "Content-Type: application/json",
-		"-H", "X-Model-Id: nemocua/_probe",
-		"-d", `{"model":"nemocua/_probe","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
+		"-H", "X-Model-Id: noca/_probe",
+		"-d", `{"model":"noca/_probe","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
 	)
 	if err != nil {
 		t.Fatalf("probe exec error: %v", err)
@@ -452,8 +452,8 @@ func TestIntegration_ProbeEndToEnd(t *testing.T) {
 	if !strings.Contains(response, "pong") {
 		t.Errorf("expected 'pong' in probe response, got: %s", response)
 	}
-	if !strings.Contains(response, "nemocua/_probe") {
-		t.Errorf("expected 'nemocua/_probe' model in response, got: %s", response)
+	if !strings.Contains(response, "noca/_probe") {
+		t.Errorf("expected 'noca/_probe' model in response, got: %s", response)
 	}
 
 	// Probe should NOT have called the upstream.

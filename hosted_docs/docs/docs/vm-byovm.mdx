@@ -116,7 +116,7 @@ Each archive must have its matching signed `.manifest.json` asset. The CLI verif
 noca vm create
 ```
 
-`vm create` provisions a local Ubuntu 24.04 Multipass VM with Xfce, TigerVNC, noVNC, Epiphany, and the Chrome/Chromium browser required by controllers. It deploys the signed controllers, stores generated SSH/VNC credentials, and starts a detached localhost noVNC tunnel. It clones the reusable `nemocua-vm-base` and regenerates SSH, desktop, and controller credentials for each clone. The base must be stopped before reuse; a running base is rejected.
+`vm create` provisions a local Ubuntu 24.04 Multipass VM with Xfce, TigerVNC, noVNC, Epiphany, and the Chrome/Chromium browser required by controllers. It deploys the signed controllers, stores generated SSH/VNC credentials, and starts a detached localhost noVNC tunnel. It clones the reusable `noca-vm-base` and regenerates SSH, desktop, and controller credentials for each clone. The base must be stopped before reuse; a running base is rejected.
 
 ```text
 created vm vm-... at 192.168.2.x

@@ -170,7 +170,7 @@ func (i RemoteServiceInstaller) RefreshServiceAuth(ctx context.Context, opts Ser
 }
 
 func (i RemoteServiceInstaller) runServiceAuthRefresh(ctx context.Context, client sshClient, opts ServiceAuthOptions, cmd string) error {
-	remoteInstallProgress(opts.Progress, "Writing NeMoCUA services auth token file and restarting services")
+	remoteInstallProgress(opts.Progress, "Writing NOCA services auth token file and restarting services")
 	output, err := i.runCommand()(ctx, client, cmd)
 	if err != nil {
 		if strings.TrimSpace(output) != "" {
@@ -179,7 +179,7 @@ func (i RemoteServiceInstaller) runServiceAuthRefresh(ctx context.Context, clien
 		return fmt.Errorf("refresh service auth on %s:%d: %w", opts.Connection.Host, opts.Connection.Port, err)
 	}
 	if stageDir := strings.TrimSpace(lastNonEmptyLine(output)); stageDir != "" {
-		remoteInstallProgress(opts.Progress, "NeMoCUA services auth token refreshed in %s", stageDir)
+		remoteInstallProgress(opts.Progress, "NOCA services auth token refreshed in %s", stageDir)
 	}
 	return nil
 }
@@ -204,7 +204,7 @@ func (i RemoteServiceInstaller) Install(ctx context.Context, opts InstallOptions
 		return err
 	}
 	defer release()
-	remoteInstallProgress(opts.Progress, "Verifying signed NeMoCUA services package before deployment")
+	remoteInstallProgress(opts.Progress, "Verifying signed NOCA services package before deployment")
 	verifyPackage := i.verifyPackage
 	if verifyPackage == nil {
 		verifyPackage = verifyCachedServicePackage
@@ -279,9 +279,9 @@ func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client
 		return fmt.Errorf("prepare remote staging dir %s: %w", plan.stageDir, err)
 	}
 	if i.local {
-		remoteInstallProgress(opts.Progress, "Copying cached NeMoCUA services archive to %s", plan.remoteArchive)
+		remoteInstallProgress(opts.Progress, "Copying cached NOCA services archive to %s", plan.remoteArchive)
 	} else {
-		remoteInstallProgress(opts.Progress, "Uploading NeMoCUA services archive to %s", plan.remoteArchive)
+		remoteInstallProgress(opts.Progress, "Uploading NOCA services archive to %s", plan.remoteArchive)
 	}
 	if isMacOSServicePlatform(opts.Package.Platform) {
 		remoteInstallProgress(opts.Progress, "Grant Screen Recording and Accessibility to: %s/computer_controller (computer-interaction-service in older packages)", plan.stageDir)
@@ -289,11 +289,11 @@ func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client
 	if err := i.uploadArchiveWithProgress()(ctx, client, opts.Package.LocalPath, plan.remoteArchive, opts.Progress); err != nil {
 		return fmt.Errorf("upload archive to %s: %w", plan.remoteArchive, err)
 	}
-	remoteInstallProgress(opts.Progress, "Extracting NeMoCUA services archive in %s", plan.stageDir)
+	remoteInstallProgress(opts.Progress, "Extracting NOCA services archive in %s", plan.stageDir)
 	if _, err := i.runCommand()(ctx, client, plan.extractCmd); err != nil {
 		return fmt.Errorf("extract service package in %s: %w", plan.stageDir, err)
 	}
-	remoteInstallProgress(opts.Progress, "Installing NeMoCUA services TLS certificate")
+	remoteInstallProgress(opts.Progress, "Installing NOCA services TLS certificate")
 	if opts.SecureCredentials && strings.HasPrefix(opts.Package.Platform, "linux-") {
 		if err := i.installSecureLinuxCredentials(ctx, client, opts, plan.stageDir); err != nil {
 			return err
@@ -303,7 +303,7 @@ func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client
 	if err := i.installServiceTLS(ctx, client, opts.Package.Platform, plan.stageDir, *opts.ServiceTLS); err != nil {
 		return err
 	}
-	remoteInstallProgress(opts.Progress, "Writing NeMoCUA services auth token file")
+	remoteInstallProgress(opts.Progress, "Writing NOCA services auth token file")
 	if _, err := i.runCommand()(ctx, client, plan.authCmd); err != nil {
 		return fmt.Errorf("write service auth token in %s: %w", plan.stageDir, err)
 	}
@@ -333,7 +333,7 @@ func (i RemoteServiceInstaller) launchRemoteServices(ctx context.Context, client
 		return "NEMOCUA_SECURE_SERVICES_READY", nil
 	}
 
-	remoteInstallProgress(opts.Progress, "Starting NeMoCUA services")
+	remoteInstallProgress(opts.Progress, "Starting NOCA services")
 	if strings.TrimSpace(opts.Package.Platform) == "windows" {
 		taskName := windowsScheduledTaskName(opts.Package.Version)
 		if err := i.writeWindowsLaunchFiles(ctx, client, plan.stageDir, taskName); err != nil {
@@ -355,7 +355,7 @@ func (i RemoteServiceInstaller) verifyRemoteServices(ctx context.Context, client
 	if plan.verifyCmd == "" {
 		return nil
 	}
-	remoteInstallProgress(opts.Progress, "Waiting for NeMoCUA services ports 8000, 8001, and 8002")
+	remoteInstallProgress(opts.Progress, "Waiting for NOCA services ports 8000, 8001, and 8002")
 	if strings.TrimSpace(opts.Package.Platform) == "windows" {
 		if err := i.writeWindowsVerifierFile(ctx, client, plan.stageDir); err != nil {
 			return err
@@ -606,11 +606,11 @@ Get-Content -LiteralPath $marker -Raw
 	}
 	output, err := i.runCommand()(ctx, client, command)
 	if err != nil {
-		return "", fmt.Errorf("read active NeMoCUA services stage: %w", err)
+		return "", fmt.Errorf("read active NOCA services stage: %w", err)
 	}
 	var marker activeServiceStage
 	if err := json.Unmarshal([]byte(strings.TrimSpace(output)), &marker); err != nil {
-		return "", fmt.Errorf("decode active NeMoCUA services stage marker: %w", err)
+		return "", fmt.Errorf("decode active NOCA services stage marker: %w", err)
 	}
 	return validateActiveServiceStage(marker, platform, macRoot)
 }
@@ -619,19 +619,19 @@ func validateActiveServiceStage(marker activeServiceStage, platform, macRoot str
 	marker.Version = strings.TrimSpace(marker.Version)
 	marker.Path = normalizeRemoteWindowsPath(marker.Path)
 	if marker.Version == "" || marker.Path == "" {
-		return "", fmt.Errorf("active NeMoCUA services stage marker requires version and path")
+		return "", fmt.Errorf("active NOCA services stage marker requires version and path")
 	}
 	if strings.TrimSpace(platform) == "windows" {
 		if !isWindowsDriveAbsolutePath(marker.Path) || !strings.Contains(strings.ToLower(marker.Path), "/nemocua-services/") {
-			return "", fmt.Errorf("active NeMoCUA services stage marker contains invalid path %q", marker.Path)
+			return "", fmt.Errorf("active NOCA services stage marker contains invalid path %q", marker.Path)
 		}
 	} else if isMacOSServicePlatform(platform) && path.Dir(marker.Path) != macRoot {
 		return "", fmt.Errorf("active macOS services stage marker contains invalid path %q", marker.Path)
 	} else if !isMacOSServicePlatform(platform) && path.Dir(marker.Path) != linuxServiceInstallRoot {
-		return "", fmt.Errorf("active NeMoCUA services stage marker contains invalid path %q", marker.Path)
+		return "", fmt.Errorf("active NOCA services stage marker contains invalid path %q", marker.Path)
 	}
 	if path.Base(marker.Path) != marker.Version {
-		return "", fmt.Errorf("active NeMoCUA services stage marker version %q does not match path %q", marker.Version, marker.Path)
+		return "", fmt.Errorf("active NOCA services stage marker version %q does not match path %q", marker.Version, marker.Path)
 	}
 	return marker.Path, nil
 }
@@ -639,11 +639,11 @@ func validateActiveServiceStage(marker activeServiceStage, platform, macRoot str
 func (i RemoteServiceInstaller) writeActiveServiceStage(ctx context.Context, client sshClient, platform, version, stageDir string) error {
 	marker := activeServiceStage{Version: strings.TrimSpace(version), Path: normalizeRemoteWindowsPath(stageDir)}
 	if marker.Version == "" || marker.Path == "" {
-		return fmt.Errorf("active NeMoCUA services stage requires version and path")
+		return fmt.Errorf("active NOCA services stage requires version and path")
 	}
 	contents, err := json.Marshal(marker)
 	if err != nil {
-		return fmt.Errorf("encode active NeMoCUA services stage marker: %w", err)
+		return fmt.Errorf("encode active NOCA services stage marker: %w", err)
 	}
 	contents = append(contents, '\n')
 
@@ -667,7 +667,7 @@ func (i RemoteServiceInstaller) writeActiveServiceStage(ctx context.Context, cli
 	}
 	temporaryPath := markerPath + ".tmp"
 	if err := i.uploadText()(ctx, client, temporaryPath, string(contents), 0o600); err != nil {
-		return fmt.Errorf("write active NeMoCUA services stage marker: %w", err)
+		return fmt.Errorf("write active NOCA services stage marker: %w", err)
 	}
 	var activateCommand string
 	if strings.TrimSpace(platform) == "windows" {
@@ -676,7 +676,7 @@ func (i RemoteServiceInstaller) writeActiveServiceStage(ctx context.Context, cli
 		activateCommand = fmt.Sprintf("mv -f %s %s", shellQuote(temporaryPath), shellQuote(markerPath))
 	}
 	if _, err := i.runCommand()(ctx, client, activateCommand); err != nil {
-		return fmt.Errorf("activate NeMoCUA services stage marker: %w", err)
+		return fmt.Errorf("activate NOCA services stage marker: %w", err)
 	}
 	return nil
 }
@@ -731,7 +731,7 @@ func defaultRemoteArchiveUpload(ctx context.Context, client sshClient, localPath
 		return fmt.Errorf("create remote service archive: %w", err)
 	}
 
-	if _, err := copySFTPWithProgress(dst, src, stat.Size(), "Uploaded NeMoCUA services archive", progress); err != nil {
+	if _, err := copySFTPWithProgress(dst, src, stat.Size(), "Uploaded NOCA services archive", progress); err != nil {
 		_ = dst.Close()
 		_ = sftpClient.Remove(uploadPath)
 		return fmt.Errorf("copy remote service archive: %w", err)
@@ -877,7 +877,7 @@ func linuxServiceAuthRefreshCommand(stageDir, token string) string {
 	script := fmt.Sprintf(`set -eu
 stage=%s
 if [ ! -f "$stage/run_executables.sh" ]; then
-  echo "active NeMoCUA services stage is missing run_executables.sh: $stage" >&2
+  echo "active NOCA services stage is missing run_executables.sh: $stage" >&2
   exit 1
 fi
 echo "NEMOCUA_SERVICE_AUTH_REFRESH_STAGE=$stage"
@@ -890,7 +890,7 @@ else
 fi
 chmod 600 "$token_file"
 if ! command -v curl >/dev/null 2>&1; then
-  echo "curl is required to verify authenticated NeMoCUA service health checks" >&2
+  echo "curl is required to verify authenticated NOCA service health checks" >&2
   exit 1
 fi
 current_host=$(hostname)
@@ -948,7 +948,7 @@ while true; do
   done
   if [ -z "$missing" ]; then echo "$stage"; exit 0; fi
   if [ "$(date +%%s)" -ge "$deadline" ]; then
-    echo "NeMoCUA services did not pass authenticated health checks on ports:$missing" >&2
+    echo "NOCA services did not pass authenticated health checks on ports:$missing" >&2
     for log in \
       "$stage/nemocua-services-refresh.log" \
       "$stage/logs/chromium.log" \
@@ -972,7 +972,7 @@ done`, shellQuote(stageDir), shellQuote(token), shellQuote(token), shellQuote("A
 func linuxServiceVerifyCommand(stageDir, token string) string {
 	token = strings.TrimSpace(token)
 	if token == "" {
-		script := fmt.Sprintf(`deadline=$(($(date +%%s)+%d)); while true; do missing=""; for port in 8000 8001 8002; do if command -v ss >/dev/null 2>&1 && ss -ltn | grep -q ":${port} "; then continue; fi; if netstat -an 2>/dev/null | grep -q ":${port} .*LISTEN"; then continue; fi; missing="$missing $port"; done; if [ -z "$missing" ]; then exit 0; fi; if [ "$(date +%%s)" -ge "$deadline" ]; then echo "NeMoCUA services are not listening on ports:$missing" >&2; exit 1; fi; sleep 2; done`, serviceReadinessTimeoutSeconds)
+		script := fmt.Sprintf(`deadline=$(($(date +%%s)+%d)); while true; do missing=""; for port in 8000 8001 8002; do if command -v ss >/dev/null 2>&1 && ss -ltn | grep -q ":${port} "; then continue; fi; if netstat -an 2>/dev/null | grep -q ":${port} .*LISTEN"; then continue; fi; missing="$missing $port"; done; if [ -z "$missing" ]; then exit 0; fi; if [ "$(date +%%s)" -ge "$deadline" ]; then echo "NOCA services are not listening on ports:$missing" >&2; exit 1; fi; sleep 2; done`, serviceReadinessTimeoutSeconds)
 		return shellCommandPrefix + shellQuote(script)
 	}
 	tlsCurlArgs := fmt.Sprintf("--cacert %s ", shellQuote(path.Join(stageDir, serviceTLSDirectoryName, "ca.pem")))
@@ -991,7 +991,7 @@ while true; do
     missing="$missing $port"
   done
   if [ -z "$missing" ]; then exit 0; fi
-  if [ "$(date +%%s)" -ge "$deadline" ]; then echo "NeMoCUA services did not pass authenticated health checks on ports:$missing" >&2; exit 1; fi
+  if [ "$(date +%%s)" -ge "$deadline" ]; then echo "NOCA services did not pass authenticated health checks on ports:$missing" >&2; exit 1; fi
   sleep 2
 done`, serviceReadinessTimeoutSeconds, shellQuote("Authorization: Bearer "+token), tlsCurlArgs)
 	return shellCommandPrefix + shellQuote(script)
@@ -1025,7 +1025,7 @@ $ProgressPreference = 'SilentlyContinue'
 %s
 $stage = Get-Item -LiteralPath %s -ErrorAction Stop
 if (-not (Test-Path -LiteralPath (Join-Path $stage.FullName 'run_executables.bat') -PathType Leaf)) {
-    throw ('active NeMoCUA services stage is missing run_executables.bat: ' + $stage.FullName)
+    throw ('active NOCA services stage is missing run_executables.bat: ' + $stage.FullName)
 }
 Write-Output ('NEMOCUA_SERVICE_AUTH_REFRESH_STAGE=' + $stage.FullName)
 $tokenPath = Join-Path $stage.FullName 'service-auth-token'
@@ -1039,11 +1039,11 @@ foreach ($port in 8000,8001,8002) {
 }
 $wrapperPath = Join-Path $stage.FullName 'nemocua-launch.ps1'
 if (-not (Test-Path -LiteralPath $wrapperPath)) {
-    throw ('could not find NeMoCUA services launcher wrapper: ' + $wrapperPath)
+    throw ('could not find NOCA services launcher wrapper: ' + $wrapperPath)
 }
 $tlsCAPath = Join-Path $stage.FullName 'service-tls\ca.pem'
 if (-not (Test-Path -LiteralPath $tlsCAPath -PathType Leaf)) {
-    throw ('active NeMoCUA services stage is missing TLS CA: ' + $tlsCAPath)
+    throw ('active NOCA services stage is missing TLS CA: ' + $tlsCAPath)
 }
 $statusPath = Join-Path $stage.FullName 'nemocua-services.status.json'
 $exitCodePath = Join-Path $stage.FullName 'nemocua-services.exitcode'
@@ -1058,7 +1058,7 @@ $payload = [ordered]@{
     stage = 'launcher'
     pid = $null
     exit_code = $null
-    message = 'NeMoCUA services wrapper has not started yet'
+    message = 'NOCA services wrapper has not started yet'
 }
 $payload | ConvertTo-Json -Compress | Set-Content -LiteralPath $statusPath -Encoding ASCII
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $wrapperPath + '"') -WorkingDirectory $stage.FullName
@@ -1095,7 +1095,7 @@ do {
         exit 0
     }
     if ((Get-Date) -ge $deadline) {
-        throw ('NeMoCUA services did not pass authenticated health checks on ports: ' + ($missing -join ' '))
+        throw ('NOCA services did not pass authenticated health checks on ports: ' + ($missing -join ' '))
     }
     Start-Sleep -Seconds 2
 } while ($true)
@@ -1275,7 +1275,7 @@ $payload = [ordered]@{
     stage = 'launcher'
     pid = $null
     exit_code = $null
-    message = 'NeMoCUA services wrapper has not started yet'
+    message = 'NOCA services wrapper has not started yet'
 }
 $payload | ConvertTo-Json -Compress | Set-Content -LiteralPath $statusPath -Encoding ASCII
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $wrapperPath + '"') -WorkingDirectory $stageDir
@@ -1321,10 +1321,10 @@ set "LOG_PATH=%~dp0nemocua-services.log"
 cd /d "%~dp0"
 set "EXIT_CODE=0"
 (
-echo NeMoCUA services launcher started at %DATE% %TIME%
+echo NOCA services launcher started at %DATE% %TIME%
 call run_executables.bat
 set "EXIT_CODE=!ERRORLEVEL!"
-echo NeMoCUA services launcher exited with !EXIT_CODE! at %DATE% %TIME%
+echo NOCA services launcher exited with !EXIT_CODE! at %DATE% %TIME%
 ) > "%LOG_PATH%" 2>&1
 exit /b !EXIT_CODE!
 `
@@ -1367,23 +1367,23 @@ function Write-NeMoCUAStatus {
 try {
     Set-Content -LiteralPath $pidPath -Value $PID -Encoding ASCII
     Remove-Item -Force -LiteralPath $exitCodePath -ErrorAction SilentlyContinue
-    Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'Starting NeMoCUA services launcher'
+    Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'Starting NOCA services launcher'
     $process = Start-Process -FilePath 'cmd.exe' -ArgumentList @('/d','/c',('"' + $launcherPath + '"')) -WorkingDirectory $stageDir -WindowStyle Hidden -PassThru
     while (-not $process.WaitForExit($heartbeatMilliseconds)) {
         if ((Get-Date).ToUniversalTime() -ge $deadline) {
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
             Set-Content -LiteralPath $exitCodePath -Value 124 -Encoding ASCII
-            Write-NeMoCUAStatus -State 'stalled' -Stage 'launcher' -Message ('NeMoCUA services launcher stalled after ' + $stalledAfterSeconds + ' seconds without completing') -ExitCode 124
+            Write-NeMoCUAStatus -State 'stalled' -Stage 'launcher' -Message ('NOCA services launcher stalled after ' + $stalledAfterSeconds + ' seconds without completing') -ExitCode 124
             exit 124
         }
-        Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'NeMoCUA services launcher still running'
+        Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'NOCA services launcher still running'
     }
     $exitCode = $process.ExitCode
     Set-Content -LiteralPath $exitCodePath -Value $exitCode -Encoding ASCII
     if ($exitCode -eq 0) {
-        Write-NeMoCUAStatus -State 'succeeded' -Stage 'launcher' -Message 'NeMoCUA services launcher completed' -ExitCode $exitCode
+        Write-NeMoCUAStatus -State 'succeeded' -Stage 'launcher' -Message 'NOCA services launcher completed' -ExitCode $exitCode
     } else {
-        Write-NeMoCUAStatus -State 'failed' -Stage 'launcher' -Message ('NeMoCUA services launcher failed with exit code ' + $exitCode) -ExitCode $exitCode
+        Write-NeMoCUAStatus -State 'failed' -Stage 'launcher' -Message ('NOCA services launcher failed with exit code ' + $exitCode) -ExitCode $exitCode
     }
     exit $exitCode
 } catch {
@@ -1484,7 +1484,7 @@ do {
     }
     $status = Read-LauncherStatus
     if ($null -ne $status -and $status.state -eq 'stalled') {
-        Write-Output ('NeMoCUA services launcher stalled' + (Format-LauncherStatus $status) + (Get-LogStatus))
+        Write-Output ('NOCA services launcher stalled' + (Format-LauncherStatus $status) + (Get-LogStatus))
         exit 1
     }
     if ($missing.Count -eq 0) {
@@ -1495,21 +1495,21 @@ do {
         $exitCode = 0
 	if ([int]::TryParse($exitCodeText, [ref]$exitCode)) {
 	    if ($exitCode -ne 0) {
-	        Write-Output ('NeMoCUA services launcher failed with exit code ' + $exitCode + (Format-LauncherStatus $status) + (Get-LogStatus))
+	        Write-Output ('NOCA services launcher failed with exit code ' + $exitCode + (Format-LauncherStatus $status) + (Get-LogStatus))
 	        exit 1
 	    }
 	}
     }
     if ($null -ne $status -and $status.state -eq 'failed') {
-        Write-Output ('NeMoCUA services launcher failed' + (Format-LauncherStatus $status) + (Get-LogStatus))
+        Write-Output ('NOCA services launcher failed' + (Format-LauncherStatus $status) + (Get-LogStatus))
         exit 1
     }
     if ($null -eq $status -and (Get-Date) -ge $statusDeadline) {
-        Write-Output ('NeMoCUA services launcher status was not created within %d seconds' + (Get-LogStatus))
+        Write-Output ('NOCA services launcher status was not created within %d seconds' + (Get-LogStatus))
         exit 1
     }
     if ((Get-Date) -ge $deadline) {
-        Write-Output ('NeMoCUA services are not listening on ports: ' + ($missing -join ', ') + (Format-LauncherStatus $status) + (Get-LogStatus))
+        Write-Output ('NOCA services are not listening on ports: ' + ($missing -join ', ') + (Format-LauncherStatus $status) + (Get-LogStatus))
         exit 1
     }
     Start-Sleep -Seconds 2

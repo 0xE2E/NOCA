@@ -35,7 +35,7 @@ func TestEnsureExtractedWritesEmbeddedPackage(t *testing.T) {
 		t.Fatalf("EnsureExtracted() error = %v", err)
 	}
 
-	if pkg.Name != "nemocua-ubuntu-24.04" {
+	if pkg.Name != "noca-ubuntu-24.04" {
 		t.Fatalf("pkg.Name = %q", pkg.Name)
 	}
 

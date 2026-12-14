@@ -128,7 +128,7 @@ EOF
 install -d -o {{.Username}} -g {{.Username}} -m 700 "/run/user/$user_uid"
 cat >/etc/systemd/system/nemocua-vnc.service <<'EOF'
 [Unit]
-Description=TigerVNC desktop on :1 for NeMoCUA
+Description=TigerVNC desktop on :1 for NOCA
 After=network.target systemd-user-sessions.service
 [Service]
 Type=forking
@@ -156,7 +156,7 @@ EOF
 sed -i "s|USER_UID_PLACEHOLDER|$user_uid|g" /etc/systemd/system/nemocua-vnc.service
 cat >/etc/systemd/system/nemocua-novnc.service <<'EOF'
 [Unit]
-Description=noVNC web desktop for NeMoCUA
+Description=noVNC web desktop for NOCA
 After=network.target nemocua-vnc.service
 Requires=nemocua-vnc.service
 [Service]

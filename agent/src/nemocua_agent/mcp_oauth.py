@@ -258,7 +258,7 @@ class OAuthDiscovery(BaseModel):
 
 def oauth_provider(settings, name, server, *, callback=None, port=None, progress=None, timeout=300):
     # The SDK logs raw OAuth exceptions (which may contain codes or state).
-    # NeMoCUA reports safe typed codes instead.
+    # NOCA reports safe typed codes instead.
     for logger in ('mcp.client.auth.oauth2', 'mcp.client.auth.utils'):
         logging.getLogger(logger).setLevel(logging.CRITICAL + 1)
     store = PrivateOAuthStore(settings, name, server)
@@ -365,7 +365,7 @@ def oauth_provider(settings, name, server, *, callback=None, port=None, progress
                 raise MCPConnectionError(name, 'mcp_auth_required')
 
     return HostOAuth(server.url, client_id=server.oauth.client_id, scopes=server.oauth.scopes,
-                     client_name='NeMoCUA', token_storage=store,
+                     client_name='NOCA', token_storage=store,
                      callback_host=server.oauth.callback_host, callback_port=port or server.oauth.callback_port or 1,
                      callback_timeout=timeout)
 

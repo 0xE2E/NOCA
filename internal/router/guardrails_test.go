@@ -66,7 +66,7 @@ func TestGuardrailsPreflight(t *testing.T) {
 		{"responses allowed", "/v1/responses", `{"model":"alias","input":[{"role":"user","content":[{"type":"input_text","text":"responses hello"}]}]}`, 200, 2, 3, "responses hello"},
 		{"modified rejected", "/v1/chat/completions", `{"model":"alias","messages":[{"role":"user","content":"modify me"}]}`, 503, 2, 4, "modify me"},
 		{"multimodal rejected", "/v1/chat/completions", `{"model":"alias","messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"https://example.invalid/a"}}]}]}`, 400, 2, 4, "modify me"},
-		{"probe bypass", "/v1/chat/completions", `{"model":"nemocua/_probe","messages":[]}`, 200, 2, 4, "modify me"},
+		{"probe bypass", "/v1/chat/completions", `{"model":"noca/_probe","messages":[]}`, 200, 2, 4, "modify me"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

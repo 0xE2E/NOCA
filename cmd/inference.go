@@ -601,8 +601,8 @@ var routerProbeCmd = &cobra.Command{
 			"curl", "-s", "--max-time", "10",
 			inferenceendpoint.BaseURL + "/chat/completions",
 			"-H", "Content-Type: application/json",
-			"-H", "X-Model-Id: nemocua/_probe",
-			"-d", `{"model":"nemocua/_probe","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
+			"-H", "X-Model-Id: " + router.ProbeModelID,
+			"-d", `{"model":"` + router.ProbeModelID + `","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
 		}
 		probeCtx := cmd.Context()
 		if probeCtx == nil {

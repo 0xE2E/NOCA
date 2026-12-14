@@ -59,7 +59,7 @@ func applySandboxPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID st
 	return nil
 }
 
-// updateVMPolicy edits only NeMoCUA's VM block. The caller holds the sandbox
+// updateVMPolicy edits only NOCA's VM block. The caller holds the sandbox
 // policy lock. End-to-end service TLS cannot carry REST inspection rules.
 func updateVMPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host string, enabled bool) error {
 	result, err := runtime.Run(ctx, "policy", "get", sandboxID, "--base")

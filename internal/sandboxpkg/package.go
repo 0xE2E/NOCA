@@ -384,7 +384,7 @@ func (m *Manager) EnsureExtracted(cfg PackageConfig) (ExtractedPackage, error) {
 
 	if existingHash, err := DirectoryHash(dstDir); err == nil && existingHash == hash {
 		return ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: hash,
 			Path: dstDir,
 		}, nil
@@ -401,7 +401,7 @@ func (m *Manager) EnsureExtracted(cfg PackageConfig) (ExtractedPackage, error) {
 	}
 
 	return ExtractedPackage{
-		Name: "nemocua-ubuntu-24.04",
+		Name: "noca-ubuntu-24.04",
 		Hash: hash,
 		Path: dstDir,
 	}, nil

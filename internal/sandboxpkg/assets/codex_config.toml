@@ -8,6 +8,6 @@ model_reasoning_effort = "high"
 model_context_window = 200000
 
 [model_providers.nemocua_proxy]
-name = "NeMoCUA OpenAI-Compatible Provider"
+name = "NOCA OpenAI-Compatible Provider"
 env_key = "NOCA_PROVIDER_API_KEY"
 wire_api = "responses"

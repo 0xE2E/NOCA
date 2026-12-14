@@ -721,7 +721,7 @@ func assetForHost(compat Compatibility) (Asset, error) {
 	asset, ok := compat.Assets[key]
 	if !ok {
 		return Asset{}, fmt.Errorf(
-			"OpenShell %s is not supported on host platform %s; NeMoCUA sandbox management is unavailable on this platform",
+			"OpenShell %s is not supported on host platform %s; NOCA sandbox management is unavailable on this platform",
 			compat.OpenShellVersion,
 			key,
 		)

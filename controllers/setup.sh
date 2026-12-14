@@ -1,12 +1,12 @@
 #!/bin/bash
 
-# NeMoCUA Controllers Setup Script
+# NOCA Controllers Setup Script
 # This script installs all requirements for browser_controller, computer_controller, and terminal_controller services
 
 set -e  # Exit on error
 
 echo "======================================"
-echo "NeMoCUA Controllers Setup Script"
+echo "NOCA Controllers Setup Script"
 echo "======================================"
 echo ""
 

@@ -23,7 +23,7 @@ func TestRuntimeCLIProvisionSandboxUsesBackend(t *testing.T) {
 				return LifecycleSnapshot{}, nil
 			}
 			return LifecycleSnapshot{Sandboxes: []Sandbox{{
-				ID: "sbx-live", Name: "sbx-live", Region: "local", Image: "nemocua-ubuntu-24.04",
+				ID: "sbx-live", Name: "sbx-live", Region: "local", Image: "noca-ubuntu-24.04",
 				Gateway: "openshell", State: SandboxReady, CreatedAt: time.Now().UTC(),
 			}}}, nil
 		},
@@ -36,7 +36,7 @@ func TestRuntimeCLIProvisionSandboxUsesBackend(t *testing.T) {
 			}
 			progress("backend progress")
 			created.Store(true)
-			return OperationResult{Output: []byte(`{"sandbox":{"id":"sbx-live","state":"ready","sandbox_package":"nemocua-ubuntu-24.04","openshell_version":"test"}}`)}, nil
+			return OperationResult{Output: []byte(`{"sandbox":{"id":"sbx-live","state":"ready","sandbox_package":"noca-ubuntu-24.04","openshell_version":"test"}}`)}, nil
 		},
 	}
 	runtime := NewRuntime(RuntimeOptions{backend: backend})
@@ -1539,7 +1539,7 @@ func TestRuntimeSnapshotReturnsImmutableCopy(t *testing.T) {
 	}}
 	runtime.snap.Providers = []Provider{{Name: "nvidia", Models: []string{"model-a"}}}
 	runtime.snap.RouteMetrics = map[string][]InferenceMetric{
-		"nemocua/cua": {{ReqS: 1}},
+		"noca/cua": {{ReqS: 1}},
 	}
 	runtime.snap.Logs = []LogLine{{
 		Msg:    "hello",
@@ -1555,7 +1555,7 @@ func TestRuntimeSnapshotReturnsImmutableCopy(t *testing.T) {
 	snap.BYOVMs[0].Caps[0] = "changed"
 	snap.BYOVMs[0].BoundSandboxes[0].VMID = "changed"
 	snap.Providers[0].Models[0] = "changed"
-	snap.RouteMetrics["nemocua/cua"][0].ReqS = 99
+	snap.RouteMetrics["noca/cua"][0].ReqS = 99
 	snap.Logs[0].Fields["sbx"] = "changed"
 	snap.Config[0].Children[0].Value = "changed"
 
@@ -1564,7 +1564,7 @@ func TestRuntimeSnapshotReturnsImmutableCopy(t *testing.T) {
 		next.BYOVMs[0].Caps[0] != "terminal_use" ||
 		next.BYOVMs[0].BoundSandboxes[0].VMID != "vm-live" ||
 		next.Providers[0].Models[0] != "model-a" ||
-		next.RouteMetrics["nemocua/cua"][0].ReqS != 1 ||
+		next.RouteMetrics["noca/cua"][0].ReqS != 1 ||
 		next.Logs[0].Fields["sbx"] != "sbx-live" ||
 		next.Config[0].Children[0].Value != "value" {
 		t.Fatalf("snapshot mutation leaked into runtime: %#v", next)

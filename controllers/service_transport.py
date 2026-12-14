@@ -1,4 +1,4 @@
-"""Shared mandatory TLS configuration for packaged NeMoCUA services."""
+"""Shared mandatory TLS configuration for packaged NOCA services."""
 
 from __future__ import annotations
 

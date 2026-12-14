@@ -687,7 +687,7 @@ func TestRemoteServiceInstallerInstallLinuxSkipsPythonSetupForExecutablePackage(
 	if !containsString(progress, "Installing Linux host prerequisites with sudo") {
 		t.Fatalf("progress = %#v, want Linux host setup progress", progress)
 	}
-	if !containsString(progress, "Starting NeMoCUA services") {
+	if !containsString(progress, "Starting NOCA services") {
 		t.Fatalf("progress = %#v, want service start progress", progress)
 	}
 }
@@ -779,7 +779,7 @@ func assertWindowsLaunchScript(t *testing.T, launchScript string) {
 		"nemocua-services.pid",
 		"$logPath = Join-Path $stageDir 'nemocua-services.log'",
 		"state = 'never-started'",
-		"message = 'NeMoCUA services wrapper has not started yet'",
+		"message = 'NOCA services wrapper has not started yet'",
 		"ConvertTo-Json -Compress",
 		"nemocua-launch.cmd",
 		"run_executables.bat",
@@ -790,7 +790,7 @@ func assertWindowsLaunchScript(t *testing.T, launchScript string) {
 		"$stalledAfterSeconds = 900",
 		"Start-Process -FilePath 'cmd.exe'",
 		"WaitForExit($heartbeatMilliseconds)",
-		"Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'NeMoCUA services launcher still running'",
+		"Write-NeMoCUAStatus -State 'running' -Stage 'launcher' -Message 'NOCA services launcher still running'",
 		"Write-NeMoCUAStatus -State 'stalled' -Stage 'launcher'",
 	})
 	for _, forbidden := range []string{"AddYears("} {
@@ -855,21 +855,21 @@ func assertWindowsVerifyScript(t *testing.T, verifyScript string) {
 		"$exitCodePath = Join-Path $stageDir 'nemocua-services.exitcode'",
 		"select -Last 1",
 		"ConvertFrom-Json",
-		"NeMoCUA services launcher status was not created within 30 seconds",
-		"NeMoCUA services launcher failed",
-		"NeMoCUA services launcher stalled",
+		"NOCA services launcher status was not created within 30 seconds",
+		"NOCA services launcher failed",
+		"NOCA services launcher stalled",
 		"foreach ($port in 8000,8001,8002)",
 		"$missing += $port",
 		"nemocua-services.log",
 		"Get-Content -LiteralPath $logPath -Tail 80",
-		"Write-Output ('NeMoCUA services are not listening on ports: '",
+		"Write-Output ('NOCA services are not listening on ports: '",
 	})
 	assertComputerHTTPSReadiness(t, verifyScript)
 	assertWindowsVerifyOrdering(t, verifyScript)
-	if strings.Contains(verifyScript, "NeMoCUA services launcher exited before ports were ready") {
+	if strings.Contains(verifyScript, "NOCA services launcher exited before ports were ready") {
 		t.Fatalf("verify script = %q, want launcher success to wait for service readiness deadline", verifyScript)
 	}
-	if strings.Contains(verifyScript, "Write-Error ('NeMoCUA services are not listening on ports: '") {
+	if strings.Contains(verifyScript, "Write-Error ('NOCA services are not listening on ports: '") {
 		t.Fatalf("verify script = %q, want plain stdout failure instead of CLIXML-prone Write-Error", verifyScript)
 	}
 }
@@ -1205,7 +1205,7 @@ func TestRemoteServiceInstallerInstallWindowsSkipsPythonSetup(t *testing.T) {
 			t.Fatalf("progress = %#v, want no Windows Python progress %q", progress, forbidden)
 		}
 	}
-	if !containsString(progress, "Starting NeMoCUA services") || !containsString(progress, "Waiting for NeMoCUA services ports 8000, 8001, and 8002") {
+	if !containsString(progress, "Starting NOCA services") || !containsString(progress, "Waiting for NOCA services ports 8000, 8001, and 8002") {
 		t.Fatalf("progress = %#v, want service start and verify progress", progress)
 	}
 }
@@ -1572,7 +1572,7 @@ func TestRemoteServiceInstallerInstallFailsWhenWindowsServiceVerificationFails(t
 			case isWindowsTempDirDetectTestCommand(cmd):
 				return `C:\Temp`, nil
 			case strings.Contains(cmd, "nemocua-verify.ps1"):
-				return "verifier saw missing port 8000", errors.New("NeMoCUA services are not listening on ports: 8000")
+				return "verifier saw missing port 8000", errors.New("NOCA services are not listening on ports: 8000")
 			case strings.Contains(cmd, "-EncodedCommand"):
 				return "scheduled task started", nil
 			default:
@@ -1603,7 +1603,7 @@ func TestRemoteServiceInstallerInstallFailsWhenWindowsServiceVerificationFails(t
 	}
 	for _, want := range []string{
 		"verify service package",
-		"NeMoCUA services are not listening on ports: 8000",
+		"NOCA services are not listening on ports: 8000",
 		"verify output: verifier saw missing port 8000",
 	} {
 		if !strings.Contains(err.Error(), want) {

@@ -1,10 +1,10 @@
 #!/bin/bash
 
-# NeMoCUA Controllers Stop Script
+# NOCA Controllers Stop Script
 # This script stops all running services including those in terminal windows
 
 echo "======================================"
-echo "NeMoCUA Controllers Stop Script"
+echo "NOCA Controllers Stop Script"
 echo "======================================"
 echo ""
 

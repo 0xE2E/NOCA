@@ -33,7 +33,7 @@ func TestStoreRoundTrip(t *testing.T) {
 		UpdatedAt:          now,
 		NeMoCUAVersion:     "dev",
 		OpenShellVersion:   "v0.0.25",
-		SandboxPackage:     "nemocua-ubuntu-24.04",
+		SandboxPackage:     "noca-ubuntu-24.04",
 		SandboxPackageHash: "abc",
 		HostPlatform:       "darwin-arm64",
 		State:              "created",
@@ -301,7 +301,7 @@ func TestManagerCreateManagedInvokesOpenShellWithNameAndFrom(t *testing.T) {
 		compat: openshell.Compatibility{
 			NeMoCUAVersion:   "dev",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
 			},
@@ -309,9 +309,9 @@ func TestManagerCreateManagedInvokesOpenShellWithNameAndFrom(t *testing.T) {
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -324,7 +324,7 @@ func TestManagerCreateManagedInvokesOpenShellWithNameAndFrom(t *testing.T) {
 		t.Fatalf("CreateManaged() error = %v", err)
 	}
 
-	wantArgs := []string{"sandbox", "create", "--name", "sbx_fixed", "--from", "/tmp/nemocua-ubuntu-24.04/Dockerfile", "--policy", "/tmp/nemocua-ubuntu-24.04/policy.yaml"}
+	wantArgs := []string{"sandbox", "create", "--name", "sbx_fixed", "--from", "/tmp/noca-ubuntu-24.04/Dockerfile", "--policy", "/tmp/noca-ubuntu-24.04/policy.yaml"}
 	if !reflect.DeepEqual(runtime.runArgs[0], wantArgs) {
 		t.Fatalf("run args = %#v, want %#v", runtime.runArgs[0], wantArgs)
 	}
@@ -344,7 +344,7 @@ func TestManagerCreateManagedRetriesWhenGeneratedNameAlreadyExists(t *testing.T)
 		compat: openshell.Compatibility{
 			NeMoCUAVersion:   "dev",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
 			},
@@ -352,9 +352,9 @@ func TestManagerCreateManagedRetriesWhenGeneratedNameAlreadyExists(t *testing.T)
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -376,7 +376,7 @@ func TestManagerCreateManagedRetriesWhenGeneratedNameAlreadyExists(t *testing.T)
 		t.Fatalf("record ID = %q, want sbx_fresh", view.Record.ID)
 	}
 
-	wantArgs := []string{"sandbox", "create", "--name", "sbx_fresh", "--from", "/tmp/nemocua-ubuntu-24.04/Dockerfile", "--policy", "/tmp/nemocua-ubuntu-24.04/policy.yaml"}
+	wantArgs := []string{"sandbox", "create", "--name", "sbx_fresh", "--from", "/tmp/noca-ubuntu-24.04/Dockerfile", "--policy", "/tmp/noca-ubuntu-24.04/policy.yaml"}
 	if !reflect.DeepEqual(runtime.runArgs[0], wantArgs) {
 		t.Fatalf("run args = %#v, want %#v", runtime.runArgs[0], wantArgs)
 	}
@@ -449,7 +449,7 @@ func TestManagerCreateManagedUsesReadyAwareCreateWhenAvailable(t *testing.T) {
 			compat: openshell.Compatibility{
 				NeMoCUAVersion:   "dev",
 				OpenShellVersion: "v0.0.25",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				SandboxPackage:   "noca-ubuntu-24.04",
 				Assets: map[string]openshell.Asset{
 					"darwin-arm64": {Platform: "darwin-arm64"},
 				},
@@ -458,9 +458,9 @@ func TestManagerCreateManagedUsesReadyAwareCreateWhenAvailable(t *testing.T) {
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -479,7 +479,7 @@ func TestManagerCreateManagedUsesReadyAwareCreateWhenAvailable(t *testing.T) {
 	if runtime.createID != "sbx_managed" {
 		t.Fatalf("createID = %q, want sbx_managed", runtime.createID)
 	}
-	if runtime.createFrom != "/tmp/nemocua-ubuntu-24.04" {
+	if runtime.createFrom != "/tmp/noca-ubuntu-24.04" {
 		t.Fatalf("createFrom = %q", runtime.createFrom)
 	}
 	for _, args := range runtime.runArgs {
@@ -498,15 +498,15 @@ func TestManagerCreateManagedPassesRegistryDockerConfigToOpenShell(t *testing.T)
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				SandboxPackage: "nemocua-ubuntu-24.04",
+				SandboxPackage: "noca-ubuntu-24.04",
 			},
 		},
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -532,16 +532,16 @@ func TestManagerCreateManagedWithCodexUsesCodexBaseImageAndPreparesRegistry(t *t
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				SandboxPackage: "nemocua-ubuntu-24.04",
+				SandboxPackage: "noca-ubuntu-24.04",
 			},
 		},
 	}
 	var packageConfigs []sandboxpkg.PackageConfig
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 		configs: &packageConfigs,
 	}
@@ -577,7 +577,7 @@ func TestManagerCreateManagedWithCodexUsesCodexBaseImageAndPreparesRegistry(t *t
 	if !reflect.DeepEqual(preparedPolicies, []sandboxpkg.PullPolicy{""}) {
 		t.Fatalf("prepared policies = %#v, want automatic policy", preparedPolicies)
 	}
-	if view.Record.SandboxPackage != "nemocua-ubuntu-24.04" {
+	if view.Record.SandboxPackage != "noca-ubuntu-24.04" {
 		t.Fatalf("SandboxPackage = %q, want default package name", view.Record.SandboxPackage)
 	}
 	if view.Record.AgentRuntime != "codex" {
@@ -590,16 +590,16 @@ func TestManagerCreateManagedOnAWSUsesLocalImageAndSkipsRegistry(t *testing.T) {
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				SandboxPackage: "nemocua-ubuntu-24.04",
+				SandboxPackage: "noca-ubuntu-24.04",
 			},
 		},
 	}
 	var packageConfigs []sandboxpkg.PackageConfig
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 		configs: &packageConfigs,
 	}
@@ -639,16 +639,16 @@ func TestManagerCreateManagedWithBaseTagUsesTaggedBaseImageAndPreparesRegistry(t
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
 			compat: openshell.Compatibility{
-				SandboxPackage: "nemocua-ubuntu-24.04",
+				SandboxPackage: "noca-ubuntu-24.04",
 			},
 		},
 	}
 	var packageConfigs []sandboxpkg.PackageConfig
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 		configs: &packageConfigs,
 	}
@@ -711,7 +711,7 @@ func TestManagerCreateManagedPersistsManagedMetadata(t *testing.T) {
 		compat: openshell.Compatibility{
 			NeMoCUAVersion:   "dev",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
 			},
@@ -719,9 +719,9 @@ func TestManagerCreateManagedPersistsManagedMetadata(t *testing.T) {
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -745,7 +745,7 @@ func TestManagerCreateManagedWithParserPersistsAndRewritesConfig(t *testing.T) {
 		compat: openshell.Compatibility{
 			NeMoCUAVersion:   "dev",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
 			},
@@ -759,9 +759,9 @@ func TestManagerCreateManagedWithParserPersistsAndRewritesConfig(t *testing.T) {
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -807,7 +807,7 @@ func TestManagerCreateManagedSynchronizesLocalMCPPolicyAndDiscovery(t *testing.T
 			compat: openshell.Compatibility{
 				NeMoCUAVersion:   "dev",
 				OpenShellVersion: "v0.0.25",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				SandboxPackage:   "noca-ubuntu-24.04",
 				Assets: map[string]openshell.Asset{
 					"darwin-arm64": {Platform: "darwin-arm64"},
 				},
@@ -838,9 +838,9 @@ func TestManagerCreateManagedSynchronizesLocalMCPPolicyAndDiscovery(t *testing.T
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -889,7 +889,7 @@ func TestManagerCreateManagedContinuesWithWarningWhenLocalMCPSyncFails(t *testin
 	var syncStages []string
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
-			compat: openshell.Compatibility{SandboxPackage: "nemocua-ubuntu-24.04"},
+			compat: openshell.Compatibility{SandboxPackage: "noca-ubuntu-24.04"},
 			runFunc: func(args ...string) (openshell.Result, error) {
 				switch {
 				case reflect.DeepEqual(args, []string{"policy", "get", "sbx_sync_failure", "--base"}):
@@ -908,7 +908,7 @@ func TestManagerCreateManagedContinuesWithWarningWhenLocalMCPSyncFails(t *testin
 			},
 		},
 	}
-	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Hash: "pkg-hash", Path: "/tmp/nemocua-ubuntu-24.04"}}
+	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "noca-ubuntu-24.04", Hash: "pkg-hash", Path: "/tmp/noca-ubuntu-24.04"}}
 	var stdout bytes.Buffer
 	manager := NewManager(store, runtime, packages, &stdout)
 	manager.IDGenerator = func() string { return "sbx_sync_failure" }
@@ -938,7 +938,7 @@ func TestManagerCreateManagedReconcilesMissingLocalMCPRegistryWithoutWarning(t *
 	var syncStages []string
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
-			compat: openshell.Compatibility{SandboxPackage: "nemocua-ubuntu-24.04"},
+			compat: openshell.Compatibility{SandboxPackage: "noca-ubuntu-24.04"},
 			runFunc: func(args ...string) (openshell.Result, error) {
 				switch {
 				case reflect.DeepEqual(args, []string{"sandbox", "exec", "-n", "sbx_empty", "--no-tty", "--timeout", "20", "--", "mkdir", "-p", "/sandbox/.nemocua/mcp"}):
@@ -961,7 +961,7 @@ func TestManagerCreateManagedReconcilesMissingLocalMCPRegistryWithoutWarning(t *
 			},
 		},
 	}
-	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Hash: "pkg-hash", Path: "/tmp/nemocua-ubuntu-24.04"}}
+	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "noca-ubuntu-24.04", Hash: "pkg-hash", Path: "/tmp/noca-ubuntu-24.04"}}
 	var stdout bytes.Buffer
 	manager := NewManager(store, runtime, packages, &stdout)
 	manager.IDGenerator = func() string { return "sbx_empty" }
@@ -987,7 +987,7 @@ func TestManagerCreateManagedWithParserRewriteFailureSavesParserDisabled(t *test
 		compat: openshell.Compatibility{
 			NeMoCUAVersion:   "dev",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
 			},
@@ -1005,9 +1005,9 @@ func TestManagerCreateManagedWithParserRewriteFailureSavesParserDisabled(t *test
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 
@@ -1065,7 +1065,7 @@ func TestManagerCreateManagedRecordsLiteMetadata(t *testing.T) {
 			compat: openshell.Compatibility{
 				NeMoCUAVersion:   "dev",
 				OpenShellVersion: "v0.0.25",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				SandboxPackage:   "noca-ubuntu-24.04",
 				Assets: map[string]openshell.Asset{
 					"darwin-arm64": {Platform: "darwin-arm64"},
 				},
@@ -1074,9 +1074,9 @@ func TestManagerCreateManagedRecordsLiteMetadata(t *testing.T) {
 	}
 	packages := fakePackages{
 		pkg: sandboxpkg.ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: "pkg-hash",
-			Path: "/tmp/nemocua-ubuntu-24.04",
+			Path: "/tmp/noca-ubuntu-24.04",
 		},
 	}
 	manager := NewManager(store, runtime, packages, io.Discard)
@@ -1246,7 +1246,7 @@ func TestManagerCreateManagedReturnsOpenShellOutputOnFailure(t *testing.T) {
 		compat: openshell.Compatibility{
 			NeMoCUAVersion:   "dev",
 			OpenShellVersion: "v0.0.25",
-			SandboxPackage:   "nemocua-ubuntu-24.04",
+			SandboxPackage:   "noca-ubuntu-24.04",
 			Assets: map[string]openshell.Asset{
 				"darwin-arm64": {Platform: "darwin-arm64"},
 			},
@@ -1775,7 +1775,7 @@ func TestManagerListUsesOpenShellInventoryAndUpdatesRegistry(t *testing.T) {
 		UpdatedAt:          time.Date(2026, 4, 7, 12, 0, 0, 0, time.UTC),
 		NeMoCUAVersion:     "dev",
 		OpenShellVersion:   "v0.0.25",
-		SandboxPackage:     "nemocua-ubuntu-24.04",
+		SandboxPackage:     "noca-ubuntu-24.04",
 		SandboxPackageHash: "pkg-hash",
 		HostPlatform:       "darwin-arm64",
 		State:              "created",
@@ -1817,7 +1817,7 @@ func TestManagerListUsesOpenShellInventoryAndUpdatesRegistry(t *testing.T) {
 	if views[0].Record.ID != "sbx_live" || views[0].Record.State != "ready" {
 		t.Fatalf("first view = %#v", views[0].Record)
 	}
-	if views[0].Record.SandboxPackage != "nemocua-ubuntu-24.04" {
+	if views[0].Record.SandboxPackage != "noca-ubuntu-24.04" {
 		t.Fatalf("existing metadata was not preserved: %#v", views[0].Record)
 	}
 	if !views[0].Record.ParserEnabled {
@@ -2509,7 +2509,7 @@ func (p insertingPackages) EnsureExtracted(sandboxpkg.PackageConfig) (sandboxpkg
 	if err := p.store.UpsertSandbox(p.record); err != nil {
 		return sandboxpkg.ExtractedPackage{}, err
 	}
-	return sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Hash: "hash", Path: "/tmp/pkg"}, nil
+	return sandboxpkg.ExtractedPackage{Name: "noca-ubuntu-24.04", Hash: "hash", Path: "/tmp/pkg"}, nil
 }
 
 func (f fakePackages) EnsureExtracted(cfg sandboxpkg.PackageConfig) (sandboxpkg.ExtractedPackage, error) {
@@ -2517,7 +2517,7 @@ func (f fakePackages) EnsureExtracted(cfg sandboxpkg.PackageConfig) (sandboxpkg.
 		*f.configs = append(*f.configs, cfg)
 	}
 	if f.pkg.Name == "" {
-		return sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Hash: "hash", Path: "/tmp/pkg"}, nil
+		return sandboxpkg.ExtractedPackage{Name: "noca-ubuntu-24.04", Hash: "hash", Path: "/tmp/pkg"}, nil
 	}
 	return f.pkg, nil
 }
@@ -2595,9 +2595,9 @@ func TestStoreDoesNotMigrateObsoleteLiteSchema(t *testing.T) {
 
 func TestManagerCreateManagedUsesExplicitCodexImage(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
-	runtime := &fakeReadyRuntime{fakeRuntime: fakeRuntime{compat: openshell.Compatibility{SandboxPackage: "nemocua-ubuntu-24.04"}}}
+	runtime := &fakeReadyRuntime{fakeRuntime: fakeRuntime{compat: openshell.Compatibility{SandboxPackage: "noca-ubuntu-24.04"}}}
 	var configs []sandboxpkg.PackageConfig
-	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Hash: "hash", Path: "/tmp/package"}, configs: &configs}
+	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "noca-ubuntu-24.04", Hash: "hash", Path: "/tmp/package"}, configs: &configs}
 	manager := NewManager(store, runtime, packages, io.Discard)
 	manager.RegistryPreparer = fakeRegistryPreparer{}
 	manager.IDGenerator = func() string { return "codex-image" }

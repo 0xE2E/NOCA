@@ -221,13 +221,13 @@ func TestHeaderBrandRendersAboveBodyWithoutSandboxChip(t *testing.T) {
 	header := strings.Join(lines[:3], "\n")
 	footer := strings.Join(lines[len(lines)-2:], "\n")
 	if !strings.Contains(header, "NOCA CLI") {
-		t.Fatalf("header missing NeMoCUA brand:\n%s", header)
+		t.Fatalf("header missing NOCA brand:\n%s", header)
 	}
 	if strings.Contains(header, "sandbox:") || strings.Contains(header, "grace-pipeline-20260520132317") {
 		t.Fatalf("header should not render sandbox row:\n%s", header)
 	}
 	if strings.Contains(footer, "NOCA CLI") {
-		t.Fatalf("footer should not render NeMoCUA brand:\n%s", footer)
+		t.Fatalf("footer should not render NOCA brand:\n%s", footer)
 	}
 	if strings.Contains(footer, "sandbox: grace-pipeline-20260520132317") {
 		t.Fatalf("footer should not add a sandbox context row:\n%s", footer)
@@ -679,7 +679,7 @@ func TestSandboxInspectDoesNotMoveLowerLogPane(t *testing.T) {
 		Sandboxes: []state.Sandbox{{
 			ID:           "sbx-live",
 			Name:         "sbx-live",
-			Image:        "nemocua-ubuntu-24.04",
+			Image:        "noca-ubuntu-24.04",
 			Region:       "local",
 			Gateway:      "openshell",
 			State:        state.SandboxReady,
@@ -792,7 +792,7 @@ func TestLowerLogLineClampsLongOutputToOneTerminalRow(t *testing.T) {
 		Msg: strings.Repeat("2026-04-25 04:10:57.130 | WARNING | app.workflow.parallel_executor:stream_output:884 - ", 5) +
 			"Navigation attempt failed because browser startup timeout " + strings.Repeat("x", 400),
 		Fields: map[string]string{
-			"model": "nemocua/cua",
+			"model": "noca/cua",
 			"phase": "executing",
 			"sbx":   "cosmic-kernel-20260424222713",
 		},

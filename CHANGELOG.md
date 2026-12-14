@@ -14,6 +14,8 @@ Record notable NOCA changes here. Release entries should correspond to published
 
 ### Changed
 
+- Use NOCA in CLI messages and the VM dashboard. New gateway registrations use `noca-<suffix>`, the sandbox package is `noca-ubuntu-24.04`, and the router probe uses `noca/_probe`. Multipass provisions a new `noca-vm-base` on first use and leaves the previous base alone.
+
 - Release controller archives as `noca-controllers-<platform>-v<version>` with a matching signed `.manifest.json` file for each archive. Use a fresh release because the signature covers the archive name.
 
 - Publish native/Lite agent images to `ghcr.io/nvidia/noca` and signatures to `ghcr.io/nvidia/noca/signatures`. Update native CLI defaults and document access for both packages. The separately published pinned Codex image keeps its existing location.

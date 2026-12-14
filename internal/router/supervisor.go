@@ -121,7 +121,7 @@ func (s *Supervisor) killPID(pid int) bool {
 	return true
 }
 
-// isNeMoCUARouter checks if the process on our port is actually the NeMoCUA
+// isNeMoCUARouter checks if the process on our port is actually the NOCA
 // router (not some other service). It hits /health and checks for the
 // "routes" field which is unique to our router's health response.
 func (s *Supervisor) isNeMoCUARouter() bool {

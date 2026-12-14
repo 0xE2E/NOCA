@@ -1,6 +1,6 @@
 # Colang 1.0 is required by NeMo Guardrails /v1/checks.
 # The request's model field overrides this main model. Keep both pointing to a
-# safety model reached directly, never back through the NeMoCUA router.
+# safety model reached directly, never back through the NOCA router.
 colang_version: "1.0"
 models:
   - type: main

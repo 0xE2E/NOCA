@@ -440,7 +440,7 @@ func (m Manager) checkExistingServer(ctx context.Context, cfg Config) (bool, err
 	}
 	if container != nil {
 		if !container.owned() {
-			return false, fmt.Errorf("container %s already exists and is not managed by NeMoCUA", containerName)
+			return false, fmt.Errorf("container %s already exists and is not managed by NOCA", containerName)
 		}
 		if container.State.Running {
 			if m.configServed(ctx, cfg) {
@@ -525,7 +525,7 @@ func (m Manager) Stop(ctx context.Context) (bool, error) {
 		return false, m.releaseRuntimeCredential()
 	}
 	if !container.owned() {
-		return false, fmt.Errorf("refusing to stop container %s: it is not managed by NeMoCUA", containerName)
+		return false, fmt.Errorf("refusing to stop container %s: it is not managed by NOCA", containerName)
 	}
 	if !container.State.Running {
 		return false, m.releaseRuntimeCredential()

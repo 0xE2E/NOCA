@@ -356,7 +356,7 @@ func assertMultipassCredentialArguments(t *testing.T, mp *fakeMultipass, secrets
 func assertStoppedBaseCloneProgress(t *testing.T, progress []CreateProgressEvent) {
 	t.Helper()
 	for _, want := range []CreateProgressEvent{
-		{Kind: CreateProgressStatistic, Stage: CreateProgressStagePrepareCloudInit, Message: "base VM creation: 0s (reused stopped nemocua-vm-base)"},
+		{Kind: CreateProgressStatistic, Stage: CreateProgressStagePrepareCloudInit, Message: "base VM creation: 0s (reused stopped noca-vm-base)"},
 		{Kind: CreateProgressStatistic, Stage: CreateProgressStageCloneVM, Message: "clone VM: 1.2s"},
 		{Kind: CreateProgressStatistic, Stage: CreateProgressStageCloneVM, Message: "start cloned VM: 14.8s"},
 	} {
@@ -377,7 +377,7 @@ func TestManagerCreateRejectsBaseThatIsNotStopped(t *testing.T) {
 	}
 
 	_, err := manager.Create(context.Background(), CreateOptions{})
-	if err == nil || !strings.Contains(err.Error(), `base VM "nemocua-vm-base" must be stopped`) {
+	if err == nil || !strings.Contains(err.Error(), `base VM "noca-vm-base" must be stopped`) {
 		t.Fatalf("Create() error = %v, want stopped-base error", err)
 	}
 	if got := strings.Join(mp.calls, ","); got != "check,state" {
@@ -611,19 +611,19 @@ func TestManagerCreateReportsProgressStages(t *testing.T) {
 
 	wantOrdered := []CreateProgressEvent{
 		{Kind: CreateProgressMilestone, Stage: CreateProgressStageCheckMultipass, Message: "checking Multipass availability"},
-		{Kind: CreateProgressMilestone, Stage: CreateProgressStagePrepareCloudInit, Message: "preparing cloud-init for nemocua-vm-base"},
-		{Kind: CreateProgressStart, Stage: CreateProgressStageLaunchVM, Message: "launching Multipass base VM nemocua-vm-base (this can take several minutes on first boot)"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageLaunchVM, Message: "launch complete for nemocua-vm-base"},
-		{Kind: CreateProgressStart, Stage: CreateProgressStageProvisionGuest, Message: "provisioning desktop and tools inside nemocua-vm-base (this can take several minutes)"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageProvisionGuest, Message: "provisioned desktop and tools inside nemocua-vm-base"},
-		{Kind: CreateProgressMilestone, Stage: CreateProgressStageDiscoverIP, Message: "discovering IP address for nemocua-vm-base"},
+		{Kind: CreateProgressMilestone, Stage: CreateProgressStagePrepareCloudInit, Message: "preparing cloud-init for noca-vm-base"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageLaunchVM, Message: "launching Multipass base VM noca-vm-base (this can take several minutes on first boot)"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageLaunchVM, Message: "launch complete for noca-vm-base"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageProvisionGuest, Message: "provisioning desktop and tools inside noca-vm-base (this can take several minutes)"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageProvisionGuest, Message: "provisioned desktop and tools inside noca-vm-base"},
+		{Kind: CreateProgressMilestone, Stage: CreateProgressStageDiscoverIP, Message: "discovering IP address for noca-vm-base"},
 		{Kind: CreateProgressStart, Stage: CreateProgressStageValidateSSH, Message: "validating SSH connectivity to 192.168.64.8:22"},
 		{Kind: CreateProgressFinish, Stage: CreateProgressStageValidateSSH, Message: "validated SSH connectivity to 192.168.64.8:22"},
 		{Kind: CreateProgressMilestone, Stage: CreateProgressStageDeployServices, Message: "detecting target platform over SSH"},
-		{Kind: CreateProgressMilestone, Stage: CreateProgressStageDeployServices, Message: "resolving NeMoCUA services package (platform=linux-x86_64, version=latest)"},
-		{Kind: CreateProgressStart, Stage: CreateProgressStageDeployServices, Message: "installing NeMoCUA services package on 192.168.64.8:22"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageDeployServices, Message: "NeMoCUA services package deployed"},
-		{Kind: CreateProgressStart, Stage: CreateProgressStageCloneVM, Message: "stopping completed Multipass base VM nemocua-vm-base"},
+		{Kind: CreateProgressMilestone, Stage: CreateProgressStageDeployServices, Message: "resolving NOCA services package (platform=linux-x86_64, version=latest)"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageDeployServices, Message: "installing NOCA services package on 192.168.64.8:22"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageDeployServices, Message: "NOCA services package deployed"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageCloneVM, Message: "stopping completed Multipass base VM noca-vm-base"},
 		{Kind: CreateProgressFinish, Stage: CreateProgressStageCloneVM, Message: "cloned and started Multipass VM vm-alpha"},
 		{Kind: CreateProgressMilestone, Stage: CreateProgressStageSaveRegistry, Message: "saving VM vm-alpha to the local registry"},
 	}
@@ -706,14 +706,14 @@ func TestManagerCreateReportsStructuredProgressEvents(t *testing.T) {
 
 	required := []CreateProgressEvent{
 		{Kind: CreateProgressMilestone, Stage: CreateProgressStageCheckMultipass, Message: "checking Multipass availability"},
-		{Kind: CreateProgressStart, Stage: CreateProgressStageLaunchVM, Message: "launching Multipass base VM nemocua-vm-base (this can take several minutes on first boot)"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageLaunchVM, Message: "launch complete for nemocua-vm-base"},
-		{Kind: CreateProgressStart, Stage: CreateProgressStageProvisionGuest, Message: "provisioning desktop and tools inside nemocua-vm-base (this can take several minutes)"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageProvisionGuest, Message: "provisioned desktop and tools inside nemocua-vm-base"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageLaunchVM, Message: "launching Multipass base VM noca-vm-base (this can take several minutes on first boot)"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageLaunchVM, Message: "launch complete for noca-vm-base"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageProvisionGuest, Message: "provisioning desktop and tools inside noca-vm-base (this can take several minutes)"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageProvisionGuest, Message: "provisioned desktop and tools inside noca-vm-base"},
 		{Kind: CreateProgressStart, Stage: CreateProgressStageValidateSSH, Message: "validating SSH connectivity to 192.168.64.8:22"},
 		{Kind: CreateProgressFinish, Stage: CreateProgressStageValidateSSH, Message: "validated SSH connectivity to 192.168.64.8:22"},
 		{Kind: CreateProgressMilestone, Stage: CreateProgressStageDeployServices, Message: "detecting target platform over SSH"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageDeployServices, Message: "NeMoCUA services package deployed"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageDeployServices, Message: "NOCA services package deployed"},
 		{Kind: CreateProgressFinish, Stage: CreateProgressStageCloneVM, Message: "cloned and started Multipass VM vm-alpha"},
 		{Kind: CreateProgressMilestone, Stage: CreateProgressStageSaveRegistry, Message: "saving VM vm-alpha to the local registry"},
 	}
@@ -766,7 +766,7 @@ func TestManagerCreateEmitsDetailEventsForVerboseDiagnostics(t *testing.T) {
 		{Kind: CreateProgressDetail, Stage: CreateProgressStagePrepareCloudInit, Message: "cloud-init temp file: " + mp.launchCloudInitPath},
 		{Kind: CreateProgressDetail, Stage: CreateProgressStageDiscoverIP, Message: "resolved IP address: 192.168.64.8"},
 		{Kind: CreateProgressDetail, Stage: CreateProgressStageDeployServices, Message: "target platform detected: linux-x86_64"},
-		{Kind: CreateProgressDetail, Stage: CreateProgressStageDeployServices, Message: "NeMoCUA services package resolved: noca-controllers-linux-x86_64-v0.0.60.tar.gz"},
+		{Kind: CreateProgressDetail, Stage: CreateProgressStageDeployServices, Message: "NOCA services package resolved: noca-controllers-linux-x86_64-v0.0.60.tar.gz"},
 	}
 	for _, want := range wantDetails {
 		if !containsProgressEvent(details, want) {
@@ -800,8 +800,8 @@ func TestManagerCreateEmitsCleanupProgressWhenRollbackSucceeds(t *testing.T) {
 	}
 
 	wantCleanup := []CreateProgressEvent{
-		{Kind: CreateProgressStart, Stage: CreateProgressStageCleanupVM, Message: "create failed; cleaning up Multipass VM nemocua-vm-base"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageCleanupVM, Message: "cleaned up Multipass VM nemocua-vm-base"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageCleanupVM, Message: "create failed; cleaning up Multipass VM noca-vm-base"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageCleanupVM, Message: "cleaned up Multipass VM noca-vm-base"},
 	}
 	if !containsOrderedProgressSubsequence(progress, wantCleanup) {
 		t.Fatalf("cleanup progress missing ordered subsequence %#v: %#v", wantCleanup, progress)
@@ -836,8 +836,8 @@ func TestManagerCreateEmitsCleanupFailureDetailWhenRollbackDeleteFails(t *testin
 	}
 
 	wantCleanup := []CreateProgressEvent{
-		{Kind: CreateProgressStart, Stage: CreateProgressStageCleanupVM, Message: "create failed; cleaning up Multipass VM nemocua-vm-base"},
-		{Kind: CreateProgressDetail, Stage: CreateProgressStageCleanupVM, Message: "failed to clean up Multipass VM nemocua-vm-base: delete failed"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageCleanupVM, Message: "create failed; cleaning up Multipass VM noca-vm-base"},
+		{Kind: CreateProgressDetail, Stage: CreateProgressStageCleanupVM, Message: "failed to clean up Multipass VM noca-vm-base: delete failed"},
 	}
 	if !containsOrderedProgressSubsequence(progress, wantCleanup) {
 		t.Fatalf("cleanup progress missing ordered subsequence %#v: %#v", wantCleanup, progress)
@@ -876,8 +876,8 @@ func TestManagerCreateCleansUpLaunchFailureWhenInstanceWasPartiallyCreated(t *te
 	}
 
 	wantCleanup := []CreateProgressEvent{
-		{Kind: CreateProgressStart, Stage: CreateProgressStageCleanupVM, Message: "create failed; cleaning up Multipass VM nemocua-vm-base"},
-		{Kind: CreateProgressFinish, Stage: CreateProgressStageCleanupVM, Message: "cleaned up Multipass VM nemocua-vm-base"},
+		{Kind: CreateProgressStart, Stage: CreateProgressStageCleanupVM, Message: "create failed; cleaning up Multipass VM noca-vm-base"},
+		{Kind: CreateProgressFinish, Stage: CreateProgressStageCleanupVM, Message: "cleaned up Multipass VM noca-vm-base"},
 	}
 	if !containsOrderedProgressSubsequence(progress, wantCleanup) {
 		t.Fatalf("cleanup progress missing ordered subsequence %#v: %#v", wantCleanup, progress)
@@ -1016,7 +1016,7 @@ func TestManagerCreateReportsCleanupDeleteFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("Create() error = nil, want validation failure with cleanup error")
 	}
-	if !strings.Contains(err.Error(), `cleanup multipass vm "nemocua-vm-base"`) {
+	if !strings.Contains(err.Error(), `cleanup multipass vm "noca-vm-base"`) {
 		t.Fatalf("Create() error = %v, want cleanup failure context", err)
 	}
 	if !strings.Contains(err.Error(), "delete failed") {
@@ -1503,8 +1503,8 @@ func assertActiveServicesAuthRefresh(t *testing.T, store *Store, packages *fakeS
 func assertActiveServicesProgress(t *testing.T, progress []string) {
 	t.Helper()
 	for _, want := range []string{
-		"[3/5] Checking NeMoCUA services status on 10.0.0.50:22",
-		"[OK] NeMoCUA services are already running; refreshing service auth token",
+		"[3/5] Checking NOCA services status on 10.0.0.50:22",
+		"[OK] NOCA services are already running; refreshing service auth token",
 		"[5/5] Registering VM linux-host",
 		"[OK] VM linux-host registered",
 	} {
@@ -1578,18 +1578,18 @@ func TestManagerAddBYOVMDeploysServicesWhenPortsAreInactive(t *testing.T) {
 		t.Fatalf("persisted.ServiceAuthToken = %q, want %q", persisted.ServiceAuthToken, record.ServiceAuthToken)
 	}
 	for _, want := range []string{
-		"[3/5] Checking NeMoCUA services status on 10.0.0.50:22",
-		"[OK] NeMoCUA services are not currently running; deployment required",
-		"[4/5] Deploying NeMoCUA services package (platform=linux-x86_64, version=0.0.60)",
-		"  - Resolving NeMoCUA services package",
-		"  - Installing NeMoCUA services package on 10.0.0.50:22",
-		"[OK] NeMoCUA services package deployed",
+		"[3/5] Checking NOCA services status on 10.0.0.50:22",
+		"[OK] NOCA services are not currently running; deployment required",
+		"[4/5] Deploying NOCA services package (platform=linux-x86_64, version=0.0.60)",
+		"  - Resolving NOCA services package",
+		"  - Installing NOCA services package on 10.0.0.50:22",
+		"[OK] NOCA services package deployed",
 	} {
 		if !containsString(progress, want) {
 			t.Fatalf("progress = %#v, want %q", progress, want)
 		}
 	}
-	if containsString(progress, "[3/5] Resolving NeMoCUA services package") {
+	if containsString(progress, "[3/5] Resolving NOCA services package") {
 		t.Fatalf("progress = %#v, want no duplicate [3/5] resolve step after status check", progress)
 	}
 }
@@ -1615,7 +1615,7 @@ func TestManagerAddBYOVMFailsWhenServiceStatusCheckFails(t *testing.T) {
 		Username:    "ubuntu",
 		Password:    "secret",
 	})
-	if err == nil || !strings.Contains(err.Error(), "check NeMoCUA services status") || !strings.Contains(err.Error(), "status check failed") {
+	if err == nil || !strings.Contains(err.Error(), "check NOCA services status") || !strings.Contains(err.Error(), "status check failed") {
 		t.Fatalf("Add() error = %v, want service status check failure", err)
 	}
 	if _, err := store.Get("linux-host"); err == nil {
@@ -1667,10 +1667,10 @@ func TestManagerAddBYOVMReportsVerboseProgress(t *testing.T) {
 		"[OK] SSH connectivity validated",
 		"[2/5] Detecting target platform over SSH",
 		"[OK] Target platform detected: linux-x86_64",
-		"[3/5] Resolving NeMoCUA services package (platform=linux-x86_64, version=0.0.60)",
-		"[OK] NeMoCUA services package resolved: noca-controllers-linux-x86_64-v0.0.60.tar.gz",
-		"[4/5] Installing NeMoCUA services package on 10.0.0.50:22",
-		"[OK] NeMoCUA services package installed",
+		"[3/5] Resolving NOCA services package (platform=linux-x86_64, version=0.0.60)",
+		"[OK] NOCA services package resolved: noca-controllers-linux-x86_64-v0.0.60.tar.gz",
+		"[4/5] Installing NOCA services package on 10.0.0.50:22",
+		"[OK] NOCA services package installed",
 		"[5/5] Registering VM linux-host",
 		"[OK] VM linux-host registered",
 	} {
@@ -1732,12 +1732,12 @@ func TestManagerAddBYOVMReportsPackageAndInstallerProgress(t *testing.T) {
 			},
 			progressMessages: []string{
 				"Using service package cache: /tmp/cache",
-				"Downloading NeMoCUA services package: noca-controllers-windows-v0.0.60.zip",
+				"Downloading NOCA services package: noca-controllers-windows-v0.0.60.zip",
 			},
 		},
 		ServiceInstaller: &fakeServiceInstaller{
 			progressMessages: []string{
-				"Starting NeMoCUA services",
+				"Starting NOCA services",
 			},
 		},
 		Now: func() time.Time { return time.Date(2026, 4, 30, 19, 15, 0, 0, time.UTC) },
@@ -1761,8 +1761,8 @@ func TestManagerAddBYOVMReportsPackageAndInstallerProgress(t *testing.T) {
 	}
 	for _, want := range []string{
 		"  - Using service package cache: /tmp/cache",
-		"  - Downloading NeMoCUA services package: noca-controllers-windows-v0.0.60.zip",
-		"  - Starting NeMoCUA services",
+		"  - Downloading NOCA services package: noca-controllers-windows-v0.0.60.zip",
+		"  - Starting NOCA services",
 	} {
 		if !containsString(progress, want) {
 			t.Fatalf("progress = %#v, want %q", progress, want)
@@ -1807,9 +1807,9 @@ func TestManagerAddBYOVMReportsVerboseDetailProgress(t *testing.T) {
 		t.Fatalf("Add() error = %v", err)
 	}
 	for _, want := range []string{
-		"  [detail] Requested NeMoCUA services version: 0.0.60",
-		"  [detail] Resolved NeMoCUA services version: 0.0.60",
-		"  [detail] NeMoCUA services package cache path: " + packagePath,
+		"  [detail] Requested NOCA services version: 0.0.60",
+		"  [detail] Resolved NOCA services version: 0.0.60",
+		"  [detail] NOCA services package cache path: " + packagePath,
 		"  [detail] Installing package noca-controllers-linux-x86_64-v0.0.60.tar.gz from " + packagePath,
 	} {
 		if !containsString(progress, want) {
@@ -1940,7 +1940,7 @@ func TestManagerAddMultipassDoesNotPersistServiceAuthToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add() error = %v", err)
 	}
-	if !containsString(progress, "[note] vm add --kind=multipass only provisions desktop access; use --kind=byovm to deploy NeMoCUA services") {
+	if !containsString(progress, "[note] vm add --kind=multipass only provisions desktop access; use --kind=byovm to deploy NOCA services") {
 		t.Fatalf("progress = %#v, want multipass services note", progress)
 	}
 	if record.ServiceAuthToken != "" {
@@ -2444,7 +2444,7 @@ func (f *fakeMultipass) InstanceState(context.Context, string) (MultipassInstanc
 		return "", f.stateErr
 	}
 	if f.state == "" {
-		return "", errors.New("instance nemocua-vm-base does not exist")
+		return "", errors.New("instance noca-vm-base does not exist")
 	}
 	return f.state, nil
 }
