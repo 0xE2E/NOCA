@@ -9,7 +9,7 @@ from check import CLI, command, put, run
 
 
 def main():
-    home = Path(tempfile.mkdtemp(prefix="nemocua-credential-integration-"))
+    home = Path(tempfile.mkdtemp(prefix="noca-credential-integration-"))
     os.environ.update(HOME=str(home), XDG_RUNTIME_DIR=str(home / "runtime"), NOCA_CREDENTIAL_COMMAND=CLI)
     Path(os.environ["XDG_RUNTIME_DIR"]).mkdir(mode=0o700)
     root = home / ".noca"
