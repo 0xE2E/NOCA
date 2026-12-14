@@ -524,11 +524,11 @@ func deterministicServiceIdentity(manager, rootHash string) string {
 	suffix := rootHash[:12]
 	switch manager {
 	case "launchd":
-		return "com.nvidia.nemocua.openshell." + suffix
+		return managedServicePrefix + suffix
 	case systemdUserManager:
-		return "nemocua-openshell-" + suffix + ".service"
+		return linuxServicePrefix + suffix + ".service"
 	case "standalone":
-		return "nemocua-openshell-" + suffix + ".standalone"
+		return linuxServicePrefix + suffix + ".standalone"
 	default:
 		return ""
 	}

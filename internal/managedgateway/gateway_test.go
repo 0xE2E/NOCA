@@ -659,7 +659,7 @@ func TestDeterministicServiceIdentityUsesGatewayRootHash(t *testing.T) {
 }
 
 func TestParseLaunchctlPrintCapturesProgramPIDAndEnvironment(t *testing.T) {
-	raw := `path = /Users/test/Library/LaunchAgents/com.nvidia.nemocua.openshell.test.plist
+	raw := `path = /Users/test/Library/LaunchAgents/com.nvidia.noca.openshell.test.plist
 state = running
 program = /Users/test/.noca/openshell/openshell-gateway
 environment = {
@@ -668,7 +668,7 @@ environment = {
 }
 pid = 1234
 `
-	state := parseLaunchctlPrint("com.nvidia.nemocua.openshell.test", raw)
+	state := parseLaunchctlPrint("com.nvidia.noca.openshell.test", raw)
 	if !state.Loaded || !state.Running || state.PID != 1234 || state.Program != "/Users/test/.noca/openshell/openshell-gateway" {
 		t.Fatalf("parsed launchd state = %+v", state)
 	}
@@ -856,7 +856,7 @@ func TestPrepareRejectsServiceOwnedByDifferentUID(t *testing.T) {
 func TestPrepareRejectsOldServiceIdentityWithoutStoppingIt(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
 	old := serviceStateForManifest(manifest, 6401)
-	old.Identity = "com.nvidia.nemocua.openshell.legacyone"
+	old.Identity = "com.nvidia.noca.openshell.legacyone"
 	inspector := &fakeStateInspector{services: []ServiceState{old}, users: []int{6401}, alive: map[int]bool{6401: true}}
 	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector,
 		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
@@ -1647,7 +1647,7 @@ func TestRenderLaunchdServiceEscapesXMLValues(t *testing.T) {
 		DataDir:       filepath.Join(root, `data & state`),
 		Port:          8080,
 	}
-	data, err := renderLaunchdService(v, "com.nvidia.nemocua.openshell.test")
+	data, err := renderLaunchdService(v, "com.nvidia.noca.openshell.test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1749,7 +1749,7 @@ func TestManifestRejectsUnknownFieldsAndEscapingOwnedPaths(t *testing.T) {
 		t.Fatalf("Load() error = %v, want unknown-field rejection", err)
 	}
 	now := time.Now().UTC()
-	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "nemocua-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.nemocua.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
+	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "nemocua-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.noca.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
 	if err := v.ValidateCompatible(); err == nil || !strings.Contains(err.Error(), "escapes") {
 		t.Fatalf("Validate() error = %v, want containment failure", err)
 	}
@@ -1766,7 +1766,7 @@ func TestManifestRejectsIdentityDatabaseAndServiceHashDrift(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
 
 	identityDrift := manifest
-	identityDrift.ServiceIdentity = "com.nvidia.nemocua.openshell.deadbeefdead"
+	identityDrift.ServiceIdentity = "com.nvidia.noca.openshell.deadbeefdead"
 	if err := identityDrift.Validate(); err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Fatalf("identity drift error = %v", err)
 	}
@@ -1930,7 +1930,7 @@ func TestSystemdUnitEnvironmentSupportsInspectionAndSpecialPaths(t *testing.T) {
 	}
 	// The generated settings remain discoverable when only the installed unit
 	// exists, before startup or after the service has been stopped/unloaded.
-	identity := "nemocua-openshell-inspection.service"
+	identity := "noca-openshell-inspection.service"
 	dir := filepath.Join(os.Getenv("HOME"), ".config", "systemd", "user")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)

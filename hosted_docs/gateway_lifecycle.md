@@ -82,9 +82,9 @@ The service identity does **not** depend on the random gateway name. It is deriv
 
 | Runtime | Deterministic identity |
 | --- | --- |
-| macOS launchd | `com.nvidia.nemocua.openshell.<root-hash-prefix>` |
-| Linux systemd user service | `nemocua-openshell-<root-hash-prefix>.service` |
-| Linux standalone fallback | `nemocua-openshell-<root-hash-prefix>.standalone` |
+| macOS launchd | `com.nvidia.noca.openshell.<root-hash-prefix>` |
+| Linux systemd user service | `noca-openshell-<root-hash-prefix>.service` |
+| Linux standalone fallback | `noca-openshell-<root-hash-prefix>.standalone` |
 
 This makes the service stable across stop/restart while tying it to the exact canonical gateway root.
 
