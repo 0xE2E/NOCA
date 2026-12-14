@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NOCA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 type recordingWriter struct {
@@ -263,7 +264,20 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 		asset:  Asset{Platform: platform},
 	}
 	dockerDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte("#!/bin/sh\nif [ \"$1\" = image ]; then echo '{\"id\":\"sha256:"+strings.Repeat("a", 64)+"\",\"os\":\"linux\",\"architecture\":\"arm64\"}'; fi\nexit 0\n"), 0755); err != nil {
+	docker := `#!/bin/sh
+case "$1 $2" in
+  "build --tag") echo "$3" > "$DOCKER_TAGS" ;;
+  "image inspect")
+    echo "$5" >> "$DOCKER_TAGS"
+    printf '{"id":"%s","os":"linux","architecture":"arm64"}' "$IMAGE_ID" ;;
+  *) exit 1 ;;
+esac
+`
+	tagsPath := filepath.Join(dockerDir, "tags")
+	imageID := "sha256:" + strings.Repeat("a", 64)
+	t.Setenv("DOCKER_TAGS", tagsPath)
+	t.Setenv("IMAGE_ID", imageID)
+	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte(docker), 0755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -274,6 +288,18 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	if _, err := r.CreateSandboxOwnedAtGatewayWithEnv(t.Context(), "nemocua-owned", "https://127.0.0.1:18080", "default", "one", packagePath, nil, nil); err != nil {
 		t.Fatal(err)
 	}
+	hash, err := sandboxpkg.DirectoryHash(packagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := "localhost/noca/agent:" + hash
+	tags, err := os.ReadFile(tagsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Fields(string(tags)); !reflect.DeepEqual(got, []string{tag, tag}) {
+		t.Fatalf("Docker build and inspect tags = %q, want both %q", got, tag)
+	}
 	data, err := os.ReadFile(argsPath)
 	if err != nil {
 		t.Fatal(err)
@@ -282,6 +308,9 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	wantPrefix := []string{"--gateway", "nemocua-owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "default", "sandbox", "create"}
 	if len(args) < len(wantPrefix) || !reflect.DeepEqual(args[:len(wantPrefix)], wantPrefix) {
 		t.Fatalf("create args = %#v, want prefix %#v", args, wantPrefix)
+	}
+	if !strings.Contains(string(data), "--from\n"+imageID+"\n") {
+		t.Fatalf("create args = %#v, want inspected image ID %q", args, imageID)
 	}
 	// A host process environment variable cannot protect the remote login shell.
 	// HOME must be delivered through OpenShell's workload environment flag.

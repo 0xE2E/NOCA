@@ -1000,7 +1000,7 @@ func (r *Runtime) buildSandboxImage(ctx context.Context, packagePath string, env
 	if err != nil {
 		return "", fmt.Errorf("hash sandbox build context: %w", err)
 	}
-	image := "localhost/nemocua/agent:" + hash
+	image := "localhost/noca/agent:" + hash
 	cmd := exec.CommandContext(ctx, "docker", "build", "--tag", image, "--file", filepath.Join(packagePath, "Dockerfile"), packagePath)
 	cmd.Env = os.Environ()
 	for key, value := range env {
