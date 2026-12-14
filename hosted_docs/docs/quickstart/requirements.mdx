@@ -65,8 +65,8 @@ Install [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/) o
 For any other installation, provide an absolute path to a regular executable:
 
 ```bash
-export NEMOCUA_COSIGN_BIN="$HOME/go/bin/cosign"
-"$NEMOCUA_COSIGN_BIN" version
+export NOCA_COSIGN_BIN="$HOME/go/bin/cosign"
+"$NOCA_COSIGN_BIN" version
 ```
 
 Native and Lite creation verify the selected image's manifest digest with the embedded signing key. A cached image still goes through this check; `--pull-policy never` controls image pulling, not signature verification. Controller archive signatures are verified inside the CLI and do not require Cosign.

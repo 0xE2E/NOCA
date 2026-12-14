@@ -71,7 +71,7 @@ fixed lookup locations; the CLI does not search `PATH` for the verifier.
 For a different installation, set its absolute path:
 
 ```bash
-export NEMOCUA_COSIGN_BIN="$HOME/go/bin/cosign"
+export NOCA_COSIGN_BIN="$HOME/go/bin/cosign"
 noca sandbox create
 ```
 
@@ -165,7 +165,7 @@ private registry access, and Cosign:
 
 ```bash
 NEMOCUA_RUN_SIGNED_AGENT_SMOKE=1 \
-NEMOCUA_COSIGN_BIN="$HOME/go/bin/cosign" \
+NOCA_COSIGN_BIN="$HOME/go/bin/cosign" \
   go test ./internal/sandboxpkg \
     -run '^TestLiveSignedAgentSandboxBuildAndNativeProtocol$' -v -count=1
 ```

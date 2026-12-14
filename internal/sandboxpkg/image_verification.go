@@ -201,11 +201,11 @@ func cosignBinary(configured string) (string, error) {
 		return systemcmd.CosignPath()
 	}
 	if !filepath.IsAbs(configured) {
-		return "", errors.New("NEMOCUA_COSIGN_BIN must be an absolute executable path")
+		return "", errors.New(cosignBinaryEnv + " must be an absolute executable path")
 	}
 	info, err := os.Stat(configured)
 	if err != nil || !info.Mode().IsRegular() || (runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0) {
-		return "", errors.New("NEMOCUA_COSIGN_BIN must identify a regular executable")
+		return "", errors.New(cosignBinaryEnv + " must identify a regular executable")
 	}
 	return configured, nil
 }

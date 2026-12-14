@@ -50,6 +50,7 @@ const (
 	LegacyAWSSandboxBaseImage = "nemocua/agent:latest"
 	codexConfigFilename       = "codex_config.toml"
 	dockerConfigEnvVariable   = "DOCKER_CONFIG"
+	cosignBinaryEnv           = "NOCA_COSIGN_BIN"
 )
 
 // Optional GHCR credentials, needed while the agent package is private. Without them the
@@ -198,7 +199,7 @@ func (s RegistrySession) Cleanup() error {
 }
 
 func NewManager() *Manager {
-	return &Manager{CosignBinary: strings.TrimSpace(os.Getenv("NEMOCUA_COSIGN_BIN"))}
+	return &Manager{CosignBinary: strings.TrimSpace(os.Getenv(cosignBinaryEnv))}
 }
 
 // PrepareRegistryForImage makes the sandbox base image available under the pull policy.
