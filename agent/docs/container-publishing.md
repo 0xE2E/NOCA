@@ -155,7 +155,7 @@ For an existing local key, set the key contents and enter the password at the pr
 
 ```sh
 gh secret set COSIGN_PRIVATE_KEY --repo NVIDIA/NOCA \
-  < "$HOME/.config/nemocua-signing/cosign.key"
+  < "$HOME/.config/noca-signing/cosign.key"
 gh secret set COSIGN_PASSWORD --repo NVIDIA/NOCA
 ```
 
