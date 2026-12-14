@@ -17,7 +17,7 @@ base_url = "https://api.example.com/v1"
 base_url = "http://host.openshell.internal:1234/v1"
 [unrelated]
 base_url = "http://host.openshell.internal:4567/other"
-[model_providers.nemocua_proxy]
+[model_providers.noca_proxy]
 base_url = "http://host.openshell.internal:1234/v1"
 `
 	want := strings.Replace(input, "'https://host.openshell.internal:1234/wrong'", `"http://host.openshell.internal:8090/v1"`, 1)

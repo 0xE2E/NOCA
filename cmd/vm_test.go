@@ -1079,7 +1079,7 @@ func vmRemovalFixture(t *testing.T, agentRuntime string, failPolicy bool) (*vm.M
 	if err := os.WriteFile(path, []byte(linked), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	policy := "version: 1\nnetwork_policies:\n  nemocua_vm_services:\n    endpoints:\n      - host: 10.0.0.10\n        port: 8000\n  nemocua_router:\n    endpoints:\n      - host: host.openshell.internal\n        port: 8090\n  custom:\n    endpoints:\n      - host: example.com\n        port: 443\n"
+	policy := "version: 1\nnetwork_policies:\n  noca_vm_services:\n    endpoints:\n      - host: 10.0.0.10\n        port: 8000\n  noca_router:\n    endpoints:\n      - host: host.openshell.internal\n        port: 8090\n  custom:\n    endpoints:\n      - host: example.com\n        port: 443\n"
 	runtime := &vmRemovalRuntime{path: path, policy: policy, oldPolicy: policy, failPolicy: failPolicy, primary: errors.New("policy activation failed")}
 	fake := &fakeGatewayRuntime{runFn: runtime.run}
 	originalResolve := resolveGatewayRuntime
@@ -1133,7 +1133,7 @@ func assertRemovedVMConfigAndPolicy(t *testing.T, data, policy string) {
 	if err := yaml.Unmarshal([]byte(policy), &parsed); err != nil {
 		t.Fatal(err)
 	}
-	if len(parsed.NetworkPolicies) != 2 || parsed.NetworkPolicies["nemocua_router"] == nil || parsed.NetworkPolicies["custom"] == nil {
+	if len(parsed.NetworkPolicies) != 2 || parsed.NetworkPolicies["noca_router"] == nil || parsed.NetworkPolicies["custom"] == nil {
 		t.Fatalf("wrong remaining policy: %s", policy)
 	}
 }

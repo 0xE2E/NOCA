@@ -149,6 +149,6 @@ Linking supplies target endpoints, bearer authentication, CA trust, and network 
 
 ## Codex configuration boundary
 
-The packaged Codex engine uses provider `nemocua_proxy` with Responses transport. Its model and endpoint are supplied by the harness from the main runtime configuration. Packaged engine defaults include `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`, reasoning effort `high`, and context window 200000. These govern Codex inside the OpenShell sandbox; they do not remove OpenShell network/filesystem policy or target-controller authorization.
+The packaged Codex engine uses provider `noca_proxy` with Responses transport. Its model and endpoint are supplied by the harness from the main runtime configuration. Packaged engine defaults include `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`, reasoning effort `high`, and context window 200000. These govern Codex inside the OpenShell sandbox; they do not remove OpenShell network/filesystem policy or target-controller authorization.
 
 Native `[limits]`, planner roles, and parser controls do not define Codex's execution loop. Use the supported [Codex interface](/docs/docs/managed#codex) for runtime-specific operations.

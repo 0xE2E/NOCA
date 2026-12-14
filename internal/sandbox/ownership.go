@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	ManagedByLabel    = "nemocua.nvidia.com/managed-by"
-	ManagedByValue    = "nemocua-cli"
-	InstallationLabel = "nemocua.nvidia.com/installation-id"
+	ManagedByLabel    = "noca.nvidia.com/managed-by"
+	ManagedByValue    = "noca-cli"
+	InstallationLabel = "noca.nvidia.com/installation-id"
 )
 
 func InstallationID() (value string, returnErr error) {

@@ -337,8 +337,8 @@ New managed sandboxes are created in workspace `default` through the manifest-bo
 The live object carries:
 
 ```text
-nemocua.nvidia.com/managed-by=nemocua-cli
-nemocua.nvidia.com/installation-id=<local installation-id>
+noca.nvidia.com/managed-by=noca-cli
+noca.nvidia.com/installation-id=<local installation-id>
 ```
 
 For existing records, both gateway fields must either be absent or present. A one-sided binding is rejected. A complete binding must exactly equal the current manifest. Records with neither gateway field use the manifest and their recorded/default workspace without being rewritten merely because they were read.

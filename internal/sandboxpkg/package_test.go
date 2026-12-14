@@ -87,7 +87,7 @@ func TestCodexCustomImageKeepsRuntimeConfiguration(t *testing.T) {
 			t.Fatalf("Dockerfile missing %q", want)
 		}
 	}
-	for _, want := range []string{`approval_policy = "never"`, `wire_api = "responses"`, `model_provider = "nemocua_proxy"`} {
+	for _, want := range []string{`approval_policy = "never"`, `wire_api = "responses"`, `model_provider = "noca_proxy"`} {
 		if !strings.Contains(files[".codex/config.toml"], want) {
 			t.Fatalf("Codex config missing %q", want)
 		}

@@ -33,7 +33,7 @@ func (m *Manager) VerifyBaseImage(ctx context.Context, image string, env map[str
 		return "", err
 	}
 	m.progressf("  [progress] verifying agent image signature for %s\n", ref)
-	dir, err := os.MkdirTemp("", "nemocua-cosign-key-*")
+	dir, err := os.MkdirTemp("", "noca-cosign-key-*")
 	if err != nil {
 		return "", fmt.Errorf("prepare agent verification key: %w", err)
 	}

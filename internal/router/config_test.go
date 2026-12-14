@@ -12,7 +12,7 @@ import (
 // ─── Task 2: LoadConfig, SaveConfig, Validate ────────────────────────────────
 
 func TestLoadConfig_MissingFile(t *testing.T) {
-	cfg, err := LoadConfig("/tmp/nemocua-router-nonexistent-config.yaml")
+	cfg, err := LoadConfig("/tmp/noca-router-nonexistent-config.yaml")
 	if err != nil {
 		t.Fatalf("expected no error for missing file, got: %v", err)
 	}

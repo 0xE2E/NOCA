@@ -1928,7 +1928,7 @@ func TestManagerListMatchesCompleteSandboxIdentity(t *testing.T) {
 
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `[
   {"id":"obj-other-workspace","name":"shared-name","workspace":"other","phase":"Running","labels":{}},
-  {"id":"obj-replacement","name":"shared-name","workspace":"default","phase":"Running","labels":{"nemocua.dev/managed-by":"nemocua-cli","nemocua.dev/installation-id":"installation-one"}}
+  {"id":"obj-replacement","name":"shared-name","workspace":"default","phase":"Running","labels":{"nemocua.dev/managed-by":"noca-cli","nemocua.dev/installation-id":"installation-one"}}
 ]`}}
 	manager := NewManager(store, runtime, fakePackages{}, io.Discard)
 	manager.Now = func() time.Time { return time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC) }

@@ -131,7 +131,7 @@ Managed VM creation applies an explicit SSH cipher/KEX/MAC baseline to a newly c
 
 #### Inference Routing (NOCA Model Router)
 
-Agents call `http://host.openshell.internal:8090/v1` directly. OpenShell authorizes the binary, host, port, and HTTP method/path through the generated `nemocua_router` policy block. It does not redirect inference or rewrite models. The NOCA router owns model aliases, protocol translation, guardrails, and upstream credentials.
+Agents call `http://host.openshell.internal:8090/v1` directly. OpenShell authorizes the binary, host, port, and HTTP method/path through the generated `noca_router` policy block. It does not redirect inference or rewrite models. The NOCA router owns model aliases, protocol translation, guardrails, and upstream credentials.
 
 ```text
 Agent: model alias in JSON or X-Model-Id

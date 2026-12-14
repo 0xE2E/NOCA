@@ -1110,7 +1110,7 @@ func assertVMPolicyHost(t *testing.T, runtime *fakeRuntime, host string) {
 		t.Fatal("no policy applied")
 	}
 	policy := decodeSandboxPolicy(t, []byte(runtime.policySetContents[len(runtime.policySetContents)-1]))
-	block := policy.NetworkPolicies["nemocua_vm_services"]
+	block := policy.NetworkPolicies["noca_vm_services"]
 	if len(block.Endpoints) != 3 {
 		t.Fatalf("VM block = %+v", block)
 	}

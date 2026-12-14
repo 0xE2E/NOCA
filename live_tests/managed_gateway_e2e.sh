@@ -326,8 +326,8 @@ jq -e --arg sb "${SB}" --arg oid "${OBJECT_ID}" --arg installation "${INSTALLATI
     (.sandbox // .) as $s |
     $s.name == $sb and $s.id == $oid and $s.workspace == "default" and
     (($s.phase | ascii_downcase) == "ready") and
-    $s.labels["nemocua.nvidia.com/managed-by"] == "nemocua-cli" and
-    $s.labels["nemocua.nvidia.com/installation-id"] == $installation
+    $s.labels["noca.nvidia.com/managed-by"] == "noca-cli" and
+    $s.labels["noca.nvidia.com/installation-id"] == $installation
 ' "${TMP_ROOT}/live-sandbox.json" >/dev/null || die "live ownership identity mismatch"
 
 log "Exercise record-scoped sandbox consumers"

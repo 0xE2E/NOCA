@@ -273,7 +273,7 @@ func (m *Manager) pullWithLogin(ctx context.Context, image, registry, username, 
 	if m.TempDir != nil {
 		tempDir = m.TempDir
 	}
-	dockerConfigDir, err := tempDir("", "nemocua-docker-auth-*")
+	dockerConfigDir, err := tempDir("", "noca-docker-auth-*")
 	if err != nil {
 		return RegistrySession{}, fmt.Errorf("create temporary Docker config: %w", err)
 	}

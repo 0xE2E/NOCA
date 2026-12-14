@@ -69,7 +69,7 @@ func updateVMPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host 
 	before := []byte(extractPolicyYAML(result.Stdout))
 	var desired *yaml.Node
 	if enabled {
-		policy := networkPolicy{Name: "nemocua_vm_services"}
+		policy := networkPolicy{Name: "noca_vm_services"}
 		for _, port := range vmTLSServicePorts {
 			policy.Endpoints = append(policy.Endpoints, networkEndpoint{Host: host, Port: port, TLS: "skip"})
 		}
@@ -81,7 +81,7 @@ func updateVMPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host 
 			return err
 		}
 	}
-	after, changed, err := patchOwnedNetworkPolicy(before, "nemocua_vm_services", desired)
+	after, changed, err := patchOwnedNetworkPolicy(before, "noca_vm_services", desired)
 	if err != nil || !changed {
 		return err
 	}
