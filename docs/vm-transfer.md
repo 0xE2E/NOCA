@@ -35,7 +35,7 @@ The agent tool accepts:
 - `upload` sends an agent task artifact or a registered sandbox upload to the linked VM.
 - `download` reads from the same task's VM transfer folder into its local artifact workspace.
 - Files and complete folders are supported, including empty directories. Folder replacement never merges trees.
-- VM paths are relative to `<SSH home>/.nemocua-transfers/<task-scope>/`. The result reports the full SFTP destination path. Windows OpenSSH may report `/C:/Users/...`; use `C:/Users/...` when opening that file in a Windows application. Absolute VM paths and parent traversal are rejected.
+- VM paths are relative to `<SSH home>/.noca-transfers/<task-scope>/`. The result reports the full SFTP destination path. Windows OpenSSH may report `/C:/Users/...`; use `C:/Users/...` when opening that file in a Windows application. Absolute VM paths and parent traversal are rejected.
 - Upload grants are bound to the sandbox instance. Re-upload inputs after recreating a sandbox. Use an explicit absolute sandbox destination.
 - Transfer limits are 1 GiB and 10,000 entries. Symlinks and special files are rejected; upload hard links are also rejected. Names must be portable to Windows.
 

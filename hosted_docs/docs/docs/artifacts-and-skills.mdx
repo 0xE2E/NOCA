@@ -42,7 +42,7 @@ Autonomous native tasks use `transfer_artifact` to upload files/directories to t
 
 Codex and Lite do not use this managed transfer tool. A `vm add local` registration deploys controllers without configuring SSH/SFTP, so it does not enable this transfer path.
 
-Target publication is confined to the SSH account's task-scoped `.nemocua-transfers/<scope>` area. Downloads read from that area into the task workspace. A controller-visible path elsewhere on the target is not automatically authorized for transfer.
+Target publication is confined to the SSH account's task-scoped `.noca-transfers/<scope>` area. Downloads read from that area into the task workspace. A controller-visible path elsewhere on the target is not automatically authorized for transfer.
 
 For example, first upload an input to `/app/workspace/report.pdf`, then ask the native task to transfer that input to its linked target using `transfer_artifact`. Inspect the task's returned location rather than assuming the target path equals the sandbox path.
 
