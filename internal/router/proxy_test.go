@@ -386,7 +386,7 @@ func TestProxy_ConfigReload(t *testing.T) {
 	}
 }
 
-func TestProxy_XNeMoCUAModelHeader(t *testing.T) {
+func TestProxy_XNOCAModelHeader(t *testing.T) {
 	// The X-Model-Id header should override the body model field.
 	// This lets sandbox code specify the real alias even when OpenShell
 	// rewrites the body model to a fixed value.
@@ -406,7 +406,7 @@ func TestProxy_XNeMoCUAModelHeader(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/reasoning": {Provider: "p", Model: "claude-opus", Timeout: 60},
+			"noca/reasoning": {Provider: "p", Model: "claude-opus", Timeout: 60},
 			"noca/general":      {Provider: "p", Model: "nemotron", Timeout: 60},
 		},
 		Providers: map[string]Provider{
@@ -415,26 +415,26 @@ func TestProxy_XNeMoCUAModelHeader(t *testing.T) {
 	}
 	proxy := newTestProxy(cfg)
 
-	// Body says "noca/general" but header says "nemocua/reasoning".
+	// Body says "noca/general" but header says "noca/reasoning".
 	// Router should use the header and route to claude-opus.
 	req := httptest.NewRequest("POST", "/v1/chat/completions",
 		strings.NewReader(`{"model":"noca/general","messages":[{"role":"user","content":"hi"}]}`))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Model-Id", "nemocua/reasoning")
+	req.Header.Set("X-Model-Id", "noca/reasoning")
 	w := httptest.NewRecorder()
 	proxy.ServeHTTP(w, req)
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
 	}
-	// The upstream should receive "claude-opus" (from nemocua/reasoning route),
+	// The upstream should receive "claude-opus" (from noca/reasoning route),
 	// not "nemotron" (from noca/general route).
 	if gotModel != "claude-opus" {
 		t.Errorf("upstream got model %q, want %q (routed via X-Model-Id header)", gotModel, "claude-opus")
 	}
 }
 
-func TestProxy_XNeMoCUAModelHeader_FallbackToBody(t *testing.T) {
+func TestProxy_XNOCAModelHeader_FallbackToBody(t *testing.T) {
 	// Without the header, body model field is used as usual.
 	var gotModel string
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

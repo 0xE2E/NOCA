@@ -218,7 +218,7 @@ func TestSupervisor_ReadPID(t *testing.T) {
 }
 
 func TestSupervisor_ReadPID_Missing(t *testing.T) {
-	s := &Supervisor{PIDPath: "/tmp/nemocua-supervisor-test-nonexistent-pid-file.pid"}
+	s := &Supervisor{PIDPath: "/tmp/noca-supervisor-test-nonexistent-pid-file.pid"}
 	_, err := s.readPID()
 	if err == nil {
 		t.Fatal("expected error for missing PID file, got nil")

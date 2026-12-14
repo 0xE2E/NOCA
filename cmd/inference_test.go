@@ -138,11 +138,11 @@ func TestRouterRouteUpdateAliasCollisionIsRejected(t *testing.T) {
 	routeA := router.Route{Provider: "nvidia", Model: "model-a", Capability: router.CapabilityChat, Timeout: 60}
 	routeB := router.Route{Provider: "nvidia", Model: "model-b", Capability: router.CapabilityParser, Timeout: 90}
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/a": routeA,
-		"nemocua/b": routeB,
+		"noca/a": routeA,
+		"noca/b": routeB,
 	})
 
-	err := runRouteUpdate(t, "nemocua/a", "nemocua/b", "nvidia", "model-a", router.CapabilityChat, "60")
+	err := runRouteUpdate(t, "noca/a", "noca/b", "nvidia", "model-a", router.CapabilityChat, "60")
 	if err == nil {
 		t.Fatal("expected error renaming route onto an existing alias, got nil")
 	}
@@ -151,13 +151,13 @@ func TestRouterRouteUpdateAliasCollisionIsRejected(t *testing.T) {
 	if loadErr != nil {
 		t.Fatalf("LoadConfig() error = %v", loadErr)
 	}
-	gotA, okA := reloaded.Routes["nemocua/a"]
+	gotA, okA := reloaded.Routes["noca/a"]
 	if !okA || gotA != routeA {
-		t.Fatalf("route nemocua/a changed or removed after rejected rename: got %+v (present=%v), want %+v", gotA, okA, routeA)
+		t.Fatalf("route noca/a changed or removed after rejected rename: got %+v (present=%v), want %+v", gotA, okA, routeA)
 	}
-	gotB, okB := reloaded.Routes["nemocua/b"]
+	gotB, okB := reloaded.Routes["noca/b"]
 	if !okB || gotB != routeB {
-		t.Fatalf("route nemocua/b clobbered after rejected rename: got %+v (present=%v), want %+v", gotB, okB, routeB)
+		t.Fatalf("route noca/b clobbered after rejected rename: got %+v (present=%v), want %+v", gotB, okB, routeB)
 	}
 }
 
@@ -199,7 +199,7 @@ func TestRouterProbeUsesManagedSandboxScope(t *testing.T) {
 	if !ensured || !repaired || !urlsRepaired {
 		t.Fatal("router startup, sandbox policy repair, or client URL repair was skipped")
 	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other", "sandbox", "exec"}
+	wantPrefix := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other", "sandbox", "exec"}
 	if len(fake.args) < len(wantPrefix) || strings.Join(fake.args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
 		t.Fatalf("probe args = %#v, want prefix %#v", fake.args, wantPrefix)
 	}
