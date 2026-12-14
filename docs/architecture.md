@@ -809,4 +809,4 @@ The release workflow also publishes checksummed installer scripts and a `noca-cl
 
 `docs/cli-protocol-spec.md` describes a broader task protocol design. It should not be read as the current managed-sandbox implementation in this branch.
 
-See [nemocua-message-schema.png](nemocua-message-schema.png) for the visual reference of inbound messages and outbound events.
+See [noca-message-schema.png](noca-message-schema.png) for the visual reference of inbound messages and outbound events.
