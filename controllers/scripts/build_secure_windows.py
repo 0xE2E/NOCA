@@ -138,7 +138,7 @@ def build_stdlib(python_source, prefix, overlay, expat_library, zlib_library, bu
     # Setuptools embeds source paths in object paths. Absolute source paths
     # repeat the checkout directory and exceed MSVC's path length limit.
     with chdir(python_source):
-        distribution = Distribution({'name': 'nemocua-patched-stdlib', 'ext_modules': modules})
+        distribution = Distribution({'name': 'noca-patched-stdlib', 'ext_modules': modules})
         command = distribution.get_command_obj('build_ext')
         command.build_lib = str(overlay)
         command.build_temp = str(build)

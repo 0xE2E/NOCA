@@ -42,7 +42,7 @@ class NativeBuildLoggingTests(unittest.TestCase):
             (prefix / 'bin').mkdir(parents=True)
             wrapper = scripts / 'ci-linux-build.sh'
             text = (ROOT / 'scripts/ci-linux-build.sh').read_text()
-            text = text.replace('/opt/nemocua-native', str(prefix))
+            text = text.replace('/opt/noca-native', str(prefix))
             text = text.replace('/opt/rh/gcc-toolset-14/root/usr/bin/sudo', str(root / 'unused-sudo'))
             wrapper.write_text(text)
             commands = {

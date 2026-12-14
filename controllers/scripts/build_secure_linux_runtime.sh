@@ -3,8 +3,8 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_ROOT="${NOCA_NATIVE_BUILD_ROOT:-/tmp/nemocua-native-build}"
-PREFIX="${NOCA_NATIVE_PREFIX:-/opt/nemocua-native}"
+BUILD_ROOT="${NOCA_NATIVE_BUILD_ROOT:-/tmp/noca-native-build}"
+PREFIX="${NOCA_NATIVE_PREFIX:-/opt/noca-native}"
 JOBS="${NOCA_BUILD_JOBS:-$(nproc)}"
 BOOTSTRAP_PYTHON="${NOCA_BOOTSTRAP_PYTHON:-/opt/python/cp311-cp311/bin/python}"
 BUILD_LOG="$REPO_ROOT/build/logs/linux-native-build.log"
@@ -153,7 +153,7 @@ make -j"$JOBS"
 make altinstall
 # Native libraries use build rpaths and the application's explicit environment.
 # Do not redirect system tools such as dnf to these private library versions.
-rm -f /etc/ld.so.conf.d/nemocua-native.conf
+rm -f /etc/ld.so.conf.d/noca-native.conf
 echo /usr/local/lib > /etc/ld.so.conf.d/python311.conf
 ldconfig
 ln -sf /usr/local/bin/python3.11 /usr/local/bin/python3

@@ -104,7 +104,7 @@ def check_versions(inventory):
 
 def verify_linux_patch_evidence(inventory):
     """Verify both the build inputs and the actual libraries loaded by Python."""
-    prefix = Path(os.environ.get('NOCA_NATIVE_PREFIX', '/opt/nemocua-native'))
+    prefix = Path(os.environ.get('NOCA_NATIVE_PREFIX', '/opt/noca-native'))
     evidence = json.loads((prefix / 'build-evidence.json').read_text())
     manifest_path = Path(__file__).resolve().parents[1] / 'security/native-sources.json'
     if evidence['sources'] != json.loads(manifest_path.read_text()):
@@ -147,7 +147,7 @@ def check_linux_artifacts(directory):
     """Reject old system or wheel libraries copied into the frozen executables."""
     from PyInstaller.archive.readers import CArchiveReader
 
-    prefix = Path(os.environ.get('NOCA_NATIVE_PREFIX', '/opt/nemocua-native'))
+    prefix = Path(os.environ.get('NOCA_NATIVE_PREFIX', '/opt/noca-native'))
     expected = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in (prefix / 'lib').glob('*.so*') if path.is_file()}
     protected = tuple(stem + separator for stem in (
