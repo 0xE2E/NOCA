@@ -37,7 +37,7 @@ This validates the real installer and signature verifier using a synthetic servi
 Build the normal Guardrails image, then run the protected delivery check on the same Linux Docker host:
 
 ```sh
-docker build -t nemocua/guardrails:0.24.1-py3.12 examples/guardrails
+docker build -t noca/guardrails:0.24.1-py3.12 examples/guardrails
 NOCA_GUARDRAIL_CREDENTIAL_LIVE=1 \
 /absolute/evidence/guardrail-linux.test \
   -test.run '^TestLiveGuardrailRuntimeCredential$' -test.v -test.timeout=4m

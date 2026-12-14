@@ -18,7 +18,7 @@ import (
 
 const (
 	Version         = "0.24.1"
-	ConfigID        = "nemocua-input"
+	ConfigID        = "noca-input"
 	DefaultEndpoint = "https://integrate.api.nvidia.com/v1"
 )
 
