@@ -27,11 +27,11 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/term"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/strutil"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
-	"github.com/NVIDIA/NemoCUA/internal/vmdashboard"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/strutil"
+	"github.com/NVIDIA/NOCA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vmdashboard"
 )
 
 var vmCmd = &cobra.Command{

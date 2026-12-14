@@ -4,7 +4,7 @@
 package cmd
 
 import (
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 	"testing"
 )
 

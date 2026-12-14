@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 	"github.com/spf13/cobra"
 )
 

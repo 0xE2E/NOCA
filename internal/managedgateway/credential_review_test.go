@@ -7,8 +7,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"strings"
 	"testing"
 )

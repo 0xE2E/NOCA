@@ -9,7 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
 )
 
 func TestDerivePrimaryActionSetupWhenNotReady(t *testing.T) {

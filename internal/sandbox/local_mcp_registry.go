@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 const sandboxLocalMCPRegistryPath = "/sandbox/.nemocua/mcp/servers.yaml"

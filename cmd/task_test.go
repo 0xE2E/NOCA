@@ -15,10 +15,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 func setTaskFlag(t *testing.T, cmd *cobra.Command, name, value string) {

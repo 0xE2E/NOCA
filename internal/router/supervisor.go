@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
 )
 
 // Supervisor manages the lifecycle of the router daemon process.

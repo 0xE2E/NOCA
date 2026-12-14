@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/security"
+	"github.com/NVIDIA/NOCA/security"
 	"golang.org/x/crypto/ssh"
 )
 

@@ -6,7 +6,7 @@ package guardrail
 import (
 	"context"
 	"errors"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"os"
 	"path/filepath"
 	"reflect"

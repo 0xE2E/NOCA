@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 )
 
 type hostFixture struct {

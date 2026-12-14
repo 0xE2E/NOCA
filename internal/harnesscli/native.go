@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 var nativeTaskID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)

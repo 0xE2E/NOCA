@@ -17,11 +17,11 @@ import (
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 )
 
 func init() {

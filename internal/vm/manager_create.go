@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/strutil"
+	"github.com/NVIDIA/NOCA/internal/strutil"
 )
 
 type createProgressReporter func(CreateProgressKind, CreateProgressStage, string)

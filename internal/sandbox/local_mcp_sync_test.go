@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 	"go.yaml.in/yaml/v3"
 )
 

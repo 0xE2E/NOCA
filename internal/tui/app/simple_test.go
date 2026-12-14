@@ -9,7 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
 )
 
 // TestSimpleConfigDrillDown verifies that the Config panel starts at the

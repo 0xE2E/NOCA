@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/mcpbroker"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 const (

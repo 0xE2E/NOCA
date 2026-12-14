@@ -5,15 +5,15 @@ package cmd
 
 import (
 	"context"
-	"github.com/NVIDIA/NemoCUA/internal/mcphost"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/mcphost"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
 )
 
 func TestMCPLoginPersistsOnlyPublicSettingsAndDisplaysAuthorization(t *testing.T) {

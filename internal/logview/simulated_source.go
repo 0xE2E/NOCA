@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 const invalidSandboxTargetError = "invalid sandbox target %q"

@@ -21,9 +21,9 @@ import (
 	"github.com/gofrs/flock"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/tui"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/tui"
 )
 
 type Record struct {

@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 	"go.yaml.in/yaml/v3"
 )
 

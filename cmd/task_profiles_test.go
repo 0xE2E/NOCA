@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 func TestTaskModelProfilesUseProviderTypesAndCurrentRoutes(t *testing.T) {

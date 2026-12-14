@@ -7,8 +7,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"go.yaml.in/yaml/v3"
 )
 

@@ -3,7 +3,7 @@
 
 package mcphost
 
-import "github.com/NVIDIA/NemoCUA/internal/relay"
+import "github.com/NVIDIA/NOCA/internal/relay"
 
 type dispatch struct {
 	key            string

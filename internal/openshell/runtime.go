@@ -25,9 +25,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 //go:embed compatibility.json

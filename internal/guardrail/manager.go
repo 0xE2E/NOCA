@@ -21,9 +21,9 @@ import (
 	"strings"
 	"time"
 
-	guardrailassets "github.com/NVIDIA/NemoCUA/examples/guardrails"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
+	guardrailassets "github.com/NVIDIA/NOCA/examples/guardrails"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
 )
 
 var dockerExecutablePath = systemcmd.DockerPath

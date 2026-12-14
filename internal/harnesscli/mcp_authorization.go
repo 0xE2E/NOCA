@@ -15,8 +15,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/mcpbroker"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
 	"github.com/gofrs/flock"
 )
 

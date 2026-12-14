@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
-	"github.com/NVIDIA/NemoCUA/security"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
+	"github.com/NVIDIA/NOCA/security"
 )
 
 type CosignCommandRunner func(context.Context, map[string]string, ...string) ([]byte, []byte, error)

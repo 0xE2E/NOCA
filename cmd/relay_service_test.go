@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 func TestSyncSkipsSandboxesWithoutManagedRelay(t *testing.T) {

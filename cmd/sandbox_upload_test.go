@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
 )
 
 func uploadFixture(t *testing.T) string {

@@ -9,7 +9,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 const (

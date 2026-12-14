@@ -19,15 +19,15 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/harnesscli"
-	"github.com/NVIDIA/NemoCUA/internal/logview"
-	"github.com/NVIDIA/NemoCUA/internal/managedgateway"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/harnesscli"
+	"github.com/NVIDIA/NOCA/internal/logview"
+	"github.com/NVIDIA/NOCA/internal/managedgateway"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 var sandboxCmd = &cobra.Command{

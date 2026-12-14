@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/strutil"
+	"github.com/NVIDIA/NOCA/internal/strutil"
 )
 
 func TestMain(m *testing.M) {

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/harnesscli"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
+	"github.com/NVIDIA/NOCA/internal/harnesscli"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
 )
 
 // Opt-in only: needs Docker, Cosign, private registry access, and apt/pip access

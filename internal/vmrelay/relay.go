@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/mcphost"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/mcphost"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 )
 
 type value = map[string]any

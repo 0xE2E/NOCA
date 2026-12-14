@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/operationjournal"
+	"github.com/NVIDIA/NOCA/internal/operationjournal"
 )
 
 func TestLoadDestroyOperationRejectsWrongEnvelope(t *testing.T) {

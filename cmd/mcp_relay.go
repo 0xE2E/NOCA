@@ -14,12 +14,12 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vmrelay"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vmrelay"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 	"github.com/spf13/cobra"
 )
 

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 type quietCommandRuntime struct {

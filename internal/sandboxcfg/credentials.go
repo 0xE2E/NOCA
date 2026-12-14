@@ -11,7 +11,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 type inputRunner interface {

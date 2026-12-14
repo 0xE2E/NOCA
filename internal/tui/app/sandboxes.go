@@ -5,8 +5,8 @@ package app
 
 import (
 	"fmt"
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 	tea "github.com/charmbracelet/bubbletea"
 	"strings"
 	"time"

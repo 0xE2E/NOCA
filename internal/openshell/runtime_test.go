@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/buildinfo"
 )
 
 type recordingWriter struct {

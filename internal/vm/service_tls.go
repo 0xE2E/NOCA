@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 const (

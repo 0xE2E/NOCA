@@ -20,8 +20,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/inferenceendpoint"
 )
 
 //go:embed assets/*

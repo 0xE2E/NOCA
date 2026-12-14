@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 const (

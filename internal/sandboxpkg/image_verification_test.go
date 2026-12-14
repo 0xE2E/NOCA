@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/security"
+	"github.com/NVIDIA/NOCA/security"
 )
 
 const signedTestDigest = "sha256:2f742a09baa7b33c765b466cb492ca5ac7f4a0f7dfd85b67f6a8325382a5e544"

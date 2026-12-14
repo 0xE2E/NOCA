@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/buildinfo"
 )
 
 func TestVersionCommandPrintsBuildInfo(t *testing.T) {

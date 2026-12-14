@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 func (m *Manager) sandboxListBaseline() ([]Record, map[string]struct{}, error) {

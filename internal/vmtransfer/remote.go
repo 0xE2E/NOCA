@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 )

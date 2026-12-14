@@ -6,10 +6,10 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"github.com/NVIDIA/NemoCUA/internal/mcphost"
+	"github.com/NVIDIA/NOCA/internal/mcphost"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 	"github.com/spf13/cobra"
 )
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 func TestVMCreateReporterVerboseDetailPrintsStepAndDetailLines(t *testing.T) {

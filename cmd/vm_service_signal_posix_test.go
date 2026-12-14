@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 func TestVMServiceInterruptCancelsOperation(t *testing.T) {

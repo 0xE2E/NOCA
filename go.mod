@@ -1,4 +1,4 @@
-module github.com/NVIDIA/NemoCUA
+module github.com/NVIDIA/NOCA
 
 go 1.26.12
 

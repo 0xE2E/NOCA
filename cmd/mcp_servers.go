@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
 	"github.com/spf13/cobra"
 )
 

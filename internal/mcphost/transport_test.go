@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

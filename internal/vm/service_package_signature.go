@@ -19,7 +19,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/security"
+	"github.com/NVIDIA/NOCA/security"
 )
 
 const servicePackageManifestSuffix = ".manifest.json"

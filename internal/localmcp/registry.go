@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 

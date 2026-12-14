@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 )
 
 func TestLiveGuardrailRuntimeCredential(t *testing.T) {

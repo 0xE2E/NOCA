@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"golang.org/x/crypto/ssh"
 )
 

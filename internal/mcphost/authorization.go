@@ -6,8 +6,8 @@ package mcphost
 import (
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 

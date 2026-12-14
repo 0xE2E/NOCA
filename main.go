@@ -3,7 +3,7 @@
 
 package main
 
-import "github.com/NVIDIA/NemoCUA/cmd"
+import "github.com/NVIDIA/NOCA/cmd"
 
 func main() {
 	cmd.Execute()

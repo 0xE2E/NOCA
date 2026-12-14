@@ -21,7 +21,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
 )
 
 type githubRelease struct {

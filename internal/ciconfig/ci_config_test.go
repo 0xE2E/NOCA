@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 )
@@ -133,12 +133,30 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 		t.Fatalf("release targets = %#v, want %#v", targets, expected)
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "build"), []string{
-		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH",
-		"buildinfo.Version", "buildinfo.Commit", "buildinfo.Date", "noca_",
+		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH", "noca_",
 		"cp LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md",
 		"noca LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
 		"THIRD_PARTY_NPM_DEPENDENCIES.csv", "cp -R third_party", "tar -C package -czf",
 	})
+}
+
+func TestReleaseLinkerFlagsMatchGoModule(t *testing.T) {
+	module := strings.TrimPrefix(repositoryURL, "https://")
+	directive := regexp.MustCompile(`(?m)^module\s+` + regexp.QuoteMeta(module) + `\s*$`)
+	if !directive.MatchString(readRepositoryFile(t, "go.mod")) {
+		t.Errorf("go.mod must declare module %s", module)
+	}
+	for name, script := range map[string]string{
+		"release.yml":      actionsJobScript(t, readActionsWorkflow(t, "release.yml"), "build"),
+		".goreleaser.yaml": readRepositoryFile(t, ".goreleaser.yaml"),
+	} {
+		for _, field := range []string{"Version", "Commit", "Date"} {
+			flag := "-X " + module + "/internal/buildinfo." + field + "="
+			if !strings.Contains(script, flag) {
+				t.Errorf("%s missing linker flag %q", name, flag)
+			}
+		}
+	}
 }
 
 func TestGitHubReleaseChecksOnlyNativeMacOSBinary(t *testing.T) {

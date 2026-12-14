@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
 	"github.com/gofrs/flock"
 )
 

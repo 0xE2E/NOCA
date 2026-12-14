@@ -13,7 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/NVIDIA/NemoCUA/internal/router"
+	"github.com/NVIDIA/NOCA/internal/router"
 )
 
 func providerCredentialCommand(t *testing.T, source *cobra.Command) (*cobra.Command, *bytes.Buffer) {

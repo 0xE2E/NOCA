@@ -6,14 +6,14 @@ package router
 import (
 	"errors"
 	"fmt"
-	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
+	"github.com/NVIDIA/NOCA/internal/inferenceendpoint"
 	"net"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 
