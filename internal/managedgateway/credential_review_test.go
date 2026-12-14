@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-func TestCredentialPreStartUsesPersistedNeMoCUAExecutable(t *testing.T) {
+func TestCredentialPreStartUsesPersistedNOCAExecutable(t *testing.T) {
 	manifest := testOwnedManifest(t, "linux")
 	credentialStorageEnabled = func(string) bool { return true }
 	manager := Manager{GOOS: "linux", executablePath: func() (string, error) { return "/opt/NeMo CUA/noca", nil }}

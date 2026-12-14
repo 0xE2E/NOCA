@@ -695,7 +695,7 @@ func TestSandboxInspectDoesNotMoveLowerLogPane(t *testing.T) {
 				Time:   now.Add(-8 * time.Second),
 				Level:  state.LogInfo,
 				Source: state.SourceSandboxMgr,
-				Msg:    "[progress] checking nvcr.io pull access for nvcr.io/nemocua:test",
+				Msg:    "[progress] checking nvcr.io pull access for nvcr.io/noca:test",
 				Fields: map[string]string{"sbx": "sbx-live"},
 			},
 			{

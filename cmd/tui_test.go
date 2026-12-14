@@ -25,8 +25,8 @@ func TestPersistentCLIArgs(t *testing.T) {
 		t.Fatalf("persistentCLIArgs() = %#v, want nil", got)
 	}
 
-	cfgFile = "/tmp/nemocua.yaml"
-	if got := persistentCLIArgs(); len(got) != 2 || got[0] != "--config" || got[1] != "/tmp/nemocua.yaml" {
-		t.Fatalf("persistentCLIArgs() = %#v, want [--config /tmp/nemocua.yaml]", got)
+	cfgFile = "/tmp/noca.yaml"
+	if got := persistentCLIArgs(); len(got) != 2 || got[0] != "--config" || got[1] != "/tmp/noca.yaml" {
+		t.Fatalf("persistentCLIArgs() = %#v, want [--config /tmp/noca.yaml]", got)
 	}
 }

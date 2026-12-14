@@ -999,7 +999,7 @@ func TestNewVMManagerResetsSandboxThroughManagedManifestScope(t *testing.T) {
 	if err := manager.UnlinkSandbox(t.Context(), "sbx-linked"); err != nil {
 		t.Fatal(err)
 	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
+	wantPrefix := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
 	if len(fake.argsHistory) == 0 {
 		t.Fatal("OpenShell was not called")
 	}

@@ -288,7 +288,7 @@ func testOwnedManifest(t *testing.T, goos string) Manifest {
 		Ownership:          OwnershipOwned,
 		Lifecycle:          LifecycleStopped,
 		OpenShellVersion:   openshell.Version,
-		Name:               "nemocua-test",
+		Name:               "noca-test",
 		Endpoint:           "https://127.0.0.1:8080",
 		Port:               8080,
 		CLIPath:            cli,
@@ -400,7 +400,7 @@ func TestDestroyOperationRejectsDifferentGatewayIdentity(t *testing.T) {
 	}
 
 	other := manifest
-	other.Name = "nemocua-other"
+	other.Name = "noca-other"
 	if err := SaveDestroyOperation(other); err == nil || !strings.Contains(err.Error(), "different managed gateway") {
 		t.Fatalf("conflicting operation error = %v", err)
 	}
@@ -442,7 +442,7 @@ func TestExistingStableLifecycleManifestsStillRoundTrip(t *testing.T) {
 func TestNewOwnedPersistsProvisioningManifestBeforeCredentialGeneration(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("DOCKER_HOST", "unix:///tmp/nemocua-test-docker.sock")
+	t.Setenv("DOCKER_HOST", "unix:///tmp/noca-test-docker.sock")
 	binDir := filepath.Join(home, "bin")
 	if err := os.MkdirAll(binDir, 0o700); err != nil {
 		t.Fatal(err)
@@ -497,7 +497,7 @@ func testNewOwnedResumeAfterArtifactInterruption(t *testing.T, failAt int) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("DOCKER_HOST", "unix:///tmp/nemocua-test-docker.sock")
+	t.Setenv("DOCKER_HOST", "unix:///tmp/noca-test-docker.sock")
 	runtime := artifactInterruptionRuntime(t, home)
 	inspector := &fakeStateInspector{alive: map[int]bool{}, processes: map[int]ProcessState{}}
 	manager := artifactInterruptionManager(inspector)
@@ -1606,7 +1606,7 @@ func TestStartRefusesProvisioningRendererDrift(t *testing.T) {
 
 func TestRenderTOMLUsesAuthenticatedV014Contract(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "gateway")
-	v := Manifest{Name: "nemocua-test", Port: 8080, TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "tls", "jwt"), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorImage: SupervisorImage}
+	v := Manifest{Name: "noca-test", Port: 8080, TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "tls", "jwt"), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorImage: SupervisorImage}
 	got := renderTOML(v)
 	for _, want := range []string{"disable_tls = false", "version = 2", `compute_driver = "docker"`, "allow_unauthenticated_users = false", `image_pull_policy = "if_not_present"`, `grpc_endpoint = "https://127.0.0.1:8080"`, SupervisorImage} {
 		if !strings.Contains(got, want) {
@@ -1624,7 +1624,7 @@ func TestRenderTOMLUsesAuthenticatedV014Contract(t *testing.T) {
 }
 
 func TestRenderEnvAllowsAuthenticatedSandboxCallbacks(t *testing.T) {
-	v := Manifest{Name: "nemocua-test", DockerHost: "unix:///var/run/docker.sock", ConfigPath: "/tmp/gateway.toml", Port: 8080, DataDir: "/tmp/data"}
+	v := Manifest{Name: "noca-test", DockerHost: "unix:///var/run/docker.sock", ConfigPath: "/tmp/gateway.toml", Port: 8080, DataDir: "/tmp/data"}
 	got, err := renderEnv(v)
 	if err != nil {
 		t.Fatal(err)
@@ -1632,7 +1632,7 @@ func TestRenderEnvAllowsAuthenticatedSandboxCallbacks(t *testing.T) {
 	if !strings.Contains(got, "OPENSHELL_BIND_ADDRESS=\"0.0.0.0\"\n") || !strings.Contains(got, "DOCKER_HOST=\"unix:///var/run/docker.sock\"\n") {
 		t.Fatalf("gateway.env does not preserve callback/Docker contract:\n%s", got)
 	}
-	if !strings.Contains(got, "OPENSHELL_REPLICA_ID=\"nemocua-test\"\n") {
+	if !strings.Contains(got, "OPENSHELL_REPLICA_ID=\"noca-test\"\n") {
 		t.Fatal("gateway replica identity must remain stable across process restarts")
 	}
 }
@@ -1749,7 +1749,7 @@ func TestManifestRejectsUnknownFieldsAndEscapingOwnedPaths(t *testing.T) {
 		t.Fatalf("Load() error = %v, want unknown-field rejection", err)
 	}
 	now := time.Now().UTC()
-	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "nemocua-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.noca.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
+	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "noca-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.noca.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
 	if err := v.ValidateCompatible(); err == nil || !strings.Contains(err.Error(), "escapes") {
 		t.Fatalf("Validate() error = %v, want containment failure", err)
 	}
@@ -1906,7 +1906,7 @@ func TestSystemdUnitEnvironmentSupportsInspectionAndSpecialPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := Manifest{
-		Name: "nemocua-linux", GatewayBinary: "/home/A B%$/openshell-gateway",
+		Name: "noca-linux", GatewayBinary: "/home/A B%$/openshell-gateway",
 		ConfigPath: "/home/A B%$/gateway.toml", DataDir: "/home/A B%$/data",
 		DockerHost: "unix:///var/run/docker.sock", Port: 8081,
 	}

@@ -365,7 +365,7 @@ func TestInferenceRoutesTableShowsCapabilityColumn(t *testing.T) {
 		Routes: []state.Route{
 			// alias/provider/model deliberately avoid the substring "parser"
 			// so finding it proves the cap column rendered the capability.
-			{Alias: "nemocua/vision", ProviderID: "nvcf-omni", Model: "omni-vl", Capability: "parser", TimeoutSec: 30},
+			{Alias: "noca/vision", ProviderID: "nvcf-omni", Model: "omni-vl", Capability: "parser", TimeoutSec: 30},
 		},
 	})
 
@@ -555,7 +555,7 @@ func TestSetupWizardSubmitSubstitutesCustomModel(t *testing.T) {
 		"provider_source": "nvidia-prod",
 		"model":           customModelLabel,
 		"model_custom":    "my/custom-model",
-		"alias":           "nemocua/x",
+		"alias":           "noca/x",
 		"timeout":         "60",
 	})
 

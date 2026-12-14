@@ -58,7 +58,7 @@ func installTaskSandboxRecord(t *testing.T, record sandbox.Record) {
 }
 
 func managedTaskArgs(args ...string) []string {
-	return append([]string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default"}, args...)
+	return append([]string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default"}, args...)
 }
 
 func TestCodexExplicitApprovalFlagRejectedBeforeLinkOrExecution(t *testing.T) {
@@ -434,7 +434,7 @@ func TestTaskStatusPrintsHarnessJSON(t *testing.T) {
 	if !strings.Contains(stdout.String(), `"state": "running"`) {
 		t.Fatalf("stdout = %q", stdout.String())
 	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default"}
+	wantPrefix := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default"}
 	if len(fakeRuntime.args) < len(wantPrefix) || strings.Join(fakeRuntime.args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
 		t.Fatalf("legacy task record used an unscoped runtime: %#v", fakeRuntime.args)
 	}
@@ -452,7 +452,7 @@ func TestTaskListUsesRecordedGatewayAndWorkspace(t *testing.T) {
 	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:              "sbx_scoped",
 		Mode:            "managed",
-		GatewayName:     "nemocua-test",
+		GatewayName:     "noca-test",
 		GatewayEndpoint: "https://127.0.0.1:8080",
 		Workspace:       "default",
 	})
@@ -470,7 +470,7 @@ func TestTaskListUsesRecordedGatewayAndWorkspace(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 	wantPrefix := []string{
-		"--gateway", "nemocua-test",
+		"--gateway", "noca-test",
 		"--gateway-endpoint", "https://127.0.0.1:8080",
 		"--workspace", "default",
 		"sandbox", "exec", "-n", "sbx_scoped",
@@ -485,7 +485,7 @@ func TestTaskClientRejectsIncompleteGatewayBinding(t *testing.T) {
 	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:          "sbx_incomplete",
 		Mode:        "managed",
-		GatewayName: "nemocua-owned",
+		GatewayName: "noca-owned",
 	})
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()

@@ -110,7 +110,7 @@ assert_manifest_binary_hash() {
         die "manifest CLI hash drift: actual=${actual}, recorded=${recorded}"
 }
 
-TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/nemocua-e2e.XXXXXX")"
+TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/noca-e2e.XXXXXX")"
 CLI="${TMP_ROOT}/noca"
 
 ROUTER_CONFIG_EXISTED=0
@@ -128,7 +128,7 @@ ORIGINAL_ACTIVE=""
 OS_BIN=""
 GW=""
 EP=""
-DECOY="nemocua-e2e-decoy-$$"
+DECOY="noca-e2e-decoy-$$"
 
 cleanup() {
     local rc=$?
@@ -351,7 +351,7 @@ if [[ "${RUN_TUI_LOG_SMOKE}" == "1" ]]; then
     log "Smoke-test the interactive managed log viewer"
     "${OS_BIN}" --gateway "${GW}" --gateway-endpoint "${EP}" --workspace default \
         sandbox exec --name "${SB}" --no-tty --timeout 15 -- sh -lc \
-        'mkdir -p /sandbox/logs && printf "nemocua-e2e-log\n" >> /sandbox/logs/run_with_harness.log'
+        'mkdir -p /sandbox/logs && printf "noca-e2e-log\n" >> /sandbox/logs/run_with_harness.log'
     E2E_CLI="${CLI}" E2E_SB="${SB}" \
     OPENSHELL_GATEWAY="${DECOY}" OPENSHELL_GATEWAY_ENDPOINT="http://127.0.0.1:9" \
     OPENSHELL_WORKSPACE="intentionally-wrong-workspace" expect <<'EXPECT_SCRIPT'

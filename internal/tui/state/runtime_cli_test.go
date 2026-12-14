@@ -1199,7 +1199,7 @@ func TestRuntimeRouteTestRecordsLocalTelemetry(t *testing.T) {
 	waitForSnapshot(t, runtime, hasRouteTelemetry)
 }
 
-func TestSubprocessCommandRunnerUsesNeMoCUABranding(t *testing.T) {
+func TestSubprocessCommandRunnerUsesNOCABranding(t *testing.T) {
 	_, err := subprocessCommandRunner{}.Run(context.Background(), nil, "status")
 	if err == nil {
 		t.Fatal("Run() error = nil, want missing binary error")
@@ -1209,7 +1209,7 @@ func TestSubprocessCommandRunnerUsesNeMoCUABranding(t *testing.T) {
 	}
 }
 
-func TestRunCLIJSONUsesNeMoCUABranding(t *testing.T) {
+func TestRunCLIJSONUsesNOCABranding(t *testing.T) {
 	backend := &CLIBackend{Commands: staticCommandRunner{output: []byte("NAME TYPE\n")}}
 	var out struct{}
 	err := backend.runCLIJSON(context.Background(), nil, &out, "router", "provider", "list")
@@ -1882,13 +1882,13 @@ func commandHasSequence(args []string, parts ...string) bool {
 }
 
 func TestRouterRouteUpdateOperationIncludesCapability(t *testing.T) {
-	op := routerRouteUpdateOperation("nemocua/old", "noca/general", ProviderKind("nvidia"), "m", "chat", 60)
+	op := routerRouteUpdateOperation("noca/old", "noca/general", ProviderKind("nvidia"), "m", "chat", 60)
 	joined := strings.Join(op.Args, " ")
 	if !strings.Contains(joined, "--capability chat") {
 		t.Fatalf("update args missing --capability chat: %v", op.Args)
 	}
 	// oldAlias must be a positional arg (no --flag), before the named flags.
-	if !strings.Contains(joined, "route update nemocua/old --alias noca/general") {
+	if !strings.Contains(joined, "route update noca/old --alias noca/general") {
 		t.Fatalf("update args have wrong positional/ordering: %v", op.Args)
 	}
 }

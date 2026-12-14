@@ -30,7 +30,7 @@ func stubManagedGatewayManifest(t *testing.T) {
 	t.Helper()
 	original := loadGatewayManifest
 	loadGatewayManifest = func() (managedgateway.Manifest, error) {
-		return managedgateway.Manifest{Name: "nemocua-test", Endpoint: "https://127.0.0.1:8080", Ownership: managedgateway.OwnershipOwned, Lifecycle: managedgateway.LifecycleRunning}, nil
+		return managedgateway.Manifest{Name: "noca-test", Endpoint: "https://127.0.0.1:8080", Ownership: managedgateway.OwnershipOwned, Lifecycle: managedgateway.LifecycleRunning}, nil
 	}
 	t.Cleanup(func() { loadGatewayManifest = original })
 }
@@ -172,7 +172,7 @@ func TestRunSandboxLogViewerUsesManagedManifestScopeForEveryLoad(t *testing.T) {
 	if err := runSandboxLogViewer("logs"); err != nil {
 		t.Fatal(err)
 	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
+	wantPrefix := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
 	if len(fake.argsHistory) != 2 {
 		t.Fatalf("calls = %#v", fake.argsHistory)
 	}
@@ -350,7 +350,7 @@ func TestSandboxMCPSyncReportsRestartFailure(t *testing.T) {
 	}
 }
 
-func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
+func TestSandboxToolsRunsNOCAAgentCatalogForFullSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	stubManagedGatewayManifest(t)
@@ -377,7 +377,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.noca_runs", "tools"}
+	wantArgs := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.noca_runs", "tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("last args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -401,7 +401,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 	}
 }
 
-func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
+func TestSandboxToolsRunsNOCAAgentCatalogForLiteSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	stubManagedGatewayManifest(t)
@@ -420,7 +420,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native", "python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-tools"}
+	wantArgs := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native", "python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -618,7 +618,7 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 		Lite:              true,
 		OpenShellObjectID: "obj-json",
 		Workspace:         "default",
-		GatewayName:       "nemocua-test",
+		GatewayName:       "noca-test",
 		GatewayEndpoint:   "https://127.0.0.1:8080",
 		OpenShellVersion:  "v0.0.106",
 		SandboxPackage:    "noca-ubuntu-24.04",
@@ -645,7 +645,7 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 		if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
 			t.Fatalf("%s stdout is not JSON: %v; stdout=%q", name, err, stdout.String())
 		}
-		if payload.Sandbox.ID != "sbx-json" || payload.Sandbox.ObjectID != "obj-json" || payload.Sandbox.Workspace != "default" || payload.Sandbox.Gateway != "nemocua-test" {
+		if payload.Sandbox.ID != "sbx-json" || payload.Sandbox.ObjectID != "obj-json" || payload.Sandbox.Workspace != "default" || payload.Sandbox.Gateway != "noca-test" {
 			t.Fatalf("%s payload = %#v", name, payload.Sandbox)
 		}
 		if payload.Sandbox.Interface != "lite" {
@@ -924,7 +924,7 @@ func TestSandboxCreateRequiresCodexForPublishedImage(t *testing.T) {
 	for _, flags := range []sandboxCreateFlags{
 		{codex: true},
 		{codex: true, agentImage: sandboxpkg.CodexSandboxBaseImage},
-		{codex: true, agentImage: "nemocua-codex:local"},
+		{codex: true, agentImage: "noca-codex:local"},
 		{agentImage: sandboxpkg.DefaultSandboxBaseImage},
 		{baseTag: "v0.1.0"},
 	} {
@@ -1539,7 +1539,7 @@ func TestProductionSandboxLinkerResolvesRecordWorkspaceScope(t *testing.T) {
 	if _, err := runtime.Run(t.Context(), "policy", "get", record.ID); err != nil {
 		t.Fatal(err)
 	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
+	wantPrefix := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
 	if len(fake.args) < len(wantPrefix) || strings.Join(fake.args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
 		t.Fatalf("linker args = %#v", fake.args)
 	}

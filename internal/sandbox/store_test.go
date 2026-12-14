@@ -275,13 +275,13 @@ func TestRecordManagedGatewayWorkspace(t *testing.T) {
 	}{
 		{name: "legacy unbound defaults", record: Record{ID: "legacy"}, workspace: "default"},
 		{name: "legacy unbound workspace", record: Record{ID: "legacy", Workspace: "other"}, workspace: "other"},
-		{name: "exact", record: Record{ID: "exact", GatewayName: "nemocua-owned", GatewayEndpoint: "https://127.0.0.1:18080", Workspace: "other"}, workspace: "other"},
-		{name: "incomplete", record: Record{ID: "incomplete", GatewayName: "nemocua-owned"}, wantErr: "incomplete gateway binding"},
+		{name: "exact", record: Record{ID: "exact", GatewayName: "noca-owned", GatewayEndpoint: "https://127.0.0.1:18080", Workspace: "other"}, workspace: "other"},
+		{name: "incomplete", record: Record{ID: "incomplete", GatewayName: "noca-owned"}, wantErr: "incomplete gateway binding"},
 		{name: "mismatch", record: Record{ID: "mismatch", GatewayName: "external", GatewayEndpoint: "https://external"}, wantErr: "does not match"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			workspace, err := tc.record.ManagedGatewayWorkspace("nemocua-owned", "https://127.0.0.1:18080")
+			workspace, err := tc.record.ManagedGatewayWorkspace("noca-owned", "https://127.0.0.1:18080")
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
 					t.Fatalf("error = %v, want %q", err, tc.wantErr)
@@ -1928,7 +1928,7 @@ func TestManagerListMatchesCompleteSandboxIdentity(t *testing.T) {
 
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `[
   {"id":"obj-other-workspace","name":"shared-name","workspace":"other","phase":"Running","labels":{}},
-  {"id":"obj-replacement","name":"shared-name","workspace":"default","phase":"Running","labels":{"nemocua.dev/managed-by":"noca-cli","nemocua.dev/installation-id":"installation-one"}}
+  {"id":"obj-replacement","name":"shared-name","workspace":"default","phase":"Running","labels":{"noca.dev/managed-by":"noca-cli","noca.dev/installation-id":"installation-one"}}
 ]`}}
 	manager := NewManager(store, runtime, fakePackages{}, io.Discard)
 	manager.Now = func() time.Time { return time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC) }

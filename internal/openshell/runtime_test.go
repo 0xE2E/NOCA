@@ -285,7 +285,7 @@ esac
 	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.CreateSandboxOwnedAtGatewayWithEnv(t.Context(), "nemocua-owned", "https://127.0.0.1:18080", "default", "one", packagePath, nil, nil); err != nil {
+	if _, err := r.CreateSandboxOwnedAtGatewayWithEnv(t.Context(), "noca-owned", "https://127.0.0.1:18080", "default", "one", packagePath, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	hash, err := sandboxpkg.DirectoryHash(packagePath)
@@ -305,7 +305,7 @@ esac
 		t.Fatal(err)
 	}
 	args := strings.Split(strings.TrimSpace(string(data)), "\n")
-	wantPrefix := []string{"--gateway", "nemocua-owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "default", "sandbox", "create"}
+	wantPrefix := []string{"--gateway", "noca-owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "default", "sandbox", "create"}
 	if len(args) < len(wantPrefix) || !reflect.DeepEqual(args[:len(wantPrefix)], wantPrefix) {
 		t.Fatalf("create args = %#v, want prefix %#v", args, wantPrefix)
 	}
