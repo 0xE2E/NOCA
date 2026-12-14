@@ -108,6 +108,16 @@ func TestServiceInstallAndRemove(t *testing.T) {
 		t.Fatal(calls)
 	}
 }
+func TestRelayLabelAndLogPath(t *testing.T) {
+	service := Service{Home: t.TempDir(), Target: "sandbox", Instance: "instance"}
+	if !strings.HasPrefix(service.Label(), "com.nvidia.noca.relay.") {
+		t.Fatalf("unexpected relay label %q", service.Label())
+	}
+	if want := filepath.Join(service.Home, ".noca", "relay", service.Label()+".log"); service.logPath() != want {
+		t.Fatalf("log path = %q, want %q", service.logPath(), want)
+	}
+}
+
 func TestServiceArgumentEscaping(t *testing.T) {
 	service := Service{Executable: "/tmp/a & b", Target: "x<&", Instance: "i", Config: "/tmp/a % $ b"}
 	var decoded any
