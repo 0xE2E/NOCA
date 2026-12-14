@@ -156,8 +156,8 @@ The script accepts `all`, `codex`, `claude`, or `agents`. Use `noca agent-skill 
 The latest repository release may not include CLI skill assets. Replace `X.Y.Z` with an actual CLI release version to select both script and archive:
 
 ```bash
-export NOCA_AGENT_SKILL_VERSION='X.Y.Z'
-curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NOCA_AGENT_SKILL_VERSION#v}/install-agent-skill.sh" | sh -s -- --agent codex
+NOCA_TAG='vX.Y.Z'
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NOCA_TAG#v}/install-agent-skill.sh" | NOCA_AGENT_SKILL_VERSION="$NOCA_TAG" sh -s -- --agent codex
 ```
 
 An optional leading `v` is accepted; development versions use `X.Y.Z-dev-vN`. `NOCA_INSTALL_VERSION` controls the CLI installer separately. Release scripts use anonymous downloads; private assets require a separate authenticated download.

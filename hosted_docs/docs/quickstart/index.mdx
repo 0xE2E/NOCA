@@ -187,12 +187,18 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 ### 2. Build the CLI and start the gateway
 
-1. **Build the CLI in the same Bash terminal.**
+1. **Select a release and build its CLI in the same Bash terminal.**
 
-   If you already have a checkout, run these commands from its root starting with `go build`:
+   Choose a [NOCA release](https://github.com/NVIDIA/NOCA/releases) with `noca_` CLI archives, signed `noca-controllers-` packages and `agent-image.json`. Enter its full tag, including the leading `v`. Keep this terminal open so the desktop and sandbox use the same tag. A source build alone cannot supply those artifacts.
 
    ```bash
-   git clone https://github.com/NVIDIA/NOCA.git
+   read -r -p 'NOCA release tag: ' NOCA_TAG
+   ```
+
+   In a fresh directory, clone the selected tag. If your checkout is already at that tag, start at `go build` in its root.
+
+   ```bash
+   git clone https://github.com/NVIDIA/NOCA.git --branch "$NOCA_TAG" --single-branch
    cd NOCA
    go build -o noca .
    export PATH="$PWD:$PATH"
@@ -296,10 +302,10 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 1. **Create or register the Ubuntu desktop.**
 
-   **macOS/Linux:** Create a managed Multipass desktop:
+   **macOS/Linux:** Check `multipass list` before creating the desktop. If `noca-vm-base` already exists, the CLI clones its installed controllers. To test a different release, use a fresh base or a clean host. The tag selects the package when provisioning a new base.
 
    ```bash
-   noca vm create
+   noca vm create --service-tag "$NOCA_TAG"
    noca vm list
    ```
 
@@ -308,7 +314,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    **Windows (WSL2):** Register the existing desktop prepared during WSL2 setup. Run this command by itself:
 
    ```bash
-   noca vm add
+   noca vm add --service-tag "$NOCA_TAG"
    ```
 
    At the prompts, choose `byovm`, enter an unused target name, and supply the desktop's SSH address, port, username and password. Use the account that owns its graphical session. Wait for registration to finish, then check the target list:
@@ -369,10 +375,10 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 2. **Create the sandbox.**
 
-   Use an unused sandbox name; this guide uses `docs-native`. Select the published image tag explicitly:
+   Use an unused sandbox name; this guide uses `docs-native`. Pull and verify the image for the release you selected in step 2. Development releases do not update `latest`.
 
    ```bash
-   noca sandbox create --name docs-native --base-tag v0.0.1-dev-v3
+   noca sandbox create --name docs-native --base-tag "$NOCA_TAG" --pull-policy always
    ```
 
    If creation offers to link a target interactively, decline and use the explicit link command in the next step.

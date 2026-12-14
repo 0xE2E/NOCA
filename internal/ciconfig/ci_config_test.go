@@ -460,7 +460,9 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			"git clone https://github.com/NVIDIA/NOCA.git", "go build -o noca .",
+			`git clone https://github.com/NVIDIA/NOCA.git --branch "$NOCA_TAG"`, "go build -o noca .",
+			`noca vm create --service-tag "$NOCA_TAG"`, `noca vm add --service-tag "$NOCA_TAG"`,
+			`--base-tag "$NOCA_TAG" --pull-policy always`,
 			"DOCKER_HOST", "noca gateway start", "noca router provider create",
 			"noca sandbox create", "noca task start", "noca task result",
 		},
@@ -521,6 +523,9 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 		},
 		"docs/cli/README.md": {
 			"services-v<version>",
+			"noca_<version>_<os>_<arch>.tar.gz",
+			repositoryURL + "/releases/download/$NOCA_TAG/install.sh",
+			repositoryURL + "/releases/download/$NOCA_TAG/install-agent-skill.sh",
 			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
 		},
 		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},

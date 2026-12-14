@@ -34,13 +34,33 @@ Repository visibility does not change package visibility or grant model-provider
 
 ### Install
 
-Use the CLI archives from [NVIDIA/NOCA Releases](https://github.com/NVIDIA/NOCA/releases), or [build from source](#build-from-source). CLI archives are named `nemocua_<version>_<os>_<arch>.tar.gz`, where `os` is `linux` or `darwin` and `arch` is `amd64` or `arm64`. Check the selected archive against the release's `checksums.txt` before extracting it. Keep the included legal notices and third-party licenses.
+Use the CLI archives from [NVIDIA/NOCA Releases](https://github.com/NVIDIA/NOCA/releases), or [build from source](#build-from-source). CLI archives are named `noca_<version>_<os>_<arch>.tar.gz`, where `os` is `linux` or `darwin` and `arch` is `amd64` or `arm64`. Check the selected archive against the release's `checksums.txt` before extracting it. Keep the included legal notices and third-party licenses.
 
-The installer URL below is a placeholder pending GitHub migration. Do not run this command until the URL is updated. The checked-in installer now downloads versioned GitHub CLI release assets and verifies their checksums.
+Choose a release containing NOCA archives. In Bash, enter its full tag, including the leading `v`. Keep the same shell open for the following steps.
 
 ```bash
-curl -LsSf https://docs-migration-pending.invalid/noca-cli/install.sh | sh
+read -r -p 'NOCA release tag: ' NOCA_TAG
 ```
+
+**Public release.** The installer checks the archive against the checksums for the selected tag.
+
+```bash
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install.sh" | NOCA_INSTALL_VERSION="$NOCA_TAG" sh
+export PATH="$HOME/.local/bin:$PATH"
+noca version
+```
+
+**Private release.** Download the archive and `checksums.txt` with an authenticated GitHub CLI. For example, on Apple silicon, run this in an empty directory after setting `NOCA_TAG`:
+
+```bash
+archive="noca_${NOCA_TAG#v}_darwin_arm64.tar.gz"
+gh release download "$NOCA_TAG" --repo NVIDIA/NOCA --pattern "$archive" --pattern checksums.txt &&
+  awk -v name="$archive" '$2 == name {print}' checksums.txt | shasum -a 256 -c - &&
+  tar -xzf "$archive" &&
+  ./noca version
+```
+
+Use `./noca` for that download or add the extracted directory to your PATH. If no release has the NOCA archives yet, [build from source](#build-from-source). Full sandbox testing also needs matching signed controllers and an agent image.
 
 ### Install Agent Skill
 
@@ -50,15 +70,24 @@ Install the editable `noca-cli` skill for local Codex, Claude, and generic agent
 noca agent-skill install
 ```
 
-The hosted skill installer is also pending migration. The URL below is a placeholder, not a download endpoint:
+To install the skill without the CLI, use the same public release tag as above:
 
 ```bash
-curl -LsSf https://docs-migration-pending.invalid/noca-cli/install-agent-skill.sh | sh
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install-agent-skill.sh" | NOCA_AGENT_SKILL_VERSION="$NOCA_TAG" sh
 ```
 
 The packaged skill source lives in `agent_skills/noca-cli/`. Use `noca agent-skill install` from the installed CLI. The release workflow also publishes a checksummed `noca-cli.tar.gz` skill archive and `install-agent-skill.sh`.
 
 ### Usage
+
+After [starting the gateway](#openshell-gateway-lifecycle), use the same development release tag for the CLI, controllers and agent. Start with a fresh Multipass base. A previously provisioned `noca-vm-base` can reuse its installed controllers even with an explicit tag.
+
+```bash
+noca vm create --service-tag "$NOCA_TAG"
+noca sandbox create --name smoke-main --base-tag "$NOCA_TAG" --pull-policy always
+```
+
+The examples below show independent commands. Unpinned sandbox creation requires a published `latest` image.
 
 ```bash
 # Create a VM first or later
@@ -979,7 +1008,7 @@ To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`,
 
 ### Release packaging
 
-Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](../../.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
+Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](../../.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `noca_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
 
 The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `noca-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NOCA_INSTALL_VERSION` and `NOCA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NOCA_INSTALL_BASE_URL` and `NOCA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Documentation uses Fern validation, preview, staging, and production workflows. See [the hosted-docs guide](../../hosted_docs/README.md#fern-automation) for Fern credentials, triggers, and production environment setup.
 

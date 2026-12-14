@@ -7,6 +7,8 @@ Run these commands on the operator host after checking [platform requirements](/
 
 ## Install the CLI
 
+Check [Releases](https://github.com/NVIDIA/NOCA/releases) for `noca_<version>_<os>_<arch>.tar.gz`, `checksums.txt` and `install.sh`. The following shortcut works when GitHub's latest public release contains those files. For a prerelease, [select a specific release](#select-a-cli-release). For private assets, use an authenticated download or [build from source](#build-from-source).
+
 ```bash
 curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -43,7 +45,7 @@ noca agent-skill install
 
 This installs the `noca-cli` skill bundled with your CLI into the Codex, Claude, and shared agents skill directories. Use `--agent codex`, `--agent claude`, or `--agent agents` to select one, or add `--dry-run` to preview changes. No release download is needed for this command.
 
-To install only the skill, without an installed CLI:
+To install only the skill, use this shortcut when the latest public release contains `install-agent-skill.sh`, `noca-cli.tar.gz` and `checksums.txt`.
 
 ```bash
 curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install-agent-skill.sh | sh
