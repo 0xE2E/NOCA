@@ -42,9 +42,9 @@ def main():
             sys.path.insert(0, str(current_dir))
 
         browser_root = os.getenv("NOCA_BROWSER_ROOT") or (
-            r"C:\nemocua-browsers"
+            r"C:\noca-browsers"
             if sys.platform == "win32"
-            else os.path.expanduser("~/.nemocua-browsers")
+            else os.path.expanduser("~/.noca-browsers")
         )
         os.environ.setdefault("NOCA_BROWSER_ROOT", browser_root)
         os.environ.setdefault(

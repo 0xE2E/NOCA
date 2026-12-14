@@ -5,7 +5,7 @@
 
 set -euo pipefail
 
-BROWSER_ROOT="${NOCA_BROWSER_ROOT:-$HOME/.nemocua-browsers}"
+BROWSER_ROOT="${NOCA_BROWSER_ROOT:-$HOME/.noca-browsers}"
 
 is_snap_chromium() {
     local candidate=$1
@@ -123,7 +123,7 @@ fi
 
 PROFILE_DIR="${BROWSER_USER_DATA_DIR:-$BROWSER_ROOT/profile/default}"
 if is_snap_chromium "$CHROMIUM_EXEC" && [ "${NOCA_FORCE_BROWSER_USER_DATA_DIR:-}" != "1" ]; then
-    PROFILE_DIR="$HOME/snap/chromium/common/nemocua-profile/default"
+    PROFILE_DIR="$HOME/snap/chromium/common/noca-profile/default"
 fi
 
 # Create profile directory if it doesn't exist

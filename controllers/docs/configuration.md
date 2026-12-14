@@ -71,7 +71,7 @@ capacity constraints, not switches that enable additional API behavior.
 | `BROWSER_WSS_URL` | Browser WebSocket connection setting |
 | `BROWSER_USER_DATA_DIR` | Automation profile path outside Linux shared-profile ownership |
 | `BROWSER_DOWNLOADS_PATH` | Download directory |
-| `NOCA_BROWSER_ROOT` | Launcher profile/cache root; defaults to `~/.nemocua-browsers` or `C:\nemocua-browsers` |
+| `NOCA_BROWSER_ROOT` | Launcher profile/cache root; defaults to `~/.noca-browsers` or `C:\noca-browsers` |
 | `BROWSER_CDP_LAUNCHER` | Optional executable recovery-launcher path |
 | `BROWSER_USE_LOG_LEVEL` | Runtime logging level |
 | `BROWSER_USE_HIDE_CONSOLE` | Windows console visibility |

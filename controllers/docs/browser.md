@@ -28,7 +28,7 @@ CDP endpoint. For example on Linux, in one terminal:
 
 ```bash
 chromium --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 \
-  --user-data-dir="$HOME/.nemocua-browser-demo" --headless=new about:blank
+  --user-data-dir="$HOME/.noca-browser-demo" --headless=new about:blank
 ```
 
 In the controller terminal, use `BROWSER_CDP_URL=http://127.0.0.1:9222` instead of

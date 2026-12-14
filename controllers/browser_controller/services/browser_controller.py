@@ -274,9 +274,9 @@ class BrowserUseUtil(BaseModel):
             browser_root = os.getenv("NOCA_BROWSER_ROOT")
             if not browser_root:
                 browser_root = (
-                    r"C:\nemocua-browsers"
+                    r"C:\noca-browsers"
                     if platform.system() == "Windows"
-                    else str(Path.home() / ".nemocua-browsers")
+                    else str(Path.home() / ".noca-browsers")
                 )
             persistent_profile_dir = Path(
                 os.getenv("BROWSER_USER_DATA_DIR")
