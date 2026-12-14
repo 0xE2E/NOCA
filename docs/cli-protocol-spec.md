@@ -71,7 +71,7 @@ OpenShell release archives and their separate official checksum manifests use fi
 | Property | Current behavior |
 |---|---|
 | Launch mechanism | `openshell sandbox exec -n <sandbox> --no-tty --timeout 5 -- sh -lc "<nohup command>"` |
-| In-sandbox entrypoint | `python3 -m nemocua_agent` (native); `python3 /app/run_with_harness.py` (Codex) |
+| In-sandbox entrypoint | `python3 -m noca_agent` (native); `python3 /app/run_with_harness.py` (Codex) |
 | Input protocol | CLI flags only |
 | Output protocol | Human-readable stdout for command status; JSON payloads are pretty-printed for read commands |
 | Task tracking | Local sandbox metadata (`active_task_id`, `active_task_runs_dir`, `last_task_start_at`) plus harness state under the internal runs directory |
@@ -86,7 +86,7 @@ OpenShell release archives and their separate official checksum manifests use fi
 
 When a pull is required for a `ghcr.io` image and both `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
 
-When `--pull-policy` is omitted, an untagged image or `:latest` is always refreshed, while a versioned tag or digest is pulled only if absent locally. Explicit `always` forces a pull, `missing` reuses a local hit and pulls on a miss, and `never` requires a local hit without logging in. The CLI passes a temporary `DOCKER_CONFIG` to OpenShell only when it authenticated to the registry, and removes that config after creation or failure; pulled layers remain in the local Docker cache. A rollback selects a previously validated version with `--base-tag <tag>` and creates a replacement sandbox; changing defaults does not mutate existing sandboxes. If `AWS_ENV=1`, registry login and pulling are skipped and default sandbox creation uses the already-present local image `nemocua-agent:latest`, including in Lite mode (Codex mode uses `nemocua/agent:latest`). Unset, `0`, and other AWS values retain the registry behavior.
+When `--pull-policy` is omitted, an untagged image or `:latest` is always refreshed, while a versioned tag or digest is pulled only if absent locally. Explicit `always` forces a pull, `missing` reuses a local hit and pulls on a miss, and `never` requires a local hit without logging in. The CLI passes a temporary `DOCKER_CONFIG` to OpenShell only when it authenticated to the registry, and removes that config after creation or failure; pulled layers remain in the local Docker cache. A rollback selects a previously validated version with `--base-tag <tag>` and creates a replacement sandbox; changing defaults does not mutate existing sandboxes. If `AWS_ENV=1`, registry login and pulling are skipped and default sandbox creation uses the already-present local image `noca-agent:latest`, including in Lite mode (Codex mode uses `nemocua/agent:latest`). Unset, `0`, and other AWS values retain the registry behavior.
 
 `--skip-image-verification` explicitly bypasses native/Lite agent image signature verification for one creation. It also skips registry manifest-digest resolution so unsigned local images without `RepoDigests` can be used. Pair it with `--pull-policy never` to require the selected local image without pulling. Creation records `image_verification_skipped: true` in local sandbox metadata and JSON output. The default remains verification enabled; package compatibility, ownership checks and MCP runtime protection checks are unchanged.
 
@@ -160,7 +160,7 @@ noca task feedback list <target> --task-id <id>
 noca task feedback show <target> --task-id <id> --request-id <id>
 ```
 
-Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
+Native tasks invoke `python3 -m noca_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
 
 ### 2.3 Control Commands
 
@@ -234,7 +234,7 @@ The agent stores Lite state in `<state_dir>/lite.sqlite3`, separate from `tasks.
 noca task send sbx_lite --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 
 # OpenShell exec argv
-openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.noca/mcp/servers.yaml] --state-dir /app/.noca_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
+openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' noca-native python3 -m noca_agent --config /app/config/config.toml [--mcp-registry /sandbox/.noca/mcp/servers.yaml] --state-dir /app/.noca_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 ```
 
 Lite sandboxes require `agent_runtime: native` and the current native agent commands. Create Lite sandboxes with `noca sandbox create --lite`.
@@ -268,7 +268,7 @@ The CLI invokes the harness entrypoint with an internal runs directory:
 
 ```sh
 # Native runtime
-python3 -m nemocua_agent --config /app/config/config.toml \
+python3 -m noca_agent --config /app/config/config.toml \
   --mcp-registry /sandbox/.noca/mcp/servers.yaml \
   --state-dir /app/.noca_runs <command> ...
 # Codex runtime

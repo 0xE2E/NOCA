@@ -35,7 +35,7 @@ The test deliberately does **not** link a VM. Consequently it does not run VM li
 
 [`cmd/gateway_persistence_live_test.go`](../cmd/gateway_persistence_live_test.go) is a separate, opt-in canary for the restart behavior that `managed_gateway_e2e.sh` does not cover. It creates a sandbox, stops and restarts its gateway, waits beyond OpenShell's 300-second orphan grace period, and confirms that the same OpenShell object and Docker container remain ready. It also verifies that exactly one process holds the gateway database.
 
-The canary requires `lsof`, Cosign, a running Docker daemon exposed through an absolute Unix `DOCKER_HOST`, and a signed native agent image mirrored to ECR with its signatures. AWS mode requires an ECR repository digest; simply tagging a GHCR image with a local name is not sufficient. See [Signed agent setup](../docs/signed-agent.md#aws) for the mirror and registry login requirements. The current live test checks the `nemocua/agent:latest` alias, while native AWS creation uses `nemocua-agent:latest`; prepare both aliases. Replace the repository placeholder below with your signed ECR mirror. For example, with Colima:
+The canary requires `lsof`, Cosign, a running Docker daemon exposed through an absolute Unix `DOCKER_HOST`, and a signed native agent image mirrored to ECR with its signatures. AWS mode requires an ECR repository digest; simply tagging a GHCR image with a local name is not sufficient. See [Signed agent setup](../docs/signed-agent.md#aws) for the mirror and registry login requirements. The current live test checks the `nemocua/agent:latest` alias, while native AWS creation uses `noca-agent:latest`; prepare both aliases. Replace the repository placeholder below with your signed ECR mirror. For example, with Colima:
 
 ```bash
 export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
@@ -45,9 +45,9 @@ mkdir -p "$HOME/.cache/nemocua-live-tests"
 # Authenticate to the ECR mirror first, then preserve its repository digest.
 LIVE_AGENT_REPO='<signed-ecr-agent-repository>'
 docker pull "$LIVE_AGENT_REPO:latest"
-docker tag "$LIVE_AGENT_REPO:latest" nemocua-agent:latest
+docker tag "$LIVE_AGENT_REPO:latest" noca-agent:latest
 docker tag "$LIVE_AGENT_REPO:latest" nemocua/agent:latest
-docker image inspect nemocua-agent:latest nemocua/agent:latest
+docker image inspect noca-agent:latest nemocua/agent:latest
 
 TMPDIR="$HOME/.cache/nemocua-live-tests" \
   NOCA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \

@@ -43,7 +43,7 @@ func TestLiveNativeCredentialDelivery(t *testing.T) {
 	if bytes.Contains(text, []byte("synthetic")) || !bytes.Contains(text, []byte("auth_token_file")) {
 		t.Fatal("sandbox TOML contains a literal or lacks runtime source")
 	}
-	check := exec.Command(python, "-c", "from pathlib import Path;from nemocua_agent.config import load_settings;s=load_settings(Path(__import__('sys').argv[1]));assert s.services.auth_token.get_secret_value()=='synthetic-native-runtime-token';assert 'synthetic-native-runtime-token' not in s.model_dump_json()", path)
+	check := exec.Command(python, "-c", "from pathlib import Path;from noca_agent.config import load_settings;s=load_settings(Path(__import__('sys').argv[1]));assert s.services.auth_token.get_secret_value()=='synthetic-native-runtime-token';assert 'synthetic-native-runtime-token' not in s.model_dump_json()", path)
 	if output, err := check.CombinedOutput(); err != nil {
 		t.Fatalf("agent runtime consumption failed: %v, %s", err, output)
 	}

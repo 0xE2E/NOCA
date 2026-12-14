@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from pydantic_ai import ModelRetry
-from nemocua_agent import transfer as module
+from noca_agent import transfer as module
 
 
 class TransferTests(unittest.IsolatedAsyncioTestCase):
@@ -150,7 +150,7 @@ class TransferRelayTests(unittest.IsolatedAsyncioTestCase):
             module.runtime_identity.reset(token)
 
     async def test_transfer_approval_is_published_without_mcp_servers(self):
-        from nemocua_agent import mcp_relay_transport as transport
+        from noca_agent import mcp_relay_transport as transport
 
         settings = self.settings()
         call = {'call_id': 'transfer-call', 'tool': 'transfer_artifact',

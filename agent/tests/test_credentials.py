@@ -12,8 +12,8 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from nemocua_agent import credentials
-from nemocua_agent.config import (
+from noca_agent import credentials
+from noca_agent.config import (
     ConfigurationError, MCPServerSettings, ModelSettings, ParserSettings,
     ServiceSettings, Settings, TransferSettings, load_settings,
 )
@@ -59,13 +59,13 @@ class CredentialTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
     def test_interruption_after_link_preserves_the_published_key(self):
         """Keep published keys usable even if interruption precedes os.link's return."""
-        from nemocua_agent.mcp_authorization_store import AuthorizationStore
-        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+        from noca_agent.mcp_authorization_store import AuthorizationStore
+        from noca_agent.mcp_oauth import PrivateOAuthStore
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         original_link = os.link
         for kind in ("authorization", "oauth"):
-            module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
+            module = "noca_agent.mcp_authorization_store" if kind == "authorization" else "noca_agent.mcp_oauth"
             with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
                     tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
                         "NOCA_CREDENTIAL_COMMAND": str(command.resolve()), "NOCA_CREDENTIAL_ROOT": vault}):
@@ -121,12 +121,12 @@ class CredentialTests(unittest.TestCase):
     def test_key_publication_race_retires_only_the_losing_key(self):
         """Keep the winner's backend key usable when another creator publishes first."""
         from cryptography.fernet import Fernet
-        from nemocua_agent.mcp_authorization_store import AuthorizationStore
-        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+        from noca_agent.mcp_authorization_store import AuthorizationStore
+        from noca_agent.mcp_oauth import PrivateOAuthStore
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         for kind in ("authorization", "oauth"):
-            module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
+            module = "noca_agent.mcp_authorization_store" if kind == "authorization" else "noca_agent.mcp_oauth"
             with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
                     tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
                         "NOCA_CREDENTIAL_COMMAND": str(command.resolve()), "NOCA_CREDENTIAL_ROOT": vault}):
@@ -156,12 +156,12 @@ class CredentialTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
     def test_failed_key_publication_retires_returned_backend_credentials(self):
         """Retire both stores' unpublished keys after errors and interruptions."""
-        from nemocua_agent.mcp_authorization_store import AuthorizationStore
-        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+        from noca_agent.mcp_authorization_store import AuthorizationStore
+        from noca_agent.mcp_oauth import PrivateOAuthStore
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         for kind in ("authorization", "oauth"):
-            module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
+            module = "noca_agent.mcp_authorization_store" if kind == "authorization" else "noca_agent.mcp_oauth"
             for operation, error_type in (("fsync", OSError), ("link", OSError),
                                           ("fsync", KeyboardInterrupt), ("link", KeyboardInterrupt)):
                 for cleanup_fails in (False, True):
@@ -211,7 +211,7 @@ class CredentialTests(unittest.TestCase):
 
     def test_mutated_header_collisions_fail_before_credential_resolution(self):
         """Reject ambiguous headers from modified settings before fetching secrets."""
-        from nemocua_agent.mcp import server_toolset
+        from noca_agent.mcp import server_toolset
 
         for sources in (
             {"headers_ref": {"Authorization": REF}, "headers_env": {"authorization": "TOKEN"}},
@@ -241,7 +241,7 @@ class CredentialTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
     def test_linux_key_adapter_round_trip_and_retirement_through_cli(self):
-        from nemocua_agent import mcp_host
+        from noca_agent import mcp_host
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         with tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as directory:

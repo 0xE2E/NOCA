@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from nemocua_agent.config import ConfigurationError, load_settings
+from noca_agent.config import ConfigurationError, load_settings
 
 
 VALID = '''
@@ -236,7 +236,7 @@ if __name__ == "__main__":
 
 class ReviewConfigurationTests(unittest.TestCase):
     def test_optional_model_parameters_and_explicit_token_limits(self):
-        from nemocua_agent.config import ModelSettings
+        from noca_agent.config import ModelSettings
         from pydantic import ValidationError
         values = dict(model="m", base_url="https://example.com/v1")
         model = ModelSettings(**values)
@@ -250,7 +250,7 @@ class ReviewConfigurationTests(unittest.TestCase):
             ModelSettings(**values, max_output_tokens=4096, context_window=4096)
 
     def test_profile_model_is_optional_and_loads_for_router_aliases(self):
-        from nemocua_agent.config import ModelSettings
+        from noca_agent.config import ModelSettings
         from pydantic import ValidationError
         values = dict(model="noca/general", base_url="https://example.com/v1")
         self.assertIsNone(ModelSettings(**values).profile_model)
@@ -296,7 +296,7 @@ class ReviewConfigurationTests(unittest.TestCase):
             self.assertEqual(services.terminal_use_url, "https://other.example/terminal")
 
     def test_service_host_and_port_validation(self):
-        from nemocua_agent.config import ServiceSettings
+        from noca_agent.config import ServiceSettings
         from pydantic import ValidationError
         for host in ("https://target", "target:8000", "target:", "user@target", "target/path", "", "host name"):
             with self.subTest(host=host), self.assertRaises(ValidationError):

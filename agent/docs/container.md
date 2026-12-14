@@ -25,7 +25,7 @@ process inspection, with Bash as the agent user's login shell. Both `python` and
 uses only `/usr/bin:/bin` for PATH. These executables are available directly in
 container terminals, independently of the terminal tool. Build tools, project tests and local configuration are excluded from the final
 runtime. Required third-party sources, notices and compliance build inputs are
-retained under `/opt/nemocua/`. `.dockerignore` restricts the build context.
+retained under `/opt/noca/`. `.dockerignore` restricts the build context.
 The runtime includes `python3-venv` so task commands can create Python virtual
 environments.
 The build pins the NVIDIA-managed Ubuntu `24.04` image to the multi-platform
@@ -56,11 +56,11 @@ installed image. Those OpenShell requirements are not agent orchestration code.
 To install the same application artifact locally, export the cached build's wheel:
 
 ```sh
-docker build --target wheel --output type=local,dest=/tmp/nemocua-wheel .
-python -m pip install /tmp/nemocua-wheel/nemocua_agent-*.whl
+docker build --target wheel --output type=local,dest=/tmp/noca-wheel .
+python -m pip install /tmp/noca-wheel/noca_agent-*.whl
 ```
 
-`NOCA_TEST_WHEEL=/tmp/nemocua-wheel/nemocua_agent-0.1.0-py3-none-any.whl`
+`NOCA_TEST_WHEEL=/tmp/noca-wheel/noca_agent-0.1.0-py3-none-any.whl`
 enables the container test that compares every installed application file to the
 exported wheel. Dependency versions are recorded separately; platform-specific
 dependency wheels naturally differ between macOS and Linux.
@@ -156,10 +156,10 @@ Supply credentials at runtime, never as build arguments or Dockerfile environmen
 values. The commands below forward already-set credential environment variables.
 
 ```sh
-docker volume create nemocua-state
+docker volume create noca-state
 docker run --rm --init --read-only --tmpfs /tmp \
   --mount type=bind,src=/absolute/path/agent.toml,dst=/config/agent.toml,readonly \
-  --mount type=volume,src=nemocua-state,dst=/var/lib/noca \
+  --mount type=volume,src=noca-state,dst=/var/lib/noca \
   -e NOCA_AGENT_MODELS__DEFAULT__API_KEY \
   -e NOCA_AGENT_SERVICES__AUTH_TOKEN \
   noca-agent:dev --config /config/agent.toml run \

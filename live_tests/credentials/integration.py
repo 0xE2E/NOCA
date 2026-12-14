@@ -17,8 +17,8 @@ def main():
     run(["gnome-keyring-daemon", "--unlock", "--components=secrets"], b"synthetic-integration-password\n")
     command(root, "configure", "--backend", "secret-service")
     command(root, "doctor")
-    from nemocua_agent import credentials
-    from nemocua_agent.config import load_settings
+    from noca_agent import credentials
+    from noca_agent.config import load_settings
 
     ref = put(root, b"cross-language-synthetic")
     assert credentials.read(ref) == b"cross-language-synthetic"

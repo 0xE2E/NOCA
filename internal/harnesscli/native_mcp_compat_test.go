@@ -17,7 +17,7 @@ import (
 )
 
 func nativeHelpProbe(args []string) bool {
-	return len(args) >= 4 && slices.Equal(args[len(args)-4:], []string{"python3", "-m", "nemocua_agent", "--help"})
+	return len(args) >= 4 && slices.Equal(args[len(args)-4:], []string{"python3", "-m", "noca_agent", "--help"})
 }
 
 func nativeAgentHelp(supportsMCP bool) string {
@@ -64,7 +64,7 @@ func assertNativeCompatibilityArgv(t *testing.T, args []string, supported bool) 
 	if marker < 0 || state < 0 || state+1 >= len(args) {
 		t.Fatalf("invalid sandbox arguments: %v", args)
 	}
-	want := []string{"python3", "-m", "nemocua_agent", "--config", sandboxcfg.ConfigPath}
+	want := []string{"python3", "-m", "noca_agent", "--config", sandboxcfg.ConfigPath}
 	if supported {
 		want = append(want, "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml")
 	}

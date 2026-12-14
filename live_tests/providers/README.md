@@ -14,7 +14,7 @@ python3 live_tests/providers/run.py --vm local-mac nvidia --cli ./noca
 
 Requires host Python 3.9+, Go (unless `--cli` is supplied), Docker, Cosign, and access to
 the native NOCA agent image. `--agent-image` overrides that image; it must have
-the real `nemocua_agent` package and `task_command` support installed. The sandbox
+the real `noca_agent` package and `task_command` support installed. The sandbox
 must support the native agent's Landlock write guard. No custom model loop or
 replacement tools are installed by this test.
 

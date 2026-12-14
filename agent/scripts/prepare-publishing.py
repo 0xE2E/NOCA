@@ -27,7 +27,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path("/var/cache/nemocua-sources")
+CACHE = Path("/var/cache/noca-sources")
 LEGAL = re.compile(r"^(license|licence|copying|copyright|notice|authors|patents)([._-].*)?$", re.I)
 
 
@@ -107,7 +107,7 @@ def installed_packages():
 
 def capture(output, plan, registry):
     baseline = {}
-    for line in Path("/opt/nemocua/base-packages.tsv").read_text().splitlines():
+    for line in Path("/opt/noca/base-packages.tsv").read_text().splitlines():
         name, version, source, source_version = line.split("\t")
         baseline[name.split(":")[0]] = {
             "version": version, "source_package": source, "source_version": source_version,
@@ -118,7 +118,7 @@ def capture(output, plan, registry):
     rustc = set()
     embedded = []
     for dist in importlib.metadata.distributions():
-        if not str(dist._path).startswith("/usr/local/") or dist.metadata["Name"] == "nemocua-agent":
+        if not str(dist._path).startswith("/usr/local/") or dist.metadata["Name"] == "noca-agent":
             continue
         python.append({"name": dist.metadata["Name"], "version": dist.version})
         for item in dist.files or []:
@@ -445,7 +445,7 @@ def collect(output, plan, registry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("capture", "collect"))
-    parser.add_argument("--output", type=Path, default=Path("/opt/nemocua/open-source"))
+    parser.add_argument("--output", type=Path, default=Path("/opt/noca/open-source"))
     args = parser.parse_args()
     plan = json.loads((ROOT / "compliance/source-plan.json").read_text())
     registry = json.loads((ROOT / "compliance/licenses.json").read_text())

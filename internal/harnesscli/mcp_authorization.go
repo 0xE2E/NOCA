@@ -57,7 +57,7 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 		args = append(args, "--server", server)
 	}
 	argv := []string{"sandbox", "exec", "-n", target, noTTYFlag, timeoutFlag, "30", "--", "sh", "-c",
-		nativeEnvironmentPrefix + `exec /usr/bin/env -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u PYTHONHOME -u PYTHONPATH /usr/local/bin/python3 -I -m nemocua_agent "$@"`, "nemocua-protected"}
+		nativeEnvironmentPrefix + `exec /usr/bin/env -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u PYTHONHOME -u PYTHONPATH /usr/local/bin/python3 -I -m noca_agent "$@"`, "noca-protected"}
 	result, err := c.Runtime.Run(ctx, append(argv, args...)...)
 	if err != nil {
 		return 0, "", err

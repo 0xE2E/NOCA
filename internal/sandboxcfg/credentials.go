@@ -40,8 +40,8 @@ func SetSecureNativeServices(ctx context.Context, runner CommandRunner, sandboxI
 func SecureNativeServicesScript(publicJSON string) string {
 	return fmt.Sprintf(`import os,sys,json,stat,tempfile,re,tomllib
 from pathlib import Path
-from nemocua_agent.config import ServiceSettings
-from nemocua_agent.credentials import read_runtime_file
+from noca_agent.config import ServiceSettings
+from noca_agent.credentials import read_runtime_file
 assert 'auth_token_file' in ServiceSettings.model_fields, 'credential_delivery_unsupported'
 p=json.loads(%q)
 root=Path('/dev/shm')/('noca-credentials-'+str(os.getuid()))

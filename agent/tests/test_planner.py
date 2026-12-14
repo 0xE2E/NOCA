@@ -19,9 +19,9 @@ from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded
 from pydantic_ai.messages import ModelResponse, ToolCallPart, RetryPromptPart
 from pydantic_ai.models.function import FunctionModel
 
-from nemocua_agent.config import load_settings
-from nemocua_agent.planner import repair_plan_arguments, Plan, create_plan, assess_task
-from nemocua_agent.executor import configured_model
+from noca_agent.config import load_settings
+from noca_agent.planner import repair_plan_arguments, Plan, create_plan, assess_task
+from noca_agent.executor import configured_model
 from test_config import VALID
 
 
@@ -324,7 +324,7 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.output.requirements[0].evidence[0].observation_id, "obs-1")
 
     async def test_zero_budget_does_not_construct_provider_or_call_model(self):
-        with patch("nemocua_agent.planner.configured_model") as configured:
+        with patch("noca_agent.planner.configured_model") as configured:
             result = await create_plan("verify", settings=self.settings, request_budget=0)
         configured.assert_not_called()
         self.assertEqual(asdict(result), {"output": None, "error": "model_request_budget_exhausted",
@@ -377,7 +377,7 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
                 raise ModelHTTPError(503, "test", "private-secret")
             return ModelResponse(parts=[ToolCallPart("propose_plan", {"steps": "bad"} if len(calls) == 2
                                                     else {"steps": [step("a")]})])
-        with patch("nemocua_agent.audit.asyncio.sleep", new=AsyncMock()):
+        with patch("noca_agent.audit.asyncio.sleep", new=AsyncMock()):
             result = await create_plan("Verify", settings=self.settings, request_budget=3,
                                        model=FunctionModel(model), on_request=lambda: reservations.append(1),
                                        audit=events.append)
@@ -401,7 +401,7 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
             def model(messages, info):
                 calls.append(1)
                 raise ModelHTTPError(503, "test", "private-secret")
-            with patch("nemocua_agent.audit.asyncio.sleep", new=AsyncMock()):
+            with patch("noca_agent.audit.asyncio.sleep", new=AsyncMock()):
                 result = await create_plan("Verify", settings=self.settings, request_budget=budget,
                                            model=FunctionModel(model), on_request=reserve)
             self.assertEqual(result.error, "model_request_budget_exhausted")
@@ -415,7 +415,7 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.Event().wait()
         def model(messages, info):
             raise ModelHTTPError(503, "test", "private-secret")
-        with patch("nemocua_agent.audit.asyncio.sleep", side_effect=pause):
+        with patch("noca_agent.audit.asyncio.sleep", side_effect=pause):
             task = asyncio.create_task(create_plan("Verify", settings=self.settings,
                                                   request_budget=3, model=FunctionModel(model)))
             await asyncio.wait_for(started.wait(), timeout=5)
@@ -450,7 +450,7 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
             if len(calls) == 1:
                 raise ModelHTTPError(503, "test", "private-secret")
             return ModelResponse(parts=[ToolCallPart("propose_plan", {"steps": "bad"})])
-        with patch("nemocua_agent.audit.asyncio.sleep", new=AsyncMock()):
+        with patch("noca_agent.audit.asyncio.sleep", new=AsyncMock()):
             result = await create_plan("Verify", settings=self.settings, request_budget=10,
                                        model=FunctionModel(model))
         self.assertEqual(result.error, "invalid_plan")

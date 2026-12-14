@@ -329,7 +329,7 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(any(cmd[1:4] == ['router', 'provider', 'create'] for cmd in commands))
         self.assertTrue(any(cmd[1:4] == ['router', 'route', 'add'] for cmd in commands))
         self.assertIn('--approve-tools', start)
-        self.assertFalse(any('nemocua_agent' in cmd for cmd in commands))
+        self.assertFalse(any('noca_agent' in cmd for cmd in commands))
         destroy_index = next(i for i, cmd in enumerate(commands) if cmd[-3:] == ['gateway', 'destroy', '--yes'])
         self.assertEqual(commands[destroy_index - 1][-2:], ['router', 'stop'])
         self.assertEqual(destroy_index, len(commands) - 1)

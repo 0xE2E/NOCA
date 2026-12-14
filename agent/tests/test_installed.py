@@ -37,7 +37,7 @@ class InstalledPackageTests(unittest.TestCase):
                 (["--state-dir", str(Path(directory) / "missing"), "lite-terminate"], 2, "session_not_found"),
                 (["lite-request", "--service", "terminal", "--method", "GET", "--path", "/../x"], 2, "invalid_path"),
             ]
-            for prefix in ([str(executable)], [sys.executable, "-I", "-B", "-m", "nemocua_agent"]):
+            for prefix in ([str(executable)], [sys.executable, "-I", "-B", "-m", "noca_agent"]):
                 inspected = subprocess.run([*prefix, "--config", str(config), "config", "--check"],
                                            cwd=directory, env=env, capture_output=True, text=True)
                 self.assertEqual(inspected.returncode, 0, inspected.stderr)
@@ -54,11 +54,11 @@ class InstalledPackageTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["agent.toml", "bad.toml"])
 
     def test_wheel_runs_offline_outside_checkout_with_readonly_install(self):
-        import nemocua_agent
-        package = Path(nemocua_agent.__file__).parent
+        import noca_agent
+        package = Path(noca_agent.__file__).parent
         checkout = Path(__file__).resolve().parents[1]
         self.assertFalse(package.is_relative_to(checkout))
-        dist = importlib.metadata.distribution("nemocua-agent")
+        dist = importlib.metadata.distribution("noca-agent")
         direct = json.loads(dist.read_text("direct_url.json"))
         self.assertFalse(direct.get("dir_info", {}).get("editable", False))
         executable = Path(sysconfig.get_path("scripts")) / ("noca-agent.exe" if os.name == "nt" else "noca-agent")
@@ -95,7 +95,7 @@ import runpy
                 env["PYTHONDONTWRITEBYTECODE"] = "1"
                 for args in (["--help"], ["run", "--help"], ["config"], ["lite-tools"]):
                     commands = [
-                        [sys.executable, "-I", "-B", "-c", guard + "runpy.run_module('nemocua_agent',run_name='__main__')", *args],
+                        [sys.executable, "-I", "-B", "-c", guard + "runpy.run_module('noca_agent',run_name='__main__')", *args],
                         [str(executable), *args],
                     ]
                     if os.name != "nt":
@@ -105,7 +105,7 @@ import runpy
                             result = subprocess.run(command, cwd=directory, env=env, text=True, capture_output=True)
                             self.assertEqual(result.returncode, 0, result.stderr)
                             self.assertTrue(result.stdout)
-                imports = subprocess.run([sys.executable, "-I", "-B", "-c", guard + "import nemocua_agent, nemocua_agent.cli, nemocua_agent.config"],
+                imports = subprocess.run([sys.executable, "-I", "-B", "-c", guard + "import noca_agent, noca_agent.cli, noca_agent.config"],
                                          cwd=directory, env=env, text=True, capture_output=True)
                 self.assertEqual(imports.returncode, 0, imports.stderr)
                 self.assertEqual(list(Path(directory).iterdir()), [])

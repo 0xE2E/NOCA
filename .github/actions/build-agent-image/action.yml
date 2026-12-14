@@ -80,8 +80,8 @@ runs:
         AGENT_IMAGE: ${{ inputs.image }}
       run: |
         docker run --rm --read-only --tmpfs /tmp --entrypoint python "$AGENT_IMAGE" \
-          /opt/nemocua/build-inputs/scripts/check-publishing.py \
-          --bundle-dir /opt/nemocua/open-source
+          /opt/noca/build-inputs/scripts/check-publishing.py \
+          --bundle-dir /opt/noca/open-source
     - name: Native runtime and installed package tests
       shell: bash
       working-directory: agent

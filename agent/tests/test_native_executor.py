@@ -13,9 +13,9 @@ import tempfile
 import unittest
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.config import load_settings
-from nemocua_agent.executor import execute_step
+from noca_agent.clients import ServiceClients
+from noca_agent.config import load_settings
+from noca_agent.executor import execute_step
 
 
 def native_approval_required(tool, args):

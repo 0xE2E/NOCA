@@ -9,10 +9,10 @@ import unittest
 import httpx2
 from pydantic_ai import ModelRetry
 
-from nemocua_agent.clients import ServiceClients, ServiceError
-from nemocua_agent.config import load_settings
+from noca_agent.clients import ServiceClients, ServiceError
+from noca_agent.config import load_settings
 from test_config import VALID
-from nemocua_agent.interaction_models import Click, PointTarget, Point
+from noca_agent.interaction_models import Click, PointTarget, Point
 
 
 class ClientTests(unittest.IsolatedAsyncioTestCase):

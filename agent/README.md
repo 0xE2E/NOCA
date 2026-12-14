@@ -168,7 +168,7 @@ checks, and the current limits of release signing and attestations.
 ```sh
 python scripts/check-licenses.py
 uv build --wheel
-python scripts/check-licenses.py --wheel dist/nemocua_agent-0.1.0-py3-none-any.whl
+python scripts/check-licenses.py --wheel dist/noca_agent-0.1.0-py3-none-any.whl
 ```
 
 ## External materials

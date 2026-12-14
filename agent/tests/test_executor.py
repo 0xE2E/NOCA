@@ -25,11 +25,11 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import FunctionModel
 
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.task_command import task_workspace
-from nemocua_agent.config import load_settings
-from nemocua_agent.executor import execute_step, configured_model, HumanRequest, Observation
-from nemocua_agent.skill_library import skills_for
+from noca_agent.clients import ServiceClients
+from noca_agent.task_command import task_workspace
+from noca_agent.config import load_settings
+from noca_agent.executor import execute_step, configured_model, HumanRequest, Observation
+from noca_agent.skill_library import skills_for
 from test_config import VALID
 
 from interaction_fixtures import PNG, screenshot, action_result, type_action, image_payload
@@ -323,11 +323,11 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
 
                 with (
                     patch(
-                        "nemocua_agent.profiles.asyncio.create_subprocess_shell",
+                        "noca_agent.profiles.asyncio.create_subprocess_shell",
                         side_effect=AssertionError("host shell exposed"),
                     ),
                     patch(
-                        "nemocua_agent.profiles.asyncio.create_subprocess_exec",
+                        "noca_agent.profiles.asyncio.create_subprocess_exec",
                         side_effect=AssertionError("transfer exposed"),
                     ),
                 ):
@@ -355,7 +355,7 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
     async def test_transfer_overwrite_requires_approval_even_with_approve_all(self):
         from unittest.mock import AsyncMock, patch
         args = {"direction": "upload", "source": "file", "destination": "file", "overwrite": True}
-        with patch("nemocua_agent.transfer.transfer", new_callable=AsyncMock) as transfer:
+        with patch("noca_agent.transfer.transfer", new_callable=AsyncMock) as transfer:
             result = await self.run_step(
                 lambda messages, info: ModelResponse(parts=[ToolCallPart("transfer_artifact", args, "replace")]),
                 approval_required=lambda *args: False,
@@ -954,7 +954,7 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
                         },
                     )
 
-                with patch("nemocua_agent.executor.asyncio.sleep", new=AsyncMock()) as sleep:
+                with patch("noca_agent.executor.asyncio.sleep", new=AsyncMock()) as sleep:
                     async with configured_model(
                         self.settings.model_for("terminal_use"), 60, transport=httpx2.MockTransport(provider)
                     ) as model:
@@ -1330,7 +1330,7 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(len(self.requests), 1)
 
     async def test_nested_action_arguments_keep_types_without_sensitive_payloads(self):
-        from nemocua_agent.executor import observation_arguments
+        from noca_agent.executor import observation_arguments
         args = type_action("secret-text")
         args["actions"].append({"action": "click", "target": {"point": {"space": "capture_px", "x": 1, "y": 2}}})
         result = await self.run_step(self.script("computer_action", args), profile="computer_use")

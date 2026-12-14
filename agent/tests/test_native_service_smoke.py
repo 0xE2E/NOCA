@@ -21,8 +21,8 @@ from uuid import uuid4
 
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 
-from nemocua_agent.clients import ServiceClients, ServiceError
-from nemocua_agent.config import load_settings
+from noca_agent.clients import ServiceClients, ServiceError
+from noca_agent.config import load_settings
 import test_executor as fixtures
 
 

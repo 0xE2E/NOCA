@@ -16,8 +16,8 @@ from unittest.mock import AsyncMock
 
 import httpx2
 
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.config import load_settings
+from noca_agent.clients import ServiceClients
+from noca_agent.config import load_settings
 from test_config import VALID
 
 

@@ -106,7 +106,7 @@ aws ecr get-login-password --region <region> |
   docker login --username AWS --password-stdin \
     <account-id>.dkr.ecr.<region>.amazonaws.com
 docker pull "$AWS_AGENT_REPO:latest"
-docker tag "$AWS_AGENT_REPO:latest" nemocua-agent:latest
+docker tag "$AWS_AGENT_REPO:latest" noca-agent:latest
 AWS_ENV=1 noca sandbox create
 ```
 
@@ -120,7 +120,7 @@ fallback to GHCR or to an unsigned local image.
 
 The native agent is packaged from `agent/`. Default
 sandboxes record `agent_runtime: native` and use scoped `openshell sandbox exec`
-to run `python3 -m nemocua_agent`. See [Sandbox Modes](cli/README.md#sandbox-modes)
+to run `python3 -m noca_agent`. See [Sandbox Modes](cli/README.md#sandbox-modes)
 for task and configuration behavior.
 
 By default, verification also applies to custom native images selected with

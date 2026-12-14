@@ -332,7 +332,7 @@ async def host_relay(settings, ssh_config, ssh_host, socket_path, names, target,
         raise ValueError("Unregistered relay server")
     store = AuthorizationStore(settings.mcp.registry_file)
     epoch = store.relay_start(target, instance, names)
-    remote = ["/usr/local/bin/python3", "-I", "-m", "nemocua_agent.mcp_relay", "listen", "--socket", str(socket_path)]
+    remote = ["/usr/local/bin/python3", "-I", "-m", "noca_agent.mcp_relay", "listen", "--socket", str(socket_path)]
     for name in names:
         remote.extend(("--server", name))
     try:

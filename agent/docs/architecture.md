@@ -243,7 +243,7 @@ assessment separately from your request, and it must be the same when a task res
 
 | Path | Contents |
 |---|---|
-| `src/nemocua_agent/cli.py`, `config.py` | Commands, configuration loading and validation. |
+| `src/noca_agent/cli.py`, `config.py` | Commands, configuration loading and validation. |
 | `orchestrator.py`, `planner.py`, `executor.py` | Lifecycle, planning and assessment, and step execution. |
 | `store.py`, `ledger.py` | Persistence, and the compact step ledger. |
 | `profiles.py`, `interaction.py`, `clients.py`, `visual_tools.py`, `transfer.py` | Toolsets, service clients and host-relayed file transfers. |

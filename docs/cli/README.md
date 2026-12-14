@@ -220,7 +220,7 @@ The OpenShell state layout is:
 
 `manifest.yaml` schema 1 records the canonical database path, the full gateway-root hash, the derived service identity, and the service-definition hash. Destroying the managed gateway retains `v0.1.4/` so verified binaries can be reused.
 
-The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `nemocua-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
+The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `noca-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
 
 ```bash
 NOCA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
@@ -845,7 +845,7 @@ The native agent image comes from the GitHub Container Registry (`ghcr.io`); the
 
 For a deterministic deployment or rollback, create a replacement sandbox with a previously validated version tag, for example `--base-tag v0.0.1 --pull-policy missing`. Use `--pull-policy never` only after verifying that exact image is already cached. Existing sandboxes are not rewritten when defaults change; switching an agent image requires creating a replacement sandbox. Until a newly published Codex tag is selected by the CLI, `sandbox create --codex --pull-policy always` forces the current Codex tag to refresh.
 
-On AWS EC2, set `AWS_ENV=1`. For default `noca sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `nemocua-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `noca vm create` and `noca vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from the S3 location you configure with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index, and it has no default bucket: set `NOCA_SERVICE_PACKAGE_S3_BASE_URI` (or `service_package_s3_base_uri` in the config file) to an `s3://` URI; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
+On AWS EC2, set `AWS_ENV=1`. For default `noca sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `noca-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `noca vm create` and `noca vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from the S3 location you configure with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index, and it has no default bucket: set `NOCA_SERVICE_PACKAGE_S3_BASE_URI` (or `service_package_s3_base_uri` in the config file) to an `s3://` URI; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
 
 Example `~/.noca/config.yaml`:
 
@@ -1159,7 +1159,7 @@ Skill uploads require a directory containing `SKILL.md` with YAML `name` and
 ignored files are included. Symlinks and special files are rejected for skill bundles.
 The name `noca-runtime` is reserved for the built-in Codex skill and cannot be uploaded.
 Codex skills go to the writable `/app/.codex-home/skills/<name>` directory. Start a new Codex task to load uploaded skills.
-Native skills go to the installed `nemocua_agent.skill_library.SKILLS_DIR`, discovered
+Native skills go to the installed `noca_agent.skill_library.SKILLS_DIR`, discovered
 inside the sandbox, or the package-adjacent `skills/` folder when no loader exists.
 New CLI-built native images preserve bundled skills and link that
 adjacent directory to writable `/app/skills`; only this directory is made writable,

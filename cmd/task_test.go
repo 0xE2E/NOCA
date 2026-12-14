@@ -555,8 +555,8 @@ func TestTaskSendInvokesAgentLiteRequestWithDirectServiceFlags(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "90", "--",
-		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
-		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-request",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native",
+		"python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-request",
 		"--service", "browser",
 		"--method", "POST",
 		"--path", "/navigation/go_to_url",
@@ -711,8 +711,8 @@ func TestTaskViewInvokesAgentLiteScreenshotRequest(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "90", "--",
-		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
-		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-view",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native",
+		"python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-view",
 	)
 	if strings.Join(fakeRuntime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", fakeRuntime.args, wantArgs)
@@ -832,8 +832,8 @@ func TestTaskSessionStartInvokesAgentLiteStart(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
-		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-start",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native",
+		"python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-start",
 		"--session-id", "smoke-lite-1",
 	)
 	if strings.Join(fakeRuntime.args, "\x00") != strings.Join(wantArgs, "\x00") {
@@ -871,8 +871,8 @@ func TestTaskSessionStartPassesForceToAgentLiteStart(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
-		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-start",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native",
+		"python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-start",
 		"--session-id", "new",
 		"--force",
 	)
@@ -909,8 +909,8 @@ func TestTaskSessionTerminateInvokesAgentLiteTerminateWithDefaults(t *testing.T)
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
-		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-terminate",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native",
+		"python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-terminate",
 		"--status", "succeeded",
 	)
 	if strings.Join(fakeRuntime.args, "\x00") != strings.Join(wantArgs, "\x00") {
@@ -969,7 +969,7 @@ func TestNativeLiteSandboxUsesAgentLiteCommands(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 	args := strings.Join(fakeRuntime.args, " ")
-	if !strings.Contains(args, "--timeout 150 --") || !strings.Contains(args, `python3 -m nemocua_agent`) ||
+	if !strings.Contains(args, "--timeout 150 --") || !strings.Contains(args, `python3 -m noca_agent`) ||
 		!strings.HasSuffix(args, `lite-request --service terminal --method POST --path /command/execute --json {"command":"ls"} --timeout 120`) {
 		t.Fatalf("args = %s", args)
 	}

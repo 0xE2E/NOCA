@@ -14,10 +14,10 @@ from pydantic_ai.exceptions import ContentFilterError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse, RetryPromptPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import FunctionModel
 
-from nemocua_agent.audit import ModelRetryPolicy
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.config import Limits, load_settings
-from nemocua_agent.executor import execute_step, needs_approval, pending_approvals, read_only_call
+from noca_agent.audit import ModelRetryPolicy
+from noca_agent.clients import ServiceClients
+from noca_agent.config import Limits, load_settings
+from noca_agent.executor import execute_step, needs_approval, pending_approvals, read_only_call
 from interaction_fixtures import action_result, screenshot, type_action
 from test_config import VALID
 
@@ -203,7 +203,7 @@ class EffectAwareExecutorTests(unittest.IsolatedAsyncioTestCase):
                 raise ModelHTTPError(503, "test", "private body")
             return self.finish(messages)
 
-        with patch("nemocua_agent.executor.asyncio.sleep", new=AsyncMock()) as sleep:
+        with patch("noca_agent.executor.asyncio.sleep", new=AsyncMock()) as sleep:
             result = await self.run_step(model, on_request=lambda: reservations.append(1),
                                          audit=events.append)
         self.assertEqual(result.status, "completed", result.error)
@@ -229,7 +229,7 @@ class EffectAwareExecutorTests(unittest.IsolatedAsyncioTestCase):
         def unavailable(messages, info):
             raise ModelHTTPError(503, "test", "private body")
 
-        with patch("nemocua_agent.executor.asyncio.sleep", new=AsyncMock()):
+        with patch("noca_agent.executor.asyncio.sleep", new=AsyncMock()):
             result = await self.run_step(unavailable, request_budget=2)
         self.assertEqual(result.error, "model_request_budget_exhausted")
         self.assertEqual(result.model_requests, 2)

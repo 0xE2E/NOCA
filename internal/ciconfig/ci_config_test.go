@@ -211,7 +211,7 @@ func TestGitHubReleaseQualifiesBothNativeAgentImages(t *testing.T) {
 		t.Fatalf("native agent targets = %#v", got)
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "agent"), []string{
-		"docker tag nemocua-agent:release", "docker push", "release-image.py record", "--revision",
+		"docker tag noca-agent:release", "docker push", "release-image.py record", "--revision",
 	})
 }
 
@@ -270,7 +270,7 @@ func TestAgentCIAndReleasesShareContainerQualification(t *testing.T) {
 	}
 	assertWorkflowFragments(t, string(content), []string{
 		"pull: true", "no-cache-filters: build,runtime,source-bundle", "load: true", "target: wheel",
-		"test_container.py", "check-publishing.py", "--bundle-dir /opt/nemocua/open-source",
+		"test_container.py", "check-publishing.py", "--bundle-dir /opt/noca/open-source",
 		"NOCA_TEST_INSTALLED=1", "test_release_image.py",
 		"python scripts/check-publishing.py",
 	})

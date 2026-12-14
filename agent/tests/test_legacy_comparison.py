@@ -17,8 +17,8 @@ import unittest
 
 from pydantic import BaseModel, Field, SecretStr, ValidationError, model_validator
 
-from nemocua_agent.cli import build_parser
-from nemocua_agent.config import ModelSettings, ParserSettings, ServiceSettings
+from noca_agent.cli import build_parser
+from noca_agent.config import ModelSettings, ParserSettings, ServiceSettings
 
 
 @unittest.skipUnless(os.environ.get("NOCA_LEGACY_ROOT"), "set NOCA_LEGACY_ROOT for source comparisons")

@@ -78,7 +78,7 @@ func testUnsignedLocalImageCreation(t *testing.T, lite bool) {
 	manager, runtime, _ := verificationManager(t, p)
 	var progress strings.Builder
 	manager.Stdout = &progress
-	image := "nemocua-agent:relay-fix"
+	image := "noca-agent:relay-fix"
 	view, err := manager.CreateManaged(t.Context(), CreateOptions{
 		AgentImage: image, PullPolicy: sandboxpkg.PullPolicyNever,
 		SkipImageVerification: true, Lite: lite,
@@ -135,8 +135,8 @@ func TestAWSCreateVerifiesWithoutRegistryCredentials(t *testing.T) {
 }
 
 func TestManagedCreateVerifiesCustomNativeAgentImage(t *testing.T) {
-	image := "registry.example/team/nemocua-agent:v1"
-	ref := "registry.example/team/nemocua-agent@sha256:" + strings.Repeat("a", 64)
+	image := "registry.example/team/noca-agent:v1"
+	ref := "registry.example/team/noca-agent@sha256:" + strings.Repeat("a", 64)
 	var configs []sandboxpkg.PackageConfig
 	p := &verifiedPackages{digest: ref, fakePackages: fakePackages{configs: &configs}}
 	manager, runtime, _ := verificationManager(t, p)

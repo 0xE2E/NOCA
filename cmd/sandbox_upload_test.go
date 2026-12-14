@@ -207,7 +207,7 @@ func testSandboxUpload(t *testing.T, tc sandboxUploadCase) {
 func nativeSkillsProbeFixture(t *testing.T, layout string) (string, string) {
 	t.Helper()
 	root := t.TempDir()
-	pkg := filepath.Join(root, "nemocua_agent")
+	pkg := filepath.Join(root, "noca_agent")
 	if err := os.MkdirAll(pkg, 0755); err != nil {
 		t.Fatal(err)
 	}

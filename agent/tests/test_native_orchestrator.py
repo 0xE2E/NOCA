@@ -11,10 +11,10 @@ import subprocess
 import unittest
 from uuid import uuid4
 
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.config import load_settings
-from nemocua_agent.orchestrator import run_task
-from nemocua_agent.store import Store
+from noca_agent.clients import ServiceClients
+from noca_agent.config import load_settings
+from noca_agent.orchestrator import run_task
+from noca_agent.store import Store
 
 
 @unittest.skipUnless(os.environ.get("NOCA_NATIVE_ORCHESTRATOR_CONFIG") and os.environ.get("NOCA_NATIVE_VM"),

@@ -100,7 +100,7 @@ request_timeout_seconds = 5
             env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
 
             def invoke(*args, expect=0):
-                command = [sys.executable, "-B", "-m", "nemocua_agent", "--config", str(config), *args]
+                command = [sys.executable, "-B", "-m", "noca_agent", "--config", str(config), *args]
                 if outer:
                     command = [os.environ["NOCA_OUTER_CLI"], "task", "start" if args[0] == "run" else args[0],
                                "--local", "--agent-config", str(config), *args[1:]]

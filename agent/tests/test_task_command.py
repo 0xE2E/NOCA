@@ -16,10 +16,10 @@ from contextlib import redirect_stderr
 from io import StringIO
 
 from pydantic_ai import ModelRetry
-from nemocua_agent.clients import ServiceClients, ServiceError
-from nemocua_agent.config import load_settings
-from nemocua_agent.profiles import profile_tools
-from nemocua_agent.task_command import prepare_workspace, task_workspace, run_local_command
+from noca_agent.clients import ServiceClients, ServiceError
+from noca_agent.config import load_settings
+from noca_agent.profiles import profile_tools
+from noca_agent.task_command import prepare_workspace, task_workspace, run_local_command
 
 
 class TaskWorkspaceTests(unittest.TestCase):
@@ -44,12 +44,12 @@ class TaskWorkspaceTests(unittest.TestCase):
 
 class UnsupportedPlatformTests(unittest.IsolatedAsyncioTestCase):
     async def test_no_unrestricted_fallback(self):
-        with patch('nemocua_agent.task_command.sys.platform', 'unsupported'):
+        with patch('noca_agent.task_command.sys.platform', 'unsupported'):
             with self.assertRaisesRegex(ServiceError, 'task_write_guard_unavailable'):
                 await run_local_command(Path('/state/a'), 'echo unsafe', 1)
 
     async def test_failed_guard_reports_underlying_error(self):
-        from nemocua_agent import _write_guard
+        from noca_agent import _write_guard
         captured = StringIO()
         with (patch.object(sys, 'argv', ['guard', '/tmp', 'command', 'echo unsafe']),
               patch.object(_write_guard, 'restrict_writes', side_effect=OSError(1, 'Landlock restrict_self')),
@@ -59,7 +59,7 @@ class UnsupportedPlatformTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('[Errno 1]', captured.getvalue())
 
     async def test_failed_guard_never_executes_command(self):
-        from nemocua_agent import _write_guard
+        from noca_agent import _write_guard
         with (patch.object(sys, 'argv', ['guard', '/tmp', 'command', 'echo unsafe']),
               patch.object(_write_guard, 'restrict_writes', side_effect=OSError('blocked')),
               patch.object(_write_guard.os, 'execv') as execute,
@@ -84,8 +84,8 @@ class TaskCommandEnvironmentTests(unittest.IsolatedAsyncioTestCase):
                 # Exercise a real Bash child on every platform; Linux guard behavior
                 # is covered separately by TaskCommandTests.
                 with (patch.dict(os.environ, inherited, clear=True),
-                      patch('nemocua_agent.task_command.task_workspace', return_value=root),
-                      patch('nemocua_agent.task_command.guarded_argv',
+                      patch('noca_agent.task_command.task_workspace', return_value=root),
+                      patch('noca_agent.task_command.guarded_argv',
                             side_effect=lambda root, action, command:
                             ['/bin/bash', '--noprofile', '--norc', '-c', command])):
                     result = await tools['task_command'](

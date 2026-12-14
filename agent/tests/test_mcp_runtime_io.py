@@ -12,15 +12,15 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from nemocua_agent.mcp_relay_identity import verify_runtime
+from noca_agent.mcp_relay_identity import verify_runtime
 from tests.fixtures.linux_runtime import capability_free_source, without_effective_capabilities
 
 
 class RuntimeVerificationTests(unittest.TestCase):
     def test_verification_does_not_change_dumpability(self):
-        with patch("nemocua_agent.mcp_relay_identity.sys") as system, \
-                patch("nemocua_agent.mcp_relay_identity.immutable_path"), \
-                patch("nemocua_agent.mcp_relay_identity.protect_process") as protect:
+        with patch("noca_agent.mcp_relay_identity.sys") as system, \
+                patch("noca_agent.mcp_relay_identity.immutable_path"), \
+                patch("noca_agent.mcp_relay_identity.protect_process") as protect:
             system.flags.isolated = True
             system.platform = "linux"
             system.executable = sys.executable
@@ -49,8 +49,8 @@ class RuntimeIOTests(unittest.TestCase):
     def test_runtime_and_supervisor_stop_together(self):
         source = '''
 import json, os, signal
-from nemocua_agent.mcp_relay_identity import protect_process
-from nemocua_agent.mcp_runtime_io import RuntimeIO
+from noca_agent.mcp_relay_identity import protect_process
+from noca_agent.mcp_runtime_io import RuntimeIO
 protect_process()
 network = RuntimeIO()
 print(json.dumps({"runtime": os.getpid(), "supervisor": network.pid}), flush=True)
@@ -81,8 +81,8 @@ signal.pause()
         data = self.run_python('''
 import ctypes, errno, json, os, socket, struct, tempfile
 from pathlib import Path
-from nemocua_agent.mcp_relay_identity import protect_process, RuntimeIdentity
-from nemocua_agent.mcp_runtime_io import RuntimeIO
+from noca_agent.mcp_relay_identity import protect_process, RuntimeIdentity
+from noca_agent.mcp_runtime_io import RuntimeIO
 libc = ctypes.CDLL(None)
 # Reproduce the broker's address-read failure outside OpenShell too.
 for name in ("connect", "connect_ex", "bind"):
@@ -160,8 +160,8 @@ with tempfile.TemporaryDirectory() as root:
     def test_same_uid_cannot_read_write_or_duplicate_protected_runtime_state(self):
         source = '''
 import ctypes, json, os, sys
-from nemocua_agent.mcp_relay_identity import protect_process, RuntimeIdentity
-from nemocua_agent.mcp_runtime_io import RuntimeIO
+from noca_agent.mcp_relay_identity import protect_process, RuntimeIdentity
+from noca_agent.mcp_runtime_io import RuntimeIO
 protect_process()
 network = RuntimeIO()
 try:
@@ -213,8 +213,8 @@ finally:
     def test_closed_helper_channel_fails_closed(self):
         self.assertTrue(self.run_python('''
 import json, socket
-from nemocua_agent.mcp_runtime_io import RuntimeIO
-from nemocua_agent.mcp_relay_protocol import RelayError
+from noca_agent.mcp_runtime_io import RuntimeIO
+from noca_agent.mcp_relay_protocol import RelayError
 network = RuntimeIO()
 try:
     network.install()

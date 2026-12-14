@@ -41,9 +41,9 @@ done
             with self.subTest(executable=executable):
                 details = json.loads(self.run_image(
                     "-i", "PATH=/usr/bin:/bin", executable, "-c",
-                    "import json, os, sys, nemocua_agent; "
+                    "import json, os, sys, noca_agent; "
                     "print(json.dumps([os.getuid(), os.path.realpath(sys.executable), "
-                    "list(sys.version_info[:2]), nemocua_agent.__file__]))",
+                    "list(sys.version_info[:2]), noca_agent.__file__]))",
                     options=("--entrypoint", "/usr/bin/env")))
                 self.assertEqual(details[0], 10001)
                 self.assertEqual(details[1], "/usr/bin/python3.12")
@@ -54,9 +54,9 @@ done
         self.run_image("-c", """
 import json, os
 from pathlib import Path
-root = Path('/opt/nemocua/open-source')
+root = Path('/opt/noca/open-source')
 index = json.loads((root / 'SOURCE_INDEX.json').read_text())
-plan = json.loads(Path('/opt/nemocua/build-inputs/compliance/source-plan.json').read_text())
+plan = json.loads(Path('/opt/noca/build-inputs/compliance/source-plan.json').read_text())
 assert os.getuid() == 10001
 assert index['delivery'] == 'in-container'
 assert index['base_image'] == plan['base_image']
@@ -79,7 +79,7 @@ set -euo pipefail
 [[ -t 1 && $(id -u) == 10001 ]]
 [[ $(getent passwd agent) == *:/bin/bash ]]
 for executable in python python3; do
-    "$executable" -c 'import nemocua_agent, sys; assert sys.version_info[:2] == (3, 12)'
+    "$executable" -c 'import noca_agent, sys; assert sys.version_info[:2] == (3, 12)'
 done
 printf 'terminal-ok\\n'
 """
@@ -94,9 +94,9 @@ printf 'terminal-ok\\n'
         details = json.loads(self.run_image("-c", """
 import importlib.metadata, json, os, platform, shutil, sys
 from pathlib import Path
-import nemocua_agent
-print(json.dumps({'uid': os.getuid(), 'package': nemocua_agent.__file__,
-                  'version': importlib.metadata.version('nemocua-agent'),
+import noca_agent
+print(json.dumps({'uid': os.getuid(), 'package': noca_agent.__file__,
+                  'version': importlib.metadata.version('noca-agent'),
                   'scp': shutil.which('scp'), 'sshpass': shutil.which('sshpass'),
                   'os_release': dict(line.split('=', 1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line),
                   'python': list(sys.version_info[:2]), 'libc': platform.libc_ver()}))
@@ -132,10 +132,10 @@ print(json.dumps({'uid': os.getuid(), 'package': nemocua_agent.__file__,
 import asyncio
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.config import load_settings
-from nemocua_agent.orchestrator import Orchestrator
-from nemocua_agent.store import Store
+from noca_agent.clients import ServiceClients
+from noca_agent.config import load_settings
+from noca_agent.orchestrator import Orchestrator
+from noca_agent.store import Store
 async def main():
     settings = load_settings()
     async with ServiceClients(settings) as clients:
@@ -166,12 +166,12 @@ asyncio.run(main())
     def test_image_contains_the_exported_application_wheel(self):
         with zipfile.ZipFile(os.environ["NOCA_TEST_WHEEL"]) as wheel:
             expected = {name: hashlib.sha256(wheel.read(name)).hexdigest()
-                        for name in wheel.namelist() if name.startswith("nemocua_agent/") and not name.endswith("/")}
+                        for name in wheel.namelist() if name.startswith("noca_agent/") and not name.endswith("/")}
         self.assertTrue(expected)
         actual = json.loads(self.run_image("-c", """
-import hashlib,json,pathlib,nemocua_agent
-root=pathlib.Path(nemocua_agent.__file__).parent
-print(json.dumps({"nemocua_agent/"+str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest()
+import hashlib,json,pathlib,noca_agent
+root=pathlib.Path(noca_agent.__file__).parent
+print(json.dumps({"noca_agent/"+str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest()
                   for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts}))
 """, options=("--entrypoint", "python")))
         self.assertEqual(actual, expected)

@@ -117,7 +117,7 @@ func testPackageRuntimeConfiguration(t *testing.T, runtime string) {
 	if strings.Contains(files["Dockerfile"], "RUN python3 /tmp/prepare_native_skills.py") != (runtime == RuntimeNative) {
 		t.Fatalf("wrong skills directory preparation for %s", runtime)
 	}
-	if strings.Contains(files["Dockerfile"], "nemocua_agent list --help") != (runtime == RuntimeNative) {
+	if strings.Contains(files["Dockerfile"], "noca_agent list --help") != (runtime == RuntimeNative) {
 		t.Fatalf("wrong compatibility check for %s", runtime)
 	}
 	registryInit := strings.Index(files["Dockerfile"], "printf 'servers: {}\\n'")
@@ -143,7 +143,7 @@ func TestExplicitCodexDigestRetainsProviderConfiguration(t *testing.T) {
 	if !strings.Contains(files["Dockerfile"], "RUN python3 /tmp/prepare_codex_runtime.py") || !strings.Contains(files["Dockerfile"], "--help | grep -q -- --state-dir") {
 		t.Fatal("Codex needs the OpenShell signal adapter and shared-store compatibility check")
 	}
-	if strings.Contains(files["Dockerfile"], "nemocua_agent list --help") {
+	if strings.Contains(files["Dockerfile"], "noca_agent list --help") {
 		t.Fatal("explicit Codex image was treated as native")
 	}
 }
@@ -790,7 +790,7 @@ func TestImageRegistry(t *testing.T) {
 		"ghcr.io/team/agent@sha256:abc":           "ghcr.io",
 		"registry.example.com:5000/agent:v1":      "registry.example.com:5000",
 		"localhost/agent:dev":                     "localhost",
-		"nemocua-agent:latest":                    "docker.io",
+		"noca-agent:latest":                    "docker.io",
 		"library/ubuntu:24.04":                    "docker.io",
 		"123.dkr.ecr.us-east-2.amazonaws.com/a:b": "123.dkr.ecr.us-east-2.amazonaws.com",
 	} {

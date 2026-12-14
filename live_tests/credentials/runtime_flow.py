@@ -59,9 +59,9 @@ def stop(process):
 
 
 def terminal(root, home):
-    from nemocua_agent import credentials
-    from nemocua_agent.clients import ServiceClients
-    from nemocua_agent.config import load_settings
+    from noca_agent import credentials
+    from noca_agent.clients import ServiceClients
+    from noca_agent.config import load_settings
     runtime = Path(os.environ["XDG_RUNTIME_DIR"]) / "terminal-qualification"
     runtime.mkdir(mode=0o700)
     key, cert = runtime / "key.pem", runtime / "cert.pem"

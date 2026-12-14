@@ -15,7 +15,7 @@ import unittest
 import httpx2
 from pydantic import TypeAdapter, ValidationError
 
-from nemocua_agent.interaction_models import Action
+from noca_agent.interaction_models import Action
 import test_interaction as fixtures
 
 
@@ -48,7 +48,7 @@ class ServiceContractTests(unittest.IsolatedAsyncioTestCase):
             requests.append(request)
             return httpx2.Response(200, json={"ok": True, "data": {}})
 
-        from nemocua_agent.clients import ServiceClients
+        from noca_agent.clients import ServiceClients
         async with ServiceClients(self.settings, transport=httpx2.MockTransport(service)) as clients:
             await clients.interaction.computer(root_id="root_test")
             await clients.interaction.computer("screen")

@@ -11,12 +11,12 @@ import importlib.util
 from pathlib import Path
 import shutil
 
-spec = importlib.util.find_spec("nemocua_agent")
+spec = importlib.util.find_spec("noca_agent")
 if spec is not None:
     adjacent = Path(spec.origin).parent / "skills"
     writable = Path("/app/skills")
     writable.mkdir(parents=True, exist_ok=True)
-    library = importlib.util.find_spec("nemocua_agent.skill_library")
+    library = importlib.util.find_spec("noca_agent.skill_library")
     configurable = library is not None and "SKILLS_DIR_ENV" in Path(library.origin).read_text()
     if adjacent.resolve() != writable and adjacent.is_dir():
         shutil.copytree(adjacent, writable, dirs_exist_ok=True)

@@ -377,7 +377,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.noca_runs", "tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.noca_runs", "tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("last args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -420,7 +420,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "noca-native", "python3", "-m", "noca_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", "/app/.noca_runs", "lite-tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -834,11 +834,11 @@ func TestSandboxCreateSkipVerificationFlagReachesLifecycleManager(t *testing.T) 
 	}
 	command.SetOut(io.Discard)
 	command.SetErr(io.Discard)
-	command.SetArgs([]string{"--agent-image", "nemocua-agent:relay-fix", "--pull-policy", "never", "--skip-image-verification"})
+	command.SetArgs([]string{"--agent-image", "noca-agent:relay-fix", "--pull-policy", "never", "--skip-image-verification"})
 	if err := command.ExecuteContext(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if !fake.createOpts.SkipImageVerification || fake.createOpts.AgentImage != "nemocua-agent:relay-fix" || fake.createOpts.PullPolicy != sandboxpkg.PullPolicyNever {
+	if !fake.createOpts.SkipImageVerification || fake.createOpts.AgentImage != "noca-agent:relay-fix" || fake.createOpts.PullPolicy != sandboxpkg.PullPolicyNever {
 		t.Fatalf("local image options: %+v", fake.createOpts)
 	}
 	if flag := sandboxCreateCmd.Flags().Lookup("skip-image-verification"); flag.DefValue != "false" {
@@ -1108,7 +1108,7 @@ func (f *fakeGatewayRuntime) Run(_ context.Context, args ...string) (result open
 
 	f.args = append([]string(nil), args...)
 	f.argsHistory = append(f.argsHistory, append([]string(nil), args...))
-	if f.currentAgent && strings.HasSuffix(strings.Join(args, " "), "nemocua_agent --help") {
+	if f.currentAgent && strings.HasSuffix(strings.Join(args, " "), "noca_agent --help") {
 		return openshell.Result{Stdout: "--mcp-registry PATH"}, nil
 	}
 	if f.runFn != nil {

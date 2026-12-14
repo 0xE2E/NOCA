@@ -31,7 +31,7 @@ func nativeUnsupported(command string) error {
 }
 
 func nativeArgv(runsDir string) []string {
-	return []string{"python3", "-m", "nemocua_agent", "--config", sandboxcfg.ConfigPath,
+	return []string{"python3", "-m", "noca_agent", "--config", sandboxcfg.ConfigPath,
 		"--mcp-registry", "/sandbox/.noca/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir)}
 }
 
@@ -43,7 +43,7 @@ func (c *Client) nativeSupportsMCP(ctx context.Context, target string) (bool, er
 	// Help works without configuration, task state or model dependencies. Probe
 	// the deployed module rather than guessing from an image tag or CLI version.
 	result, err := c.Runtime.Run(ctx, "sandbox", "exec", "-n", target, noTTYFlag, timeoutFlag, "30", "--",
-		"python3", "-m", "nemocua_agent", "--help")
+		"python3", "-m", "noca_agent", "--help")
 	if err != nil {
 		return false, fmt.Errorf("inspect deployed noca-agent capabilities: %w", err)
 	}
@@ -99,7 +99,7 @@ func (c *Client) nativeExec(ctx context.Context, target string, timeout int, run
 		return openshell.Result{}, err
 	}
 	argv := []string{"sandbox", "exec", "-n", target, noTTYFlag, timeoutFlag, strconv.Itoa(timeout), "--",
-		"sh", "-c", nativeEnvironmentPrefix + "exec \"$@\"", "nemocua-native"}
+		"sh", "-c", nativeEnvironmentPrefix + "exec \"$@\"", "noca-native"}
 	argv = append(argv, agentArgv...)
 	result, runErr := c.Runtime.Run(ctx, append(argv, args...)...)
 	var envelope struct {
