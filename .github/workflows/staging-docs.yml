@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Publishes a Fern staging preview of docs.nvidia.com/nemocua on
+# Publishes a Fern staging preview of docs.nvidia.com/noca on
 # default-branch pushes that touch docs or fern/.
 # Requires the FERN_TOKEN repo secret.
 

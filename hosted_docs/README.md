@@ -34,7 +34,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:3000/nemocua`. Stop the preview with Ctrl+C. If the article refreshes but navigation stays cached after editing `docs/index.yml`, restart the preview.
+Open `http://localhost:3000/noca`. Stop the preview with Ctrl+C. If the article refreshes but navigation stays cached after editing `docs/index.yml`, restart the preview.
 
 The configuration selects the shared NVIDIA theme. Use `npx fern login` with an authorized NVIDIA account or provide `FERN_TOKEN` from your credential environment to load it. Without access, the preview uses the configured local NVIDIA-color fallback. Published redirect-history checks also need authentication.
 

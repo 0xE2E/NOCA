@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
 # Local preview only until the private Fern instance is provisioned.
 instances:
-  - url: nvidia-nemocua.docs.buildwithfern.com/nemocua
+  - url: nvidia-noca.docs.buildwithfern.com/noca
     # Reserved production destination; requires NVIDIA's domain review before use.
-    custom-domain: docs.nvidia.com/nemocua
+    custom-domain: docs.nvidia.com/noca
     multi-source: true
 
 title: NVIDIA Open Computer Agent (NOCA)

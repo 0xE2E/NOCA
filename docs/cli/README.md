@@ -8,7 +8,7 @@ NOCA CLI manages the full lifecycle of NOCA Agent sandboxes, pairs them with tar
 
 Start with the [CLI guide](../../hosted_docs/docs/docs/index.mdx), [product overview](../../hosted_docs/docs/overview.mdx), [platform requirements](../../hosted_docs/docs/quickstart/requirements.mdx), and [installation](../../hosted_docs/docs/quickstart/installation.mdx). Then follow the [first autonomous task](../../hosted_docs/docs/quickstart/index.mdx) or [first Lite session](../../hosted_docs/docs/docs/managed.mdx#lite).
 
-The operator handbook uses Fern. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/nemocua`.
+The operator handbook uses Fern. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/noca`.
 
 The handbook includes a [generated CLI reference](../../hosted_docs/docs/docs/cli-reference.mdx), [lifecycle and cleanup guide](../../hosted_docs/docs/docs/lifecycles.mdx), and [diagnostics](../../hosted_docs/docs/docs/diagnostics.mdx). See the [hosted documentation README](../../hosted_docs/README.md) for preview, validation, and publishing instructions.
 
@@ -1004,7 +1004,7 @@ go tool cover -func=test-results/coverage.out
 
 Run the Fern docs checks in `hosted_docs` with Node.js 22 or newer: `npm ci`, `npm run audit:ci`, and `npm run build`. These validate dependencies, configuration, MDX, and links without publishing.
 
-To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/nemocua`. Press Ctrl+C to stop the server. See [the Fern setup guide](../../hosted_docs/README.md) for shared NVIDIA theme access and hosting.
+To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/noca`. Press Ctrl+C to stop the server. See [the Fern setup guide](../../hosted_docs/README.md) for shared NVIDIA theme access and hosting.
 
 ### Release packaging
 

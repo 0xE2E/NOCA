@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Publishes a Fern preview of docs.nvidia.com/nemocua for PRs that
+# Publishes a Fern preview of docs.nvidia.com/noca for PRs that
 # touch docs or fern/, and posts the URL on the PR.
 # Requires the FERN_TOKEN repo secret.
 
