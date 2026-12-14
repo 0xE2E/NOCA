@@ -217,8 +217,8 @@ func openLocalServiceLockStream(command, platform string) (*serviceLockStream, e
 
 func localLinuxHostSetupCommand(stage string) string {
 	return shellCommandPrefix + shellQuote("set -eu\ncd "+shellQuote(stage)+`
-if [ "$(id -u)" -eq 0 ]; then exec ./nemocua-host-setup.sh; fi
+if [ "$(id -u)" -eq 0 ]; then exec ./noca-host-setup.sh; fi
 sudo -n true || { echo 'Linux host setup needs sudo. Run sudo -v in this terminal, then retry vm add local; keep service execution under the desktop user.' >&2; exit 1; }
-exec sudo -n -E ./nemocua-host-setup.sh
+exec sudo -n -E ./noca-host-setup.sh
 `)
 }

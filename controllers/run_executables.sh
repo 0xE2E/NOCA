@@ -80,7 +80,7 @@ if [ "${NOCA_SECURE_CREDENTIALS:-0}" = 1 ]; then
     test -r "$NOCA_SERVICE_TLS_KEY_FILE" || exit 1
 fi
 
-HOST_SETUP_HINT="Run: sudo -E ./nemocua-host-setup.sh"
+HOST_SETUP_HINT="Run: sudo -E ./noca-host-setup.sh"
 
 find_screenshot_tool() {
     for tool in scrot import xfce4-screenshooter gnome-screenshot maim; do

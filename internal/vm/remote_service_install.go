@@ -1106,18 +1106,18 @@ do {
 func linuxHostSetupCommand(stageDir, sudoPassword string) string {
 	script := fmt.Sprintf(`set -eu
 cd %s
-if [ ! -x ./nemocua-host-setup.sh ]; then
-  echo "missing ./nemocua-host-setup.sh in $PWD" >&2
+if [ ! -x ./noca-host-setup.sh ]; then
+  echo "missing ./noca-host-setup.sh in $PWD" >&2
   exit 1
 fi
 if [ "$(id -u)" -eq 0 ]; then
-  ./nemocua-host-setup.sh 2>&1
+  ./noca-host-setup.sh 2>&1
 else
   if ! command -v sudo >/dev/null 2>&1; then
-    echo "sudo is required to install Linux host prerequisites. Run: sudo -E ./nemocua-host-setup.sh" >&2
+    echo "sudo is required to install Linux host prerequisites. Run: sudo -E ./noca-host-setup.sh" >&2
     exit 1
   fi
-  printf '%%s\n' %s | sudo -S -E -p '' ./nemocua-host-setup.sh 2>&1
+  printf '%%s\n' %s | sudo -S -E -p '' ./noca-host-setup.sh 2>&1
 fi
 `, shellQuote(stageDir), shellQuote(sudoPassword))
 	return shellCommandPrefix + shellQuote(script)

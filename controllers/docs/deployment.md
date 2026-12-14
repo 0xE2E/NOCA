@@ -95,7 +95,7 @@ The token file contains nonempty token lines. Browser and terminal compare the s
 
 ## Packaged launchers
 
-Linux archives include `nemocua-host-setup.sh` for privileged host prerequisite setup. Run it once with the required privilege, then use `run_executables.sh` as the desktop user. The runner prepares display/session variables, launches persistent Chromium, starts controllers, and records logs/PIDs.
+Linux archives include `noca-host-setup.sh` for privileged host prerequisite setup. Run it once with the required privilege, then use `run_executables.sh` as the desktop user. The runner prepares display/session variables, launches persistent Chromium, starts controllers, and records logs/PIDs.
 
 On macOS, `run_executables.sh` delegates to `run_macos.sh`. It manages user launchd jobs in `gui/<uid>`, checks authenticated HTTPS endpoints, refuses conflicting listeners, and rolls back newly started jobs on failure. Jobs persist for the current login session; this does not install boot/login persistence. Package job definitions and logs live under `logs/`. An interrupted launcher can leave `logs/macos-launcher.lock`; inspect whether a launch is still active before removing that empty lock.
 
@@ -109,7 +109,7 @@ From the extracted package directory, provision host prerequisites once, then
 start the bundle with the credential environment as the desktop user:
 
 ```bash
-sudo -E ./nemocua-host-setup.sh
+sudo -E ./noca-host-setup.sh
 ./run_executables.sh
 ```
 

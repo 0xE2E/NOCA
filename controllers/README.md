@@ -177,7 +177,7 @@ Interactive documentation is served at `https://localhost:8000/docs`, `:8001/doc
 
 Native packages contain `computer_controller`, `browser_controller`, and `terminal_controller` (`.exe` on Windows), shared launch helpers, configuration, and notices. A target running these binaries does not need the Python source environment. Chrome/Chromium remains a separately provisioned runtime.
 
-You can launch an individual executable with the same TLS/token environment, or use the bundle runners for all services. On Linux, `nemocua-host-setup.sh` provisions host prerequisites and `run_executables.sh` starts the bundle as the desktop user; on macOS the runner delegates to `run_macos.sh`; Windows uses `run_executables.bat`. See [packaged launchers](docs/deployment.md#packaged-launchers), [SSH setup](README_SSH.md), and [native builds](docs/development.md#native-artifacts).
+You can launch an individual executable with the same TLS/token environment, or use the bundle runners for all services. On Linux, `noca-host-setup.sh` provisions host prerequisites and `run_executables.sh` starts the bundle as the desktop user; on macOS the runner delegates to `run_macos.sh`; Windows uses `run_executables.bat`. See [packaged launchers](docs/deployment.md#packaged-launchers), [SSH setup](README_SSH.md), and [native builds](docs/development.md#native-artifacts).
 
 ### Build locally
 
@@ -209,7 +209,7 @@ Run from the extracted package directory with credentials configured:
 
 ```bash
 # Linux: privileged prerequisite installation, then launch as the desktop user.
-sudo -E ./nemocua-host-setup.sh
+sudo -E ./noca-host-setup.sh
 ./run_executables.sh
 ```
 

@@ -10,11 +10,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RUN_EXECUTABLES_BAT = REPO_ROOT / "run_executables.bat"
 RUN_EXECUTABLES_SH = REPO_ROOT / "run_executables.sh"
-HOST_SETUP_SH = REPO_ROOT / "nemocua-host-setup.sh"
+HOST_SETUP_SH = REPO_ROOT / "noca-host-setup.sh"
 BROWSER_PERSISTENT_LAUNCHER = REPO_ROOT / "browser_controller" / "launch-persistent-chromium.sh"
 BROWSER_LAUNCHER = REPO_ROOT / "browser_controller" / "launcher.py"
 BROWSER_SERVICE = REPO_ROOT / "browser_controller" / "services" / "browser_controller.py"
-CHROMIUM_INSTALLER_PS1 = REPO_ROOT / "install-nemocua-chromium.ps1"
+CHROMIUM_INSTALLER_PS1 = REPO_ROOT / "install-noca-chromium.ps1"
 TERMINAL_LAUNCHER = REPO_ROOT / "terminal_controller" / "launcher.py"
 START_SH = REPO_ROOT / "start.sh"
 START_BAT = REPO_ROOT / "start.bat"
@@ -225,7 +225,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         self.assertLess(verify_call_index, chromium_start_index)
 
         for marker in (
-            "sudo -E ./nemocua-host-setup.sh",
+            "sudo -E ./noca-host-setup.sh",
             "Missing Chrome/Chromium executable",
             "Missing screenshot tool",
             "CDP readiness tool",
@@ -250,7 +250,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         setup_contents = HOST_SETUP_SH.read_text(encoding="utf-8")
 
         self.assertIn("must be run as root", setup_contents)
-        self.assertIn("sudo -E ./nemocua-host-setup.sh", setup_contents)
+        self.assertIn("sudo -E ./noca-host-setup.sh", setup_contents)
 
         for marker in (
             "apt-get install -y",
@@ -339,7 +339,7 @@ class ExecutableRunnerTests(unittest.TestCase):
         installer_contents = CHROMIUM_INSTALLER_PS1.read_text(encoding="utf-8")
 
         for marker in (
-            "install-nemocua-chromium.ps1",
+            "install-noca-chromium.ps1",
             "NOCA_CHROMIUM_URL",
             "BROWSER_EXECUTABLE_PATH",
             "BROWSER_USER_DATA_DIR",
@@ -389,7 +389,7 @@ class ExecutableRunnerTests(unittest.TestCase):
 
         self.assertIn("install_macos_chromium_package()", launcher_contents)
         self.assertIn("brew install --cask chromium", launcher_contents)
-        self.assertIn("sudo -E ./nemocua-host-setup.sh", launcher_contents)
+        self.assertIn("sudo -E ./noca-host-setup.sh", launcher_contents)
 
         for forbidden in (
             "sudo -n true",
@@ -547,7 +547,7 @@ class ExecutableRunnerTests(unittest.TestCase):
     def test_windows_source_start_uses_host_chromium_marker_not_playwright_cache(self):
         start_contents = START_BAT.read_text(encoding="utf-8")
 
-        self.assertIn("install-nemocua-chromium.ps1", start_contents)
+        self.assertIn("install-noca-chromium.ps1", start_contents)
         self.assertIn("BROWSER_EXECUTABLE_PATH", start_contents)
         self.assertIn("BROWSER_USER_DATA_DIR", start_contents)
         self.assertNotIn("PLAYWRIGHT_BROWSERS_PATH", start_contents)

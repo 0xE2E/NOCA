@@ -38,7 +38,7 @@ python scripts/verify_build_security.py --output build/security-inventory.json
 export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$PWD/build/pyinstaller-cache}"
 
 echo ""
-echo "Browser binaries are not bundled; Linux packages provision host Chromium through nemocua-host-setup.sh."
+echo "Browser binaries are not bundled; Linux packages provision host Chromium through noca-host-setup.sh."
 
 # Create dist directory if it doesn't exist
 mkdir -p dist
@@ -75,7 +75,7 @@ echo "  - computer_controller"
 echo "  - terminal_controller"
 echo ""
 echo "You can now run these executables directly or use ./run_executables.sh"
-echo "On packaged Linux hosts, run sudo -E ./nemocua-host-setup.sh once before ./run_executables.sh."
+echo "On packaged Linux hosts, run sudo -E ./noca-host-setup.sh once before ./run_executables.sh."
 echo ""
 echo "Target launchers will detect host Chromium and set browser environment variables."
 echo ""

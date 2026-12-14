@@ -235,7 +235,7 @@ fi
             (artifact_dir / "browser_controller").write_text("binary\n")
             (artifact_dir / "computer_controller").write_text("binary\n")
             (artifact_dir / "terminal_controller").write_text("binary\n")
-            (artifact_dir / "nemocua-host-setup.sh").write_text("host setup\n")
+            (artifact_dir / "noca-host-setup.sh").write_text("host setup\n")
             (artifact_dir / "run_executables.sh").write_text("runner\n")
             (artifact_dir / "service-transport.json").write_bytes((REPO_ROOT / "service-transport.json").read_bytes())
 
@@ -290,7 +290,7 @@ fi
                 "computer_controller.exe",
                 "terminal_controller.exe",
                 "run_executables.bat",
-                "install-nemocua-chromium.ps1",
+                "install-noca-chromium.ps1",
                 "service-transport.json",
             ),
             "artifacts-linux": (
@@ -298,7 +298,7 @@ fi
                 "computer_controller",
                 "terminal_controller",
                 "run_executables.sh",
-                "nemocua-host-setup.sh",
+                "noca-host-setup.sh",
                 "service-transport.json",
             ),
         }

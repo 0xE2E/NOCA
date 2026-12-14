@@ -653,7 +653,7 @@ install_linux_browser_dependencies() {
 # host-provisioned browsers only.
 if [ -n "${SKIP_PLAYWRIGHT_BROWSER_INSTALL:-}" ]; then
     echo ""
-    echo "Skipping Playwright browser install; packaged Linux hosts use nemocua-host-setup.sh for Chromium."
+    echo "Skipping Playwright browser install; packaged Linux hosts use noca-host-setup.sh for Chromium."
 else
 echo ""
 echo "Installing Playwright browsers..."

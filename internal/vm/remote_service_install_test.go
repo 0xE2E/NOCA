@@ -87,7 +87,7 @@ func assertLinuxServiceInstall(t *testing.T, commands []string, uploadedLocalPat
 	if !containsCommand(commands, "tar -xzf") {
 		t.Fatalf("commands = %#v, want tar extraction", commands)
 	}
-	if !containsCommand(commands, "./nemocua-host-setup.sh") {
+	if !containsCommand(commands, "./noca-host-setup.sh") {
 		t.Fatalf("commands = %#v, want Linux host setup script", commands)
 	}
 	if !containsCommand(commands, "sudo -S -E -p") {
@@ -117,7 +117,7 @@ func assertLinuxServiceInstall(t *testing.T, commands []string, uploadedLocalPat
 	if !containsCommand(commands, "8000 8001 8002") {
 		t.Fatalf("commands = %#v, want service port verification", commands)
 	}
-	assertCommandOrder(t, commands, "sudo install -d", "tar -xzf", "./nemocua-host-setup.sh", "./run_executables.sh", "8000 8001 8002")
+	assertCommandOrder(t, commands, "sudo install -d", "tar -xzf", "./noca-host-setup.sh", "./run_executables.sh", "8000 8001 8002")
 }
 
 func TestRemoteServiceInstallerInstallLinuxConfiguresTLSForBrowserAndTerminal(t *testing.T) {
@@ -274,7 +274,7 @@ func TestRemoteServiceInstallerInstallReportsLinuxHostSetupOutput(t *testing.T) 
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
 			switch {
-			case strings.Contains(cmd, "./nemocua-host-setup.sh"):
+			case strings.Contains(cmd, "./noca-host-setup.sh"):
 				return "sudo: authentication failure", errors.New("Process exited with status 1")
 			case strings.Contains(cmd, "./run_executables.sh"):
 				t.Fatal("Install() should not launch services after host setup failure")
@@ -665,7 +665,7 @@ func TestRemoteServiceInstallerInstallLinuxSkipsPythonSetupForExecutablePackage(
 			t.Fatalf("commands = %#v, want no Python/Playwright setup %q", commands, forbidden)
 		}
 	}
-	if !containsCommand(commands, "./nemocua-host-setup.sh") {
+	if !containsCommand(commands, "./noca-host-setup.sh") {
 		t.Fatalf("commands = %#v, want Linux host setup before launch", commands)
 	}
 	if !containsCommand(commands, `NOCA_SERVICE_TLS_CERT_FILE="$PWD/service-tls/server-cert.pem"`) ||
@@ -673,7 +673,7 @@ func TestRemoteServiceInstallerInstallLinuxSkipsPythonSetupForExecutablePackage(
 		!containsCommand(commands, `./run_executables.sh 2>&1`) {
 		t.Fatalf("commands = %#v, want direct executable runner launch", commands)
 	}
-	assertCommandOrder(t, commands, "tar -xzf", "./nemocua-host-setup.sh", "./run_executables.sh", "8000 8001 8002")
+	assertCommandOrder(t, commands, "tar -xzf", "./noca-host-setup.sh", "./run_executables.sh", "8000 8001 8002")
 	for _, forbidden := range []string{
 		"Checking Linux Python 3.11 on target",
 		"Linux Python 3.11 not found",

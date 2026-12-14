@@ -17,8 +17,8 @@ if [[ "$(uname -s)" != "Linux" ]]; then
 fi
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "ERROR: nemocua-host-setup.sh must be run as root."
-    echo "Run: sudo -E ./nemocua-host-setup.sh"
+    echo "ERROR: noca-host-setup.sh must be run as root."
+    echo "Run: sudo -E ./noca-host-setup.sh"
     exit 1
 fi
 

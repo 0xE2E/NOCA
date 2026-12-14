@@ -124,7 +124,7 @@ func cleanupLiveCredentialDeployment(t *testing.T, stage, unit, version string) 
 func liveCredentialFixturePackage(t *testing.T, binary []byte, version string) ServicePackageRef {
 	t.Helper()
 	runner := "#!/bin/bash\nset -eu\ncd \"$(dirname \"$0\")\"\npids=\"\"\ntrap 'kill $pids 2>/dev/null || true; wait || true; exit 0' TERM INT EXIT\nfor exe in computer-interaction-service browser-use-service terminal-use-service; do ./$exe & pids=\"$pids $!\"; done\nwait\n"
-	files := map[string]string{"run_executables.sh": runner, "nemocua-host-setup.sh": "#!/bin/sh\nexit 0\n", "credential-contract.json": `{"version":1,"token_format":"sha256-v1","runtime_tls":true}`}
+	files := map[string]string{"run_executables.sh": runner, "noca-host-setup.sh": "#!/bin/sh\nexit 0\n", "credential-contract.json": `{"version":1,"token_format":"sha256-v1","runtime_tls":true}`}
 	for _, name := range []string{"computer-interaction-service", "browser-use-service", "terminal-use-service"} {
 		files[name] = string(binary)
 	}
