@@ -24,7 +24,7 @@ func TestStoreUpsertListGetDeleteRoundTrip(t *testing.T) {
 		DisplayName: "vm-alpha",
 		Address:     "10.0.0.4",
 		Port:        22,
-		Username:    "nemocua-abcd",
+		Username:    "noca-abcd",
 		Password:    "secret",
 		OS:          "ubuntu-24.04",
 		Status:      StatusReady,

@@ -106,7 +106,7 @@ func buildSudoProvisionCommand(password, script string) string {
 	passwordB64 := base64.StdEncoding.EncodeToString([]byte(password))
 	scriptB64 := base64.StdEncoding.EncodeToString([]byte(script))
 	return fmt.Sprintf(
-		"umask 077; printf '%%s' '%s' | base64 -d >/tmp/nemocua-desktop-install.sh && chmod 700 /tmp/nemocua-desktop-install.sh && printf '%%s\\n' '%s' | base64 -d | sudo -S /bin/bash /tmp/nemocua-desktop-install.sh && rm -f /tmp/nemocua-desktop-install.sh",
+		"umask 077; printf '%%s' '%s' | base64 -d >/tmp/noca-desktop-install.sh && chmod 700 /tmp/noca-desktop-install.sh && printf '%%s\\n' '%s' | base64 -d | sudo -S /bin/bash /tmp/noca-desktop-install.sh && rm -f /tmp/noca-desktop-install.sh",
 		scriptB64,
 		passwordB64,
 	)
@@ -115,7 +115,7 @@ func buildSudoProvisionCommand(password, script string) string {
 func buildPasswordlessSudoProvisionCommand(script string) string {
 	scriptB64 := base64.StdEncoding.EncodeToString([]byte(script))
 	return fmt.Sprintf(
-		"umask 077; printf '%%s' '%s' | base64 -d >/tmp/nemocua-desktop-install.sh && chmod 700 /tmp/nemocua-desktop-install.sh && sudo /bin/bash /tmp/nemocua-desktop-install.sh && rm -f /tmp/nemocua-desktop-install.sh",
+		"umask 077; printf '%%s' '%s' | base64 -d >/tmp/noca-desktop-install.sh && chmod 700 /tmp/noca-desktop-install.sh && sudo /bin/bash /tmp/noca-desktop-install.sh && rm -f /tmp/noca-desktop-install.sh",
 		scriptB64,
 	)
 }

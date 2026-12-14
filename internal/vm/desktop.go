@@ -122,11 +122,11 @@ alwaysshared
 EOF
 chown {{.Username}}:{{.Username}} {{.HomeDir}}/.vnc/config
 chmod 0644 {{.HomeDir}}/.vnc/config
-cat >/etc/tmpfiles.d/nemocua-vnc.conf <<EOF
+cat >/etc/tmpfiles.d/noca-vnc.conf <<EOF
 d /run/user/$user_uid 0700 {{.Username}} {{.Username}} -
 EOF
 install -d -o {{.Username}} -g {{.Username}} -m 700 "/run/user/$user_uid"
-cat >/etc/systemd/system/nemocua-vnc.service <<'EOF'
+cat >/etc/systemd/system/noca-vnc.service <<'EOF'
 [Unit]
 Description=TigerVNC desktop on :1 for NOCA
 After=network.target systemd-user-sessions.service
@@ -144,7 +144,7 @@ Environment=XDG_CURRENT_DESKTOP=XFCE
 Environment=XDG_SESSION_DESKTOP=xfce
 Environment=DESKTOP_SESSION=xfce
 PIDFile={{.HomeDir}}/.vnc/%H:1.pid
-ExecStartPre=+/usr/bin/systemd-tmpfiles --create /etc/tmpfiles.d/nemocua-vnc.conf
+ExecStartPre=+/usr/bin/systemd-tmpfiles --create /etc/tmpfiles.d/noca-vnc.conf
 ExecStartPre=-/usr/bin/vncserver -kill :1
 ExecStart=/usr/bin/vncserver :1 -geometry 1920x1080 -depth 24 -localhost no
 ExecStop=/usr/bin/vncserver -kill :1
@@ -153,12 +153,12 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
-sed -i "s|USER_UID_PLACEHOLDER|$user_uid|g" /etc/systemd/system/nemocua-vnc.service
-cat >/etc/systemd/system/nemocua-novnc.service <<'EOF'
+sed -i "s|USER_UID_PLACEHOLDER|$user_uid|g" /etc/systemd/system/noca-vnc.service
+cat >/etc/systemd/system/noca-novnc.service <<'EOF'
 [Unit]
 Description=noVNC web desktop for NOCA
-After=network.target nemocua-vnc.service
-Requires=nemocua-vnc.service
+After=network.target noca-vnc.service
+Requires=noca-vnc.service
 [Service]
 Type=simple
 ExecStart=/usr/bin/websockify --web=/usr/share/novnc 0.0.0.0:6080 localhost:5901
@@ -167,7 +167,7 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
-cat >/etc/profile.d/nemocua-display.sh <<'EOF'
+cat >/etc/profile.d/noca-display.sh <<'EOF'
 export DISPLAY=:1
 export XAUTHORITY={{.HomeDir}}/.Xauthority
 export XDG_CURRENT_DESKTOP=XFCE
@@ -175,7 +175,7 @@ export XDG_SESSION_DESKTOP=xfce
 export DESKTOP_SESSION=xfce
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 EOF
-chmod 0644 /etc/profile.d/nemocua-display.sh
+chmod 0644 /etc/profile.d/noca-display.sh
 
 browser_desktop=""
 for candidate in org.gnome.Epiphany.desktop epiphany.desktop firefox.desktop; do
@@ -223,7 +223,7 @@ if [ "$http_default" != "$browser_desktop" ] || [ "$https_default" != "$browser_
 fi
 
 systemctl daemon-reload
-systemctl enable --now nemocua-vnc.service nemocua-novnc.service
+systemctl enable --now noca-vnc.service noca-novnc.service
 `
 
 func BuildDesktopInstallScript(opts DesktopInstallOptions) (string, error) {
@@ -251,7 +251,7 @@ func BuildDesktopInstallScript(opts DesktopInstallOptions) (string, error) {
 func guestVNCPasswordSetupCommand(username, homeDir, password string) string {
 	passwordB64 := base64.StdEncoding.EncodeToString([]byte(password))
 	return fmt.Sprintf(
-		"sudo install -d -o %s -g %s -m 700 %s/.vnc && printf '%%s' '%s' | base64 -d | vncpasswd -f | sudo tee %s/.vnc/passwd >/dev/null && sudo chown %s:%s %s/.vnc/passwd && sudo chmod 600 %s/.vnc/passwd && sudo systemctl restart nemocua-vnc.service && sudo systemctl is-active --quiet nemocua-vnc.service",
+		"sudo install -d -o %s -g %s -m 700 %s/.vnc && printf '%%s' '%s' | base64 -d | vncpasswd -f | sudo tee %s/.vnc/passwd >/dev/null && sudo chown %s:%s %s/.vnc/passwd && sudo chmod 600 %s/.vnc/passwd && sudo systemctl restart noca-vnc.service && sudo systemctl is-active --quiet noca-vnc.service",
 		username,
 		username,
 		homeDir,

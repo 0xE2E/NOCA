@@ -177,11 +177,11 @@ func assertDesktopProvisionCommands(t *testing.T, commands []string) {
 	if !strings.Contains(commands[2], "sudo -S") {
 		t.Fatalf("commands[2] = %q, want sudo execution", commands[2])
 	}
-	if !strings.Contains(commands[2], "nemocua-desktop-install.sh") {
+	if !strings.Contains(commands[2], "noca-desktop-install.sh") {
 		t.Fatalf("commands[2] = %q, want staged desktop install script", commands[2])
 	}
 	script := stagedDesktopScript(t, commands[2])
-	if !strings.Contains(script, "nemocua-novnc.service") || !strings.Contains(script, "websockify") {
+	if !strings.Contains(script, "noca-novnc.service") || !strings.Contains(script, "websockify") {
 		t.Fatalf("staged script = %q, want noVNC provisioning", script)
 	}
 }
@@ -193,7 +193,7 @@ func stagedDesktopScript(t *testing.T, command string) string {
 	if !ok {
 		t.Fatalf("command = %q, want staged script prefix", command)
 	}
-	encoded, _, ok := strings.Cut(after, "' | base64 -d >/tmp/nemocua-desktop-install.sh")
+	encoded, _, ok := strings.Cut(after, "' | base64 -d >/tmp/noca-desktop-install.sh")
 	if !ok {
 		t.Fatalf("command = %q, want staged script delimiter", command)
 	}

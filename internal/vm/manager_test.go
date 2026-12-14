@@ -18,7 +18,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "nemocua-vm-tests-")
+	home, err := os.MkdirTemp("", "noca-vm-tests-")
 	if err != nil {
 		panic(err)
 	}
@@ -114,7 +114,7 @@ func TestManagerCreatePersistsValidatedMultipassVM(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 	detector, packages, installer, _ := configureCreateServiceDeployment(t, manager, "linux-x86_64")
 
@@ -173,7 +173,7 @@ func assertMultipassCreationCalls(t *testing.T, mp *fakeMultipass, validator *fa
 
 func assertMultipassProvisioningCommands(t *testing.T, mp *fakeMultipass) {
 	t.Helper()
-	if got := mp.execs[0]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "nemocua-desktop-install.sh") {
+	if got := mp.execs[0]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "noca-desktop-install.sh") {
 		t.Fatalf("exec call[0] = %#v, want guest desktop provisioning", got)
 	}
 	if got := mp.execs[1]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "chpasswd") {
@@ -188,7 +188,7 @@ func assertMultipassProvisioningCommands(t *testing.T, mp *fakeMultipass) {
 	if got := mp.execs[4]; got.Name != "vm-alpha" || !strings.Contains(got.Stdin, "chpasswd") {
 		t.Fatalf("exec call[4] = %#v, want cloned VM SSH password setup", got)
 	}
-	if got := mp.execs[5]; got.Name != "vm-alpha" || !strings.Contains(strings.Join(got.Args, " "), "00-nemocua-password-auth.conf") {
+	if got := mp.execs[5]; got.Name != "vm-alpha" || !strings.Contains(strings.Join(got.Args, " "), "00-noca-password-auth.conf") {
 		t.Fatalf("exec call[5] = %#v, want cloned VM SSH auth override", got)
 	}
 }
@@ -253,7 +253,7 @@ func assertPersistedServiceToken(t *testing.T, store *Store, record Record) {
 func TestGuestSSHPasswordAuthCommandPrecedesCloudInitConfiguration(t *testing.T) {
 	command := guestSSHPasswordAuthCommand()
 	for _, want := range []string{
-		"/etc/ssh/sshd_config.d/00-nemocua-password-auth.conf",
+		"/etc/ssh/sshd_config.d/00-noca-password-auth.conf",
 		"PasswordAuthentication yes",
 		"KbdInteractiveAuthentication yes",
 		"Ciphers " + managedSSHCiphers,
@@ -595,7 +595,7 @@ func TestManagerCreateReportsProgressStages(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 	configureCreateServiceDeployment(t, manager, "linux-x86_64")
 
@@ -642,7 +642,7 @@ func TestManagerCreatePassesRequestedServiceVersionToPackages(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 5, 19, 10, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 	_, packages, _, _ := configureCreateServiceDeployment(t, manager, "linux-arm64")
 
@@ -674,7 +674,7 @@ func TestManagerCreateReportsStructuredProgressEvents(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 14, 12, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 	configureCreateServiceDeployment(t, manager, "linux-x86_64")
 
@@ -746,7 +746,7 @@ func TestManagerCreateEmitsDetailEventsForVerboseDiagnostics(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 14, 12, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 	configureCreateServiceDeployment(t, manager, "linux-x86_64")
 
@@ -786,7 +786,7 @@ func TestManagerCreateEmitsCleanupProgressWhenRollbackSucceeds(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 14, 12, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 
 	var progress []CreateProgressEvent
@@ -822,7 +822,7 @@ func TestManagerCreateEmitsCleanupFailureDetailWhenRollbackDeleteFails(t *testin
 		Now:               func() time.Time { return time.Date(2026, 4, 14, 12, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 
 	var progress []CreateProgressEvent
@@ -856,7 +856,7 @@ func TestManagerCreateCleansUpLaunchFailureWhenInstanceWasPartiallyCreated(t *te
 		Now:               func() time.Time { return time.Date(2026, 4, 14, 12, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 
 	var progress []CreateProgressEvent
@@ -897,7 +897,7 @@ func TestManagerCreateDeletesMultipassVMWhenValidationFails(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 
 	_, err := manager.Create(context.Background(), CreateOptions{})
@@ -934,7 +934,7 @@ func TestManagerCreateRetriesSSHValidationUntilSuccess(t *testing.T) {
 		Now:                     func() time.Time { return time.Date(2026, 4, 14, 12, 0, 0, 0, time.UTC) },
 		IDGenerator:             func() string { return "vm-alpha" },
 		PasswordGenerator:       func() string { return "secret123!" },
-		VNCPassword:             "nemocua-vnc",
+		VNCPassword:             "noca-vnc",
 		SSHValidationAttempts:   2,
 		SSHValidationRetryDelay: 0,
 	}
@@ -1009,7 +1009,7 @@ func TestManagerCreateReportsCleanupDeleteFailure(t *testing.T) {
 		Now:               func() time.Time { return time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 
 	_, err := manager.Create(context.Background(), CreateOptions{})
@@ -1045,7 +1045,7 @@ func TestManagerCreateRollsBackWithDetachedContextWhenCallerCanceled(t *testing.
 		Now:               func() time.Time { return time.Date(2026, 4, 13, 16, 0, 0, 0, time.UTC) },
 		IDGenerator:       func() string { return "vm-alpha" },
 		PasswordGenerator: func() string { return "secret123!" },
-		VNCPassword:       "nemocua-vnc",
+		VNCPassword:       "noca-vnc",
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())

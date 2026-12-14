@@ -268,18 +268,18 @@ func TestMultipassExecSurfacesNonNetworkAptErrors(t *testing.T) {
 	runner := &recordingCommandRunner{
 		results: []runnerResult{{
 			err: commandError{
-				Output: "Reading package lists...\nE: Unable to locate package nemocua-missing\n",
+				Output: "Reading package lists...\nE: Unable to locate package noca-missing\n",
 				Err:    errors.New("exit status 100"),
 			},
 		}},
 	}
 	client := &MultipassClient{Runner: runner}
 
-	err := client.Exec(context.Background(), "vm-alpha", "bash", "-lc", "apt-get install -y nemocua-missing")
+	err := client.Exec(context.Background(), "vm-alpha", "bash", "-lc", "apt-get install -y noca-missing")
 	if err == nil {
 		t.Fatal("Exec() error = nil, want apt failure")
 	}
-	if !strings.Contains(err.Error(), "E: Unable to locate package nemocua-missing") {
+	if !strings.Contains(err.Error(), "E: Unable to locate package noca-missing") {
 		t.Fatalf("Exec() error = %q, want package error", err)
 	}
 }

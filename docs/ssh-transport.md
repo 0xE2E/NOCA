@@ -17,7 +17,7 @@ MACs hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com
 ```
 
 These settings are written alongside the existing password-authentication
-settings in `/etc/ssh/sshd_config.d/00-nemocua-password-auth.conf`. The CLI runs
+settings in `/etc/ssh/sshd_config.d/00-noca-password-auth.conf`. The CLI runs
 `sshd -t` before restarting SSH. The permitted ciphers provide authenticated
 encryption (AEAD), so they do not negotiate a separate MAC. The MAC allowlist
 is an explicit server setting, not a separate integrity layer for AEAD.
