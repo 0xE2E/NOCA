@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // ─── Task 2: LoadConfig, SaveConfig, Validate ────────────────────────────────
@@ -16,8 +18,8 @@ func TestLoadConfig_MissingFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected no error for missing file, got: %v", err)
 	}
-	if cfg.Listen != ":8090" {
-		t.Errorf("expected default listen :8090, got %q", cfg.Listen)
+	if cfg.Listen != "127.0.0.1:8090" {
+		t.Errorf("expected default listen 127.0.0.1:8090, got %q", cfg.Listen)
 	}
 }
 
@@ -25,7 +27,7 @@ func TestLoadConfig_ValidFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "router.yaml")
 
-	content := `listen: ":8090"
+	content := `listen: "127.0.0.1:8090"
 routes:
   gpt4:
     provider: openai-prod
@@ -44,8 +46,8 @@ providers:
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if cfg.Listen != ":8090" {
-		t.Errorf("expected listen :8090, got %q", cfg.Listen)
+	if cfg.Listen != "127.0.0.1:8090" {
+		t.Errorf("expected listen 127.0.0.1:8090, got %q", cfg.Listen)
 	}
 	if r, ok := cfg.Routes["gpt4"]; !ok {
 		t.Error("expected route gpt4")
@@ -73,7 +75,7 @@ func TestLoadConfig_DefaultTimeout(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "router.yaml")
 
-	content := `listen: ":8090"
+	content := `listen: "127.0.0.1:8090"
 routes:
   myroute:
     provider: local-llm
@@ -108,7 +110,7 @@ func TestLoadConfig_ParserRoute(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "router.yaml")
 
-	content := `listen: ":8090"
+	content := `listen: "127.0.0.1:8090"
 routes:
   noca/parser:
     provider: nvcf-parser
@@ -143,7 +145,7 @@ func TestSaveConfig(t *testing.T) {
 	path := filepath.Join(dir, "router.yaml")
 
 	original := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"chat": {Provider: "nvidia-nim", Model: "llama3", Timeout: 45},
 		},
@@ -181,7 +183,7 @@ func TestSaveConfig(t *testing.T) {
 
 func TestValidate_Valid(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"chat": {Provider: "openai-prod", Model: "gpt-4", Timeout: 60},
 		},
@@ -196,7 +198,7 @@ func TestValidate_Valid(t *testing.T) {
 
 func TestValidate_RouteReferencesUnknownProvider(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"chat": {Provider: "ghost-provider", Model: "gpt-4", Timeout: 60},
 		},
@@ -209,7 +211,7 @@ func TestValidate_RouteReferencesUnknownProvider(t *testing.T) {
 
 func TestValidate_LocalProviderRequiresBaseURL(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"local-chat": {Provider: "local-llm", Model: "llama3", Timeout: 60},
 		},
@@ -226,7 +228,7 @@ func TestValidate_LocalProviderRequiresBaseURL(t *testing.T) {
 
 func TestAddRoute_Success(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{},
 		Providers: map[string]Provider{
 			"openai-prod": {Type: "openai", APIKeyEnv: "OPENAI_API_KEY"},
@@ -246,7 +248,7 @@ func TestAddRoute_Success(t *testing.T) {
 
 func TestAddRoute_UnknownProvider(t *testing.T) {
 	cfg := Config{
-		Listen:    ":8090",
+		Listen:    "127.0.0.1:8090",
 		Routes:    map[string]Route{},
 		Providers: map[string]Provider{},
 	}
@@ -257,7 +259,7 @@ func TestAddRoute_UnknownProvider(t *testing.T) {
 
 func TestAddRoute_DefaultTimeout(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{},
 		Providers: map[string]Provider{
 			"openai-prod": {Type: "openai", APIKeyEnv: "OPENAI_API_KEY"},
@@ -273,7 +275,7 @@ func TestAddRoute_DefaultTimeout(t *testing.T) {
 
 func TestAddRouteWithOptions_Parser(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{},
 		Providers: map[string]Provider{
 			"nvcf-parser": {Type: "nvcf", APIKeyEnv: "NVCF_API_KEY"},
@@ -297,7 +299,7 @@ func TestAddRouteWithOptions_Parser(t *testing.T) {
 
 func TestRemoveRoute_Success(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"chat": {Provider: "openai-prod", Model: "gpt-4", Timeout: 60},
 		},
@@ -315,7 +317,7 @@ func TestRemoveRoute_Success(t *testing.T) {
 
 func TestRemoveRoute_NotFound(t *testing.T) {
 	cfg := Config{
-		Listen:    ":8090",
+		Listen:    "127.0.0.1:8090",
 		Routes:    map[string]Route{},
 		Providers: map[string]Provider{},
 	}
@@ -326,7 +328,7 @@ func TestRemoveRoute_NotFound(t *testing.T) {
 
 func TestAddProvider_Success(t *testing.T) {
 	cfg := Config{
-		Listen:    ":8090",
+		Listen:    "127.0.0.1:8090",
 		Routes:    map[string]Route{},
 		Providers: map[string]Provider{},
 	}
@@ -344,7 +346,7 @@ func TestAddProvider_Success(t *testing.T) {
 
 func TestAddProvider_InvalidType(t *testing.T) {
 	cfg := Config{
-		Listen:    ":8090",
+		Listen:    "127.0.0.1:8090",
 		Routes:    map[string]Route{},
 		Providers: map[string]Provider{},
 	}
@@ -355,7 +357,7 @@ func TestAddProvider_InvalidType(t *testing.T) {
 
 func TestAddProvider_AlreadyExists(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{},
 		Providers: map[string]Provider{
 			"openai-prod": {Type: "openai", APIKeyEnv: "OPENAI_API_KEY"},
@@ -368,7 +370,7 @@ func TestAddProvider_AlreadyExists(t *testing.T) {
 
 func TestRemoveProvider_Success(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{},
 		Providers: map[string]Provider{
 			"openai-prod": {Type: "openai", APIKeyEnv: "OPENAI_API_KEY"},
@@ -384,7 +386,7 @@ func TestRemoveProvider_Success(t *testing.T) {
 
 func TestRemoveProvider_StillReferenced(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"chat": {Provider: "openai-prod", Model: "gpt-4", Timeout: 60},
 		},
@@ -399,7 +401,7 @@ func TestRemoveProvider_StillReferenced(t *testing.T) {
 
 func TestRemoveProvider_NotFound(t *testing.T) {
 	cfg := Config{
-		Listen:    ":8090",
+		Listen:    "127.0.0.1:8090",
 		Routes:    map[string]Route{},
 		Providers: map[string]Provider{},
 	}
@@ -413,8 +415,8 @@ func TestDefaultPublicURL(t *testing.T) {
 		listen string
 		want   string
 	}{
-		{":8090", "http://host.openshell.internal:8090/v1"},
-		{":8090", "http://host.openshell.internal:8090/v1"},
+		{"127.0.0.1:8090", "http://host.openshell.internal:8090/v1"},
+		{"127.0.0.1:8090", "http://host.openshell.internal:8090/v1"},
 		{"0.0.0.0:8090", "http://host.openshell.internal:8090/v1"},
 	}
 	for _, tt := range tests {
@@ -430,7 +432,7 @@ func TestDefaultPublicURL(t *testing.T) {
 func TestLoadConfig_DefaultPublicURL(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "router.yaml")
-	content := []byte("listen: \":8090\"\nroutes: {}\nproviders: {}\n")
+	content := []byte("listen: \"127.0.0.1:8090\"\nroutes: {}\nproviders: {}\n")
 	if err := os.WriteFile(path, content, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -445,20 +447,40 @@ func TestLoadConfig_DefaultPublicURL(t *testing.T) {
 
 func TestFixedRouterEndpointRejectsOverrides(t *testing.T) {
 	for _, content := range []string{
+		"listen: ':8090'\n",
+		"listen: '0.0.0.0:8090'\n",
+		"listen: '[::]:8090'\n",
+		"listen: '192.0.2.1:8090'\n",
+		"listen: 'localhost:8090'\n",
 		"listen: ':9000'\n",
 		"listen: ':0'\n",
 		"public_url: http://custom:8090/v1\n",
 		"public_url: https://host.openshell.internal:8090/v1\n",
 	} {
 		t.Run(content, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "router.yaml")
-			if err := os.WriteFile(path, []byte(content), 0600); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := LoadConfig(path); err == nil {
-				t.Fatal("conflicting endpoint accepted")
-			}
+			assertEndpointConfigRejected(t, content)
 		})
+	}
+}
+
+func assertEndpointConfigRejected(t *testing.T, content string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "router.yaml")
+	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadConfig(path); err == nil {
+		t.Fatal("conflicting endpoint accepted")
+	}
+	var cfg Config
+	if err := yaml.Unmarshal([]byte(content), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("conflicting endpoint validated")
+	}
+	if err := SaveConfig(path, cfg); err == nil {
+		t.Fatal("conflicting endpoint saved")
 	}
 }
 

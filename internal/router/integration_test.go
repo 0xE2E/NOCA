@@ -41,7 +41,7 @@ func TestIntegration_FullRoutingPipeline(t *testing.T) {
 	t.Setenv("INTEGRATION_API_KEY", "sk-integration-test")
 
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/planning": {Provider: "openai-prod", Model: "gpt-5", Timeout: 30},
 		},
@@ -99,7 +99,7 @@ func TestIntegration_FullRoutingPipeline(t *testing.T) {
 	defer newUpstream.Close()
 
 	updatedCfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/planning":  {Provider: "openai-prod", Model: "gpt-5", Timeout: 30},
 			"noca/coding": {Provider: "openai-prod2", Model: "gpt-4-turbo", Timeout: 60},

@@ -18,7 +18,13 @@ the real `noca_agent` package and `task_command` support installed. The sandbox
 must support the native agent's Landlock write guard. No custom model loop or
 replacement tools are installed by this test.
 
-For a private GHCR image, provide Docker credentials with package-read access and keep its signature repository reachable. The checked-in NVIDIA test config uses an NVIDIA-hosted endpoint that may not be available to you; it is not a public API example. Public-only users can select `openai anthropic` with their own provider credentials. The recorded NVIDIA results below describe that endpoint and are not a claim that the same model is available through the public NVIDIA API.
+Prereleases publish versioned image tags without updating `latest`. If `latest`
+is unavailable, use a published signed version, for example
+`--agent-image ghcr.io/nvidia/noca:v0.0.1-dev-v6`. Signature verification remains
+enabled. For a private GHCR image, provide Docker credentials with package-read
+access and keep its signature repository reachable. The NVIDIA test config uses
+the public `https://integrate.api.nvidia.com` endpoint; your key must have access
+to the configured model.
 
 The runner makes real, billable model requests and destroys its test resources.
 Use a clean test account: it refuses an existing managed gateway, tracked
@@ -27,7 +33,7 @@ OpenShell registration are restored after successful teardown. The local MCP
 registry is disabled during the test. Cleanup failure fails the run, stops subsequent providers, and retains
 state and an on-disk backup for recovery.
 
-The managed test router uses fixed `http://host.openshell.internal:8090/v1`. OpenShell authorizes this destination and the supported HTTP paths through the sandbox policy; agents use that URL directly. Port 8090 must be free before the test starts. Upstream URLs remain provider configuration. The inline `NOSONAR` documents the approved host-local HTTP transport.
+The router listens only on `127.0.0.1:8090`; the container runtime must forward its host alias to host loopback. The managed test router uses fixed `http://host.openshell.internal:8090/v1`. OpenShell authorizes this destination and the supported HTTP paths through the sandbox policy; agents use that URL directly. Port 8090 must be free before the test starts. Upstream URLs remain provider configuration. The inline `NOSONAR` documents the approved host-local HTTP transport.
 
 ## Host state backup and recovery
 
@@ -89,7 +95,7 @@ router environment and are redacted from captured command logs.
 ## Agent and scorer
 
 - `configs/*.json` are ordinary router configs. Models: NVIDIA
-  `minimaxai/minimax-m3.1-flash`, OpenAI
+  `nvidia/nemotron-3.5-lightning-30b-a3b`, OpenAI
   `gpt-6-luna`, Anthropic `claude-sonnet-5-5`. All share `live-test/file-writer`.
 - `agent.toml` is the default agent configuration. `configs/openai.toml` supplies
   the same settings plus `reasoning_effort = "none"`, required for function tools
@@ -100,7 +106,9 @@ router environment and are redacted from captured command logs.
   reproducing the sample curl bodies.
 - `run.py` provisions through `noca gateway start`, `router provider create`,
   `router route add`, `router start`, and `sandbox create`. It uploads the selected TOML
-  and a nonce-bearing task input using `noca sandbox upload`.
+  under a unique staging name and a nonce-bearing task input using `noca sandbox upload`.
+  A scoped OpenShell exec atomically installs the TOML over the packaged config
+  inside the fresh test sandbox; public uploads retain their no-overwrite guard.
 - The task runs through **`noca task start --approve-tools`**, which passes
   the native agent's tool authorization option for this new isolated test task.
   Status polling uses `task status`. All available tools are pre-approved;
@@ -109,8 +117,8 @@ router environment and are redacted from captured command logs.
   task-state access in the test runner.
 - `task result`, `task events`, and `task logs` collect native evidence. The
   runner uploads the scorer and captured result/events using `sandbox upload`.
-  Only the final independent scorer uses scoped OpenShell exec, matching the
-  existing managed-gateway E2E's verification pattern.
+  Configuration installation and the final independent scorer use scoped
+  OpenShell exec against the explicitly selected test gateway and sandbox.
 - `scorer.py` waits for all native runner PIDs recorded in the task events to
   exit, checks task success and successful local Bash observations, then reads
   the proof file from the observed task workspace. It requires exact nonce bytes
@@ -133,6 +141,9 @@ its stdout/stderr when present, and its exit status (including timeouts). Errors
 point to the command number in this file. Public task diagnostics are collected on
 failure too. `summary.json` records every provider's outcome. Any failed provider
 or teardown makes the runner exit nonzero. Use `--output` to change the destination.
+The NVIDIA native-agent fixture uses Nemotron Lightning: MiniMax M3.1 Flash
+passed the basic router checks but repeatedly omitted required plan descriptions
+in native-agent testing. The direct router smoke below still tests MiniMax.
 Provider/model access and compatibility are live assertions; failures never cause
 model substitution. Use `--cli` to test an existing CLI build.
 

@@ -417,7 +417,7 @@ noca router probe <sandbox-id>
 The route table lives in `~/.noca/router.yaml`:
 
 ```yaml
-listen: ":8090"
+listen: "127.0.0.1:8090"
 routes:
   noca/planning:
     provider: openai-prod
@@ -437,7 +437,7 @@ providers:
     api_key_env: OPENAI_API_KEY
 ```
 
-The managed router port is fixed at **8090** and the sandbox URL is fixed at **`http://host.openshell.internal:8090/v1`**. Conflicting settings fail validation. Occupied ports do not trigger fallback or unverified process termination. Model/backend changes remain router-only; they do not require policy changes while this endpoint stays fixed.
+The managed router listener is fixed at **127.0.0.1:8090** (loopback only) and the sandbox URL is fixed at **`http://host.openshell.internal:8090/v1`**. Wildcard and LAN listeners fail validation; existing `listen: ":8090"` configurations must be updated. Sandbox access requires the container runtime to forward its host alias to the host loopback. Occupied ports do not trigger fallback or unverified process termination. Model/backend changes remain router-only; they do not require policy changes while this endpoint stays fixed.
 
 ### How It Works
 
@@ -589,7 +589,7 @@ noca router
 ### Configuration File (`~/.noca/router.yaml`)
 
 ```yaml
-listen: ":8090"                              # Mandatory port; no automatic fallback
+listen: "127.0.0.1:8090"                              # Mandatory port; no automatic fallback
 public_url: http://host.openshell.internal:8090/v1  # Fixed sandbox-facing API base
                                              # (fixed default when omitted)
 routes:
@@ -615,7 +615,7 @@ providers:
 
 ```text
 router provider/route commands → router.yaml and host-side credentials
-router start                  → HTTP listener on fixed :8090
+router start                  → HTTP listener on fixed 127.0.0.1:8090
 sandbox create                → verified Docker build + --policy + fixed agent URL
 router probe <sandbox>        → repair owned router rule + wait + sandbox HTTP probe
 ```

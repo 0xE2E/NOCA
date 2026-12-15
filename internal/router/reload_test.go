@@ -17,7 +17,7 @@ func TestConfigWatcher_DetectsChange(t *testing.T) {
 	cfgPath := filepath.Join(dir, "router.yaml")
 
 	// Write initial YAML (empty config — no routes, no providers)
-	initial := `listen: ":8090"
+	initial := `listen: "127.0.0.1:8090"
 routes: {}
 providers: {}
 `
@@ -56,7 +56,7 @@ providers: {}
 	time.Sleep(200 * time.Millisecond)
 
 	// Write updated YAML with one route and its provider
-	updated := `listen: ":8090"
+	updated := `listen: "127.0.0.1:8090"
 providers:
   p1:
     type: openai
@@ -92,7 +92,7 @@ func TestConfigWatcher_InvalidConfigKeepsPrevious(t *testing.T) {
 	cfgPath := filepath.Join(dir, "router.yaml")
 
 	// Write valid initial YAML
-	initial := `listen: ":8090"
+	initial := `listen: "127.0.0.1:8090"
 routes: {}
 providers: {}
 `
@@ -193,7 +193,7 @@ func TestConfigWatcher_MissingFileDetectsCreation(t *testing.T) {
 	}
 
 	// Now create the file.
-	content := "listen: \":8090\"\nroutes:\n  r:\n    provider: p\n    model: m\n    timeout: 60\nproviders:\n  p:\n    type: openai\n    api_key_env: K\n"
+	content := "listen: \"127.0.0.1:8090\"\nroutes:\n  r:\n    provider: p\n    model: m\n    timeout: 60\nproviders:\n  p:\n    type: openai\n    api_key_env: K\n"
 	if err := os.WriteFile(cfgPath, []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
