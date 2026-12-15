@@ -44,7 +44,7 @@ Things to know:
 ### Registry file
 
 The easiest way is the CLI: `noca mcp add`, `noca mcp list` and
-`noca mcp remove` manage `~/.nemocua/mcp/servers.yaml`. A registry looks like this:
+`noca mcp remove` manage `~/.noca/mcp/servers.yaml`. A registry looks like this:
 
 ```yaml
 servers:
@@ -78,7 +78,7 @@ servers:
 For direct agent runs, point the agent at the registry:
 
 ```sh
-noca-agent --config agent.toml --mcp-registry ~/.nemocua/mcp/servers.yaml \
+noca-agent --config agent.toml --mcp-registry ~/.noca/mcp/servers.yaml \
   run --task-id docs-task --mode sequential --query 'Find the deployment guide'
 ```
 

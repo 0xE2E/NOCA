@@ -42,7 +42,7 @@ class NativeBuildLoggingTests(unittest.TestCase):
             (prefix / 'bin').mkdir(parents=True)
             wrapper = scripts / 'ci-linux-build.sh'
             text = (ROOT / 'scripts/ci-linux-build.sh').read_text()
-            text = text.replace('/opt/nemocua-native', str(prefix))
+            text = text.replace('/opt/noca-native', str(prefix))
             text = text.replace('/opt/rh/gcc-toolset-14/root/usr/bin/sudo', str(root / 'unused-sudo'))
             wrapper.write_text(text)
             commands = {
@@ -66,7 +66,7 @@ class NativeBuildLoggingTests(unittest.TestCase):
             self.assertIn('native OpenSSL fixture', result.stdout)
             self.assertNotIn('wrong OpenSSL executable', result.stderr)
 
-    def test_macos_bootstrap_uses_homebrew_python_without_a_hosted_tool_cache(self):
+    def test_macos_build_uses_homebrew_python_and_rebuilds_native_wheels(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             scripts, tools = root / 'scripts', root / 'tools'
@@ -91,14 +91,19 @@ class NativeBuildLoggingTests(unittest.TestCase):
             wrapper = scripts / 'ci-macos-build.sh'
             shutil.copyfile(ROOT / 'scripts/ci-macos-build.sh', wrapper)
             (scripts / 'build_secure_macos_runtime.sh').write_text(
-                'printf "%s\\n" "$NEMOCUA_BOOTSTRAP_PYTHON" > "$BOOTSTRAP_OBSERVED"\nexit 23\n'
+                'printf "%s\\n" "$NOCA_BOOTSTRAP_PYTHON" > "$BOOTSTRAP_OBSERVED"\n'
+            )
+            (root / 'setup.sh').write_text(
+                'printf "%s\\n" "$PIP_NO_BINARY" "$PIP_NO_CACHE_DIR" > "$FIXTURE_ROOT/pip-options"\nexit 23\n'
             )
             env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'],
                        FIXTURE_ROOT=str(root), BOOTSTRAP_PREFIX=str(bootstrap.parent.parent),
                        BREW_REQUEST=str(root / 'brew-request'), BOOTSTRAP_OBSERVED=str(root / 'bootstrap-path'))
+            env.pop('PIP_NO_CACHE_DIR', None)
             result = subprocess.run(['bash', str(wrapper)], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
             self.assertEqual((root / 'bootstrap-path').read_text().strip(), str(bootstrap))
+            self.assertEqual((root / 'pip-options').read_text().splitlines(), ['lxml,pillow', '1'])
             self.assertIn('Homebrew bootstrap Python', result.stdout)
             self.assertIn('python@3.12', (root / 'brew-request').read_text())
 
@@ -117,9 +122,9 @@ class NativeBuildLoggingTests(unittest.TestCase):
                 "print('FINAL NATIVE BUILD ERROR', file=sys.stderr)\n"
                 "sys.exit(23)\n"
             )
-            env = dict(os.environ, NEMOCUA_NATIVE_BUILD_ROOT=str(root / 'native-build'),
-                       NEMOCUA_NATIVE_PREFIX=str(root / 'prefix'), NEMOCUA_BUILD_JOBS='1',
-                       NEMOCUA_BOOTSTRAP_PYTHON=sys.executable)
+            env = dict(os.environ, NOCA_NATIVE_BUILD_ROOT=str(root / 'native-build'),
+                       NOCA_NATIVE_PREFIX=str(root / 'prefix'), NOCA_BUILD_JOBS='1',
+                       NOCA_BOOTSTRAP_PYTHON=sys.executable)
             result = subprocess.run(['bash', str(build)], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
             console = result.stdout + result.stderr
@@ -248,7 +253,7 @@ class ArtifactSecurityTests(unittest.TestCase):
                 with self.subTest(entry=entry, accepted=accepted):
                     for service in ('browser_controller', 'computer_controller', 'terminal_controller'):
                         CArchiveWriter(str(artifacts / service), [(entry, str(source), True, 'b')], 'python')
-                    with patch.dict(os.environ, NEMOCUA_NATIVE_PREFIX=str(prefix)):
+                    with patch.dict(os.environ, NOCA_NATIVE_PREFIX=str(prefix)):
                         if accepted:
                             self.assertEqual(len(security.check_linux_artifacts(artifacts)), 3)
                         else:
@@ -256,12 +261,12 @@ class ArtifactSecurityTests(unittest.TestCase):
                                 security.check_linux_artifacts(artifacts)
 
 
-@unittest.skipUnless((sys.platform.startswith('linux') or sys.platform == 'darwin') and os.environ.get('NEMOCUA_NATIVE_PREFIX'),
+@unittest.skipUnless((sys.platform.startswith('linux') or sys.platform == 'darwin') and os.environ.get('NOCA_NATIVE_PREFIX'),
                      'requires the patched native Expat')
 class NativeExpatTests(unittest.TestCase):
     def test_entity_amplification_is_rejected_before_expansion(self):
         library_name = 'libexpat.1.dylib' if sys.platform == 'darwin' else 'libexpat.so.1'
-        library = ctypes.CDLL(str(Path(os.environ['NEMOCUA_NATIVE_PREFIX']) / 'lib' / library_name))
+        library = ctypes.CDLL(str(Path(os.environ['NOCA_NATIVE_PREFIX']) / 'lib' / library_name))
         library.XML_ParserCreate.argtypes = [ctypes.c_char_p]
         library.XML_ParserCreate.restype = ctypes.c_void_p
         library.XML_ParserFree.argtypes = [ctypes.c_void_p]
@@ -292,11 +297,11 @@ class NativeExpatTests(unittest.TestCase):
             library.XML_ParserFree(parser)
 
 
-@unittest.skipUnless(sys.platform.startswith('linux') and os.environ.get('NEMOCUA_NATIVE_PREFIX'),
+@unittest.skipUnless(sys.platform.startswith('linux') and os.environ.get('NOCA_NATIVE_PREFIX'),
                      'requires the rebuilt Linux Fontconfig')
 class NativeFontconfigTests(unittest.TestCase):
     def setUp(self):
-        self.path = Path(os.environ['NEMOCUA_NATIVE_PREFIX']) / 'lib/libfontconfig.so.1'
+        self.path = Path(os.environ['NOCA_NATIVE_PREFIX']) / 'lib/libfontconfig.so.1'
         self.library = ctypes.CDLL(str(self.path))
 
     def test_fontconfig_uses_expat_without_old_libxml2(self):
@@ -323,11 +328,11 @@ class NativeFontconfigTests(unittest.TestCase):
             self.library.FcConfigDestroy(config)
 
 
-@unittest.skipUnless(sys.platform.startswith('linux') and os.environ.get('NEMOCUA_NATIVE_PREFIX'),
+@unittest.skipUnless(sys.platform.startswith('linux') and os.environ.get('NOCA_NATIVE_PREFIX'),
                      'requires the patched Linux native build')
 class NativeBlockidTests(unittest.TestCase):
     def setUp(self):
-        path = Path(os.environ['NEMOCUA_NATIVE_PREFIX']) / 'lib/libblkid.so.1'
+        path = Path(os.environ['NOCA_NATIVE_PREFIX']) / 'lib/libblkid.so.1'
         self.library = ctypes.CDLL(str(path))
         signatures = {
             'blkid_new_probe_from_filename': ([ctypes.c_char_p], ctypes.c_void_p),

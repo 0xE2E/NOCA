@@ -13,7 +13,7 @@ Go CLI's sandbox provisioning have separate inventories and release reviews.
 | GPL/LGPL use and NVIDIA connections | [Use and linking report](../compliance/COPYLEFT_USAGE.md). Source-package copyright terms retain their per-file scope. |
 | Approved managed base | Ubuntu 24.04, approval reference Bug 4960044, from `nvcr.io/nvidia/base/ubuntu`. Pinned digest below. |
 | Source delivery | Sources for additions and base-version supplements are shipped inside each final image. The NVIDIA-hosted base source archive covers the other base versions. Locations are below. |
-| Attribution delivery | Repository [THIRD-PARTY.txt](../../THIRD-PARTY.txt); inside the image at `/THIRD-PARTY.txt` and `/opt/nemocua/open-source/THIRD-PARTY.txt`. Original license files are retained. |
+| Attribution delivery | Repository [THIRD-PARTY.txt](../../THIRD-PARTY.txt); inside the image at `/THIRD-PARTY.txt` and `/opt/noca/open-source/THIRD-PARTY.txt`. Original license files are retained. |
 | Source file notices | Imported NVIDIA source headers and added sidecars; upstream source archives retain their own headers and notices. `check-licenses.py` checks project headers and retained upstream hashes. |
 | Public repository layout | Existing root LICENSE, NOTICE, README, CONTRIBUTING, SECURITY, SUPPORT, and third-party records were checked against the NVIDIA PLC OSS template. Existing project policy is retained. No template placeholders or new support promises are introduced. |
 | Automatically accessed materials | Exact required notice in root and agent READMEs, with retrieval locations. User-selected model services and MCP servers retain their own terms. |
@@ -28,7 +28,7 @@ FROM nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6
 ```
 
 Both packaging and runtime stages derive from that stage. The multi-platform
-digest was used by both successful container jobs in [Agent CI run 42715076761](https://github.com/NVIDIA/NemoCUA/actions/runs/42715076761).
+digest was used by both successful container jobs in [Agent CI run 42715076761](https://github.com/NVIDIA/NOCA/actions/runs/42715076761).
 Later changes to the `24.04` tag do not change this build's base. Update the
 Dockerfile, source plan, and source coverage evidence together when adopting a
 new digest, then qualify both Linux architectures. The approval reference was
@@ -49,13 +49,13 @@ base sources on NVIDIA hosting. No written offer is used.
 
 | Material | Recipient location |
 | --- | --- |
-| Agent source and build recipe | [NVIDIA/NemoCUA agent source](https://github.com/NVIDIA/NemoCUA/tree/main/agent); installed `.py` modules under `/usr/local/lib/python3.12/dist-packages/nemocua_agent/`. Use the matching release revision for a shipped image. |
+| Agent source and build recipe | [NVIDIA/NOCA agent source](https://github.com/NVIDIA/NOCA/tree/main/agent); installed `.py` modules under `/usr/local/lib/python3.12/dist-packages/noca_agent/`. Use the matching release revision for a shipped image. |
 | Unchanged base sources matching 84 binary versions | [NVIDIA base source archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar). Its verified package manifest is retained as `NVIDIA_BASE_SOURCE_MANIFEST.txt` inside the image. |
-| Eight remaining base binaries | Five exact source packages for apt, audit, systemd, xz-utils, and zlib, under `/opt/nemocua/open-source/sources/ubuntu/`. These supplement version differences in the NVIDIA archive. |
-| Added Ubuntu packages | `/opt/nemocua/open-source/sources/ubuntu/`, including exact `.dsc`, original archives, and distribution patches for 22 source identities. |
-| Added Python packages | `/opt/nemocua/open-source/sources/python/`, 64 source archives verified against `uv.lock`. Vendored Python sources remain in those archives. |
-| Native libraries incorporated into wheels | `/opt/nemocua/open-source/sources/native/`, including Pillow libraries, statically linked OpenSSL, and statically linked libffi. |
-| Rust source and standard library | `sources/rust-crates/`, `sources/rust-git/`, `sources/rust-stdlib/`, and `sources/rust-stdlib-submodules/`, below `/opt/nemocua/open-source/`. Registry sources have Cargo.lock checksums; compiler and submodule archives use exact commits observed in installed binaries. |
+| Eight remaining base binaries | Five exact source packages for apt, audit, systemd, xz-utils, and zlib, under `/opt/noca/open-source/sources/ubuntu/`. These supplement version differences in the NVIDIA archive. |
+| Added Ubuntu packages | `/opt/noca/open-source/sources/ubuntu/`, including exact `.dsc`, original archives, and distribution patches for 22 source identities. |
+| Added Python packages | `/opt/noca/open-source/sources/python/`, 64 source archives verified against `uv.lock`. Vendored Python sources remain in those archives. |
+| Native libraries incorporated into wheels | `/opt/noca/open-source/sources/native/`, including Pillow libraries, statically linked OpenSSL, and statically linked libffi. |
+| Rust source and standard library | `sources/rust-crates/`, `sources/rust-git/`, `sources/rust-stdlib/`, and `sources/rust-stdlib-submodules/`, below `/opt/noca/open-source/`. Registry sources have Cargo.lock checksums; compiler and submodule archives use exact commits observed in installed binaries. |
 | Supplemental missing license texts | `sources/notice-supplements/` and `licenses/` below the same directory; missing fastmcp/logfire notices are also in the application wheel. |
 
 `SOURCE_INDEX.json` lists all delivered source paths, hashes, and ingestion
@@ -90,9 +90,9 @@ the build context. From `agent/`:
 ```sh
 docker login nvcr.io
 docker build --pull --no-cache-filter build,runtime,source-bundle \
-  --platform linux/arm64 -t nemocua-agent:review .
-docker run --rm --read-only --tmpfs /tmp --entrypoint python nemocua-agent:review \
-  /opt/nemocua/build-inputs/scripts/check-publishing.py --bundle-dir /opt/nemocua/open-source
+  --platform linux/arm64 -t noca-agent:review .
+docker run --rm --read-only --tmpfs /tmp --entrypoint python noca-agent:review \
+  /opt/noca/build-inputs/scripts/check-publishing.py --bundle-dir /opt/noca/open-source
 docker build --platform linux/arm64 --target publishing-artifacts \
   --output type=local,dest=/tmp/agent-publishing .
 python scripts/check-publishing.py --bundle-dir /tmp/agent-publishing
@@ -155,7 +155,7 @@ For an existing local key, set the key contents and enter the password at the pr
 
 ```sh
 gh secret set COSIGN_PRIVATE_KEY --repo NVIDIA/NOCA \
-  < "$HOME/.config/nemocua-signing/cosign.key"
+  < "$HOME/.config/noca-signing/cosign.key"
 gh secret set COSIGN_PASSWORD --repo NVIDIA/NOCA
 ```
 

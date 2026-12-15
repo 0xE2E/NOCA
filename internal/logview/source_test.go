@@ -15,9 +15,9 @@ import (
 
 	"context"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
 )
 
 func TestCodexAuditEventSummariesKeepDetails(t *testing.T) {
@@ -389,7 +389,7 @@ func testManagedLogSourceWithoutActiveTask(t *testing.T, agentRuntime string, em
 func idleTaskResults(agentRuntime string, empty bool) []openshell.Result {
 	results := []openshell.Result{}
 	if agentRuntime == "native" {
-		results = append(results, openshell.Result{Stdout: "usage: nemocua_agent --mcp-registry PATH"})
+		results = append(results, openshell.Result{Stdout: "usage: noca_agent --mcp-registry PATH"})
 	}
 	if empty {
 		results = append(results, openshell.Result{Stdout: `{"ok":true,"data":{"tasks":[]}}`})

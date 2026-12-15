@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/router"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/router"
 )
 
 type putBackend struct{ value []byte }
@@ -63,7 +63,7 @@ func TestCredentialPutRequiresResourceBeforeReading(t *testing.T) {
 }
 
 func TestProviderReferenceStatusAndLabel(t *testing.T) {
-	t.Setenv("NEMOCUA_CREDENTIAL_ROOT", t.TempDir())
+	t.Setenv("NOCA_CREDENTIAL_ROOT", t.TempDir())
 	ref := "ncu1:" + strings.Repeat("a", 32) + ":provider:" + strings.Repeat("b", 64) + ":" + strings.Repeat("c", 32)
 	p := router.Provider{Type: "openai", APIKeyRef: ref}
 	result := newProviderListJSON(router.Config{Providers: map[string]router.Provider{"test": p}})

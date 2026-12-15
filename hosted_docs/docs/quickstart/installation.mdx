@@ -7,15 +7,17 @@ Run these commands on the operator host after checking [platform requirements](/
 
 ## Install the CLI
 
+Check [Releases](https://github.com/NVIDIA/NOCA/releases) for `noca_<version>_<os>_<arch>.tar.gz`, `checksums.txt` and `install.sh`. The following shortcut works when GitHub's latest public release contains those files. For a prerelease, [select a specific release](#select-a-cli-release). For private assets, use an authenticated download or [build from source](#build-from-source).
+
 ```bash
-curl -fsSL https://github.com/NVIDIA/NemoCUA/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 noca version
 ```
 
 The installer detects Linux or macOS and amd64 or arm64, downloads the matching CLI archive, verifies its SHA-256 against the release's `checksums.txt`, and installs `noca` to `~/.local/bin`. It requires `curl`, `tar`, and either `sha256sum` or `shasum`, alongside standard shell utilities. No sudo is needed for the default directory.
 
-Add the PATH setting to your shell configuration for future terminals. Export `NEMOCUA_INSTALL_DIR` before running the installer to choose another directory. Installation replaces the binary at that location; it does not create a gateway, sandbox, or target.
+Add the PATH setting to your shell configuration for future terminals. Export `NOCA_INSTALL_DIR` before running the installer to choose another directory. Installation replaces the binary at that location; it does not create a gateway, sandbox, or target.
 
 The published Intel macOS CLI has no matching managed OpenShell runtime. For gateway and sandbox workflows, use Linux amd64/arm64 or macOS arm64; see [Operator host](/docs/quickstart/requirements#operator-host).
 
@@ -26,12 +28,12 @@ The published Intel macOS CLI has no matching managed OpenShell runtime. For gat
 The `latest` URL selects the repository's latest release, which may be a controller-only or agent-only release without CLI assets. To pin a CLI release, replace `X.Y.Z` below with its actual version; development versions use the form `X.Y.Z-dev-vN`:
 
 ```bash
-export NEMOCUA_INSTALL_VERSION='X.Y.Z'
-curl -fsSL "https://github.com/NVIDIA/NemoCUA/releases/download/v${NEMOCUA_INSTALL_VERSION#v}/install.sh" | sh
+export NOCA_INSTALL_VERSION='X.Y.Z'
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NOCA_INSTALL_VERSION#v}/install.sh" | sh
 noca version
 ```
 
-The version accepts an optional leading `v`. This command selects both the installer and CLI archive from that release. Choose a release containing `install.sh`, `checksums.txt`, and the matching CLI archive from [Releases](https://github.com/NVIDIA/NemoCUA/releases). The installer uses anonymous downloads; private release assets require a separate authenticated download.
+The version accepts an optional leading `v`. This command selects both the installer and CLI archive from that release. Choose a release containing `install.sh`, `checksums.txt`, and the matching CLI archive from [Releases](https://github.com/NVIDIA/NOCA/releases). The installer uses anonymous downloads; private release assets require a separate authenticated download.
 
 ## Install the local-agent skill
 
@@ -43,17 +45,17 @@ noca agent-skill install
 
 This installs the `noca-cli` skill bundled with your CLI into the Codex, Claude, and shared agents skill directories. Use `--agent codex`, `--agent claude`, or `--agent agents` to select one, or add `--dry-run` to preview changes. No release download is needed for this command.
 
-To install only the skill, without an installed CLI:
+To install only the skill, use this shortcut when the latest public release contains `install-agent-skill.sh`, `noca-cli.tar.gz` and `checksums.txt`.
 
 ```bash
-curl -fsSL https://github.com/NVIDIA/NemoCUA/releases/latest/download/install-agent-skill.sh | sh
+curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install-agent-skill.sh | sh
 ```
 
 The skill installer downloads `noca-cli.tar.gz`, verifies its release checksum, and installs to the same three directories. It does not install the CLI. See [skill installation](/docs/docs/artifacts-and-skills#release-installer) for selecting an agent or pinning the skill release.
 
 ## Build from source
 
-Alternatively, build from the [NVIDIA/NemoCUA repository](https://github.com/NVIDIA/NemoCUA) root using the Go toolchain required by that revision's [`go.mod`](https://github.com/NVIDIA/NemoCUA/blob/main/go.mod) (currently Go 1.26.12):
+Alternatively, build from the [NVIDIA/NOCA repository](https://github.com/NVIDIA/NOCA) root using the Go toolchain required by that revision's [`go.mod`](https://github.com/NVIDIA/NOCA/blob/main/go.mod) (currently Go 1.26.12):
 
 ```bash
 go build -o noca .

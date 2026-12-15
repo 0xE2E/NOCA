@@ -46,16 +46,16 @@ func TestNVIDIADefaultRouting(t *testing.T) {
 	assertIntegrationResponse(t, w, "ok")
 }
 
-// Opt in with NEMOCUA_NVIDIA_LIVE=1 and NVIDIA_API_KEY. No explicit base URL:
+// Opt in with NOCA_NVIDIA_LIVE=1 and NVIDIA_API_KEY. No explicit base URL:
 // this verifies the shipped default against NVIDIA through a real HTTP router.
 func TestNVIDIALiveRouter(t *testing.T) {
-	if os.Getenv("NEMOCUA_NVIDIA_LIVE") != "1" {
-		t.Skip("set NEMOCUA_NVIDIA_LIVE=1 to call NVIDIA")
+	if os.Getenv("NOCA_NVIDIA_LIVE") != "1" {
+		t.Skip("set NOCA_NVIDIA_LIVE=1 to call NVIDIA")
 	}
 	if os.Getenv("NVIDIA_API_KEY") == "" {
 		t.Fatal("NVIDIA_API_KEY is required")
 	}
-	model := os.Getenv("NEMOCUA_NVIDIA_LIVE_MODEL")
+	model := os.Getenv("NOCA_NVIDIA_LIVE_MODEL")
 	if model == "" {
 		model = nvidiaTestModel
 	}

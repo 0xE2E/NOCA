@@ -20,7 +20,7 @@ OUTPUT_LIMIT = 1024 * 1024  # Per stream, retained in tool history.
 def task_workspace(identity: Path) -> Path:
     """The trusted executor workspace identifies the task, never a model argument."""
     key = hashlib.sha256(os.fsencode(identity.resolve())).hexdigest()
-    return Path('/tmp').resolve() / f'nemocua-agent-{os.getuid()}' / key
+    return Path('/tmp').resolve() / f'noca-agent-{os.getuid()}' / key
 
 
 def prepare_workspace(identity: Path) -> Path:

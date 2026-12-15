@@ -3,7 +3,7 @@
 
 package mcphost
 
-import "github.com/NVIDIA/NemoCUA/internal/relay"
+import "github.com/NVIDIA/NOCA/internal/relay"
 
 type dispatch struct {
 	key            string
@@ -82,11 +82,11 @@ func callParameters(cat, params value) (value, string, error) {
 		}
 	}
 	metadata := relay.CopyValue(relay.Object(params["_meta"]))
-	approval := relay.Object(metadata["nemocua.relay"])
+	approval := relay.Object(metadata["noca.relay"])
 	if !relay.ExactKeys(approval, "call_id") || relay.Text(approval["call_id"]) == "" {
 		return nil, "", relay.Failure("relay_approval_required")
 	}
-	delete(metadata, "nemocua.relay")
+	delete(metadata, "noca.relay")
 	if p, ok := metadata["progressToken"]; ok && !progressToken(p) {
 		return nil, "", relay.Failure("relay_method_denied")
 	}

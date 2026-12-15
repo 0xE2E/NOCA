@@ -14,7 +14,7 @@ Linux visual capture/input uses X11, not a Wayland implementation. Windows secur
 
 ## Standalone credentials and TLS
 
-Every source/executable entrypoint requires `NEMOCUA_SERVICE_TLS_CERT_FILE` and `NEMOCUA_SERVICE_TLS_KEY_FILE`. Set `NEMOCUA_SERVICE_AUTH_TOKEN_FILE` to a private file containing one opaque token per line. Use the same token at the client, without including `Bearer ` in the file. For computer-only clients, token lines can additionally specify scopes as described in [computer authentication](computer.md#authentication-and-limits).
+Every source/executable entrypoint requires `NOCA_SERVICE_TLS_CERT_FILE` and `NOCA_SERVICE_TLS_KEY_FILE`. Set `NOCA_SERVICE_AUTH_TOKEN_FILE` to a private file containing one opaque token per line. Use the same token at the client, without including `Bearer ` in the file. For computer-only clients, token lines can additionally specify scopes as described in [computer authentication](computer.md#authentication-and-limits).
 
 For a localhost development instance, the following Bash commands use OpenSSL 3 and Python to create a short-lived self-signed server certificate and a random token in a new private temporary directory. The certificate itself is the client's trust anchor for this example:
 
@@ -40,11 +40,11 @@ path.write_text(secrets.token_urlsafe(32) + "\n", encoding="utf-8")
 path.chmod(0o600)
 TOKEN
 )
-export NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$CONTROLLER_CREDENTIAL_DIR/service-auth-token"
-export NEMOCUA_SERVICE_TLS_CERT_FILE="$CONTROLLER_CREDENTIAL_DIR/server-cert.pem"
-export NEMOCUA_SERVICE_TLS_KEY_FILE="$CONTROLLER_CREDENTIAL_DIR/server-key.pem"
-export NEMOCUA_SERVICE_TLS_CA_FILE="$CONTROLLER_CREDENTIAL_DIR/server-cert.pem"
-export NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false
+export NOCA_SERVICE_AUTH_TOKEN_FILE="$CONTROLLER_CREDENTIAL_DIR/service-auth-token"
+export NOCA_SERVICE_TLS_CERT_FILE="$CONTROLLER_CREDENTIAL_DIR/server-cert.pem"
+export NOCA_SERVICE_TLS_KEY_FILE="$CONTROLLER_CREDENTIAL_DIR/server-key.pem"
+export NOCA_SERVICE_TLS_CA_FILE="$CONTROLLER_CREDENTIAL_DIR/server-cert.pem"
+export NOCA_SERVICE_AUTH_PUBLIC_DOCS=false
 ```
 
 Keep this shell's environment for a source launch, or export the resulting absolute paths in another terminal. Stop all clients and servers before deleting the development directory. For a remote deployment, use a certificate whose SANs cover the actual target DNS name/IP and give clients the issuing CA bundle. The localhost example will fail hostname verification when accessed through a different address. Do not copy the private key to clients.
@@ -66,11 +66,11 @@ TERMINAL_USE_RELOAD=false python terminal_controller/run_server.py
 PowerShell equivalent, with your credential paths:
 
 ```powershell
-$env:NEMOCUA_SERVICE_AUTH_TOKEN_FILE = 'C:\controller-credentials\service-auth-token'
-$env:NEMOCUA_SERVICE_TLS_CERT_FILE = 'C:\controller-credentials\server-cert.pem'
-$env:NEMOCUA_SERVICE_TLS_KEY_FILE = 'C:\controller-credentials\server-key.pem'
-$env:NEMOCUA_SERVICE_TLS_CA_FILE = 'C:\controller-credentials\ca.pem'
-$env:NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS = 'false'
+$env:NOCA_SERVICE_AUTH_TOKEN_FILE = 'C:\controller-credentials\service-auth-token'
+$env:NOCA_SERVICE_TLS_CERT_FILE = 'C:\controller-credentials\server-cert.pem'
+$env:NOCA_SERVICE_TLS_KEY_FILE = 'C:\controller-credentials\server-key.pem'
+$env:NOCA_SERVICE_TLS_CA_FILE = 'C:\controller-credentials\ca.pem'
+$env:NOCA_SERVICE_AUTH_PUBLIC_DOCS = 'false'
 $env:PYTHONPATH = (Get-Location).Path
 $env:TERMINAL_USE_RELOAD = 'false'
 # Choose one per terminal:
@@ -91,11 +91,11 @@ Ctrl-C stops a foreground server and runs its lifespan cleanup. For unattended p
 
 The token file contains nonempty token lines. Browser and terminal compare the supplied `Authorization: Bearer <token>` against these values on each request. Missing configuration returns 503, missing authorization 401, and a mismatched token 403. Computer admission uses structured error envelopes and additionally supports scoped token lines; see [computer authentication](computer.md#authentication-and-limits).
 
-`NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS` controls access to `/docs`, `/redoc`, `/docs/oauth2-redirect`, and `/openapi.json`. Its default is false for computer and true for browser/terminal. Set it explicitly to `false` for consistent authentication across all three documentation surfaces. It does not make operational routes public.
+`NOCA_SERVICE_AUTH_PUBLIC_DOCS` controls access to `/docs`, `/redoc`, `/docs/oauth2-redirect`, and `/openapi.json`. Its default is false for computer and true for browser/terminal. Set it explicitly to `false` for consistent authentication across all three documentation surfaces. It does not make operational routes public.
 
 ## Packaged launchers
 
-Linux archives include `nemocua-host-setup.sh` for privileged host prerequisite setup. Run it once with the required privilege, then use `run_executables.sh` as the desktop user. The runner prepares display/session variables, launches persistent Chromium, starts controllers, and records logs/PIDs.
+Linux archives include `noca-host-setup.sh` for privileged host prerequisite setup. Run it once with the required privilege, then use `run_executables.sh` as the desktop user. The runner prepares display/session variables, launches persistent Chromium, starts controllers, and records logs/PIDs.
 
 On macOS, `run_executables.sh` delegates to `run_macos.sh`. It manages user launchd jobs in `gui/<uid>`, checks authenticated HTTPS endpoints, refuses conflicting listeners, and rolls back newly started jobs on failure. Jobs persist for the current login session; this does not install boot/login persistence. Package job definitions and logs live under `logs/`. An interrupted launcher can leave `logs/macos-launcher.lock`; inspect whether a launch is still active before removing that empty lock.
 
@@ -109,7 +109,7 @@ From the extracted package directory, provision host prerequisites once, then
 start the bundle with the credential environment as the desktop user:
 
 ```bash
-sudo -E ./nemocua-host-setup.sh
+sudo -E ./noca-host-setup.sh
 ./run_executables.sh
 ```
 
@@ -140,9 +140,9 @@ service-tls/
   server-key.pem
 ```
 
-Explicit `NEMOCUA_SERVICE_AUTH_TOKEN_FILE`, `NEMOCUA_SERVICE_TLS_CERT_FILE`,
-`NEMOCUA_SERVICE_TLS_KEY_FILE`, and `NEMOCUA_SERVICE_TLS_CA_FILE` override those
-paths. `NEMOCUA_SERVICE_HEALTH_HOST` defaults to `localhost`; the certificate
+Explicit `NOCA_SERVICE_AUTH_TOKEN_FILE`, `NOCA_SERVICE_TLS_CERT_FILE`,
+`NOCA_SERVICE_TLS_KEY_FILE`, and `NOCA_SERVICE_TLS_CA_FILE` override those
+paths. `NOCA_SERVICE_HEALTH_HOST` defaults to `localhost`; the certificate
 must cover that name. The macOS runner loads the first existing `.env`,
 `config.env`, or `config.env.macos` file in its package directory.
 
@@ -170,7 +170,7 @@ computer executable and restart it after permission changes.
 
 Run `run_executables.bat` from the extracted package with the credential paths
 configured. The runner starts the executables minimized, sets hidden-console
-flags, and obtains cached Chromium beneath `C:\nemocua-browsers\chromium` when
+flags, and obtains cached Chromium beneath `C:\noca-browsers\chromium` when
 needed. It selects that host browser through `BROWSER_EXECUTABLE_PATH`; Chromium
 is not embedded in the controller executables. Keep an interactive user desktop
 available for computer actions and visible browser operation.

@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 	"github.com/gofrs/flock"
 )
 

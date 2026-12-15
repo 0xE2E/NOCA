@@ -27,11 +27,11 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/term"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/strutil"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
-	"github.com/NVIDIA/NemoCUA/internal/vmdashboard"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/strutil"
+	"github.com/NVIDIA/NOCA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vmdashboard"
 )
 
 var vmCmd = &cobra.Command{
@@ -41,7 +41,7 @@ var vmCmd = &cobra.Command{
 
 const (
 	defaultServiceReleaseAPIURL = vm.DefaultServiceReleaseAPIURL
-	servicePackageS3URIEnv      = "NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI"
+	servicePackageS3URIEnv      = "NOCA_SERVICE_PACKAGE_S3_BASE_URI"
 	defaultServicePackageS3URI  = ""
 	defaultSSHPort              = 22
 	loopbackIPv4Address         = "127.0.0.1"
@@ -55,8 +55,8 @@ var vmCreateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		reporter := newVMCreateReporter(cmd)
 		record, err := newVMManager().Create(cmd.Context(), vm.CreateOptions{
-			NeMoCUAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd),
-			Progress:               reporter.Handle,
+			NOCAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd),
+			Progress:            reporter.Handle,
 		})
 		if err != nil {
 			reporter.Close()
@@ -93,7 +93,7 @@ var vmAddCmd = &cobra.Command{
 			}
 		}
 		reporter := newVMAddReporter(cmd)
-		opts.NeMoCUAServicesVersion = vmServiceVersionFromFlagOrConfig(cmd)
+		opts.NOCAServicesVersion = vmServiceVersionFromFlagOrConfig(cmd)
 		opts.Verbose = verbose
 		opts.Progress = reporter.Handle
 		record, err := newVMManager().Add(cmd.Context(), opts)
@@ -270,7 +270,7 @@ func renderVMAddSummary(out io.Writer, record vm.Record) error {
 		record.DisplayName,
 		valueOrDash(record.Address),
 		valueOrDash(strutil.FirstNonEmpty(record.ServicePlatform, record.OS)),
-		valueOrDash(record.NeMoCUAServicesVersion),
+		valueOrDash(record.NOCAServicesVersion),
 		valueOrDash(string(record.Status)),
 	); err != nil {
 		return err
@@ -469,7 +469,7 @@ var newVMManager = func() vmManager {
 	manager.PlatformDetector = vm.SSHPlatformDetector{}
 	manager.ServicePackages = vm.ServicePackageManager{
 		CacheDir:      config.ServicePackagesCacheDir(),
-		Version:       strings.TrimSpace(viper.GetString("nemocua_services_version")),
+		Version:       strings.TrimSpace(viper.GetString("noca_services_version")),
 		AWS:           awsEnvironmentEnabled(),
 		S3BaseURI:     servicePackageS3BaseURI(),
 		ReleaseAPIURL: configString("service_release_api_url", defaultServiceReleaseAPIURL),
@@ -509,7 +509,7 @@ func vmServiceVersionFromFlagOrConfig(cmd *cobra.Command) string {
 	if value := normalizeServiceTag(mustGetString(cmd, serviceTagFlagName)); value != "" {
 		return value
 	}
-	return strings.TrimSpace(viper.GetString("nemocua_services_version"))
+	return strings.TrimSpace(viper.GetString("noca_services_version"))
 }
 
 func normalizeServiceTag(tag string) string {
@@ -655,7 +655,7 @@ func renderVMGroup(out io.Writer, kind vm.Kind, records []vm.Record, linkedSandb
 		return err
 	}
 	for _, record := range records {
-		if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", record.DisplayName, record.Address, record.Username, record.Status, linkedSandboxByVM[record.ID], valueOrDash(record.NeMoCUAServicesVersion)); err != nil {
+		if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", record.DisplayName, record.Address, record.Username, record.Status, linkedSandboxByVM[record.ID], valueOrDash(record.NOCAServicesVersion)); err != nil {
 			return err
 		}
 	}

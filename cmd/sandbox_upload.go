@@ -17,11 +17,11 @@ import (
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 )
 
 func init() {
@@ -43,14 +43,14 @@ func init() {
 const nativeSkillsProbe = `from pathlib import Path
 import os
 import importlib.util
-if importlib.util.find_spec("nemocua_agent.skill_library") is not None:
-    from nemocua_agent import skill_library
-    # Match the loader's configured directory, including NEMOCUA_SKILLS_DIR.
+if importlib.util.find_spec("noca_agent.skill_library") is not None:
+    from noca_agent import skill_library
+    # Match the loader's configured directory, including NOCA_SKILLS_DIR.
     # Older images expose only the bundled SKILLS_DIR constant.
     directory = skill_library.skills_directory() if hasattr(skill_library, "skills_directory") else skill_library.SKILLS_DIR
     p = Path(directory).resolve()
 else:
-    spec = importlib.util.find_spec("nemocua_agent")
+    spec = importlib.util.find_spec("noca_agent")
     p = (Path(spec.origin).parent / "skills").resolve()
 if not p.is_dir() or not os.access(p, os.W_OK):
     raise SystemExit("Agent skills directory is not writable; recreate the sandbox with the updated CLI")
@@ -215,8 +215,8 @@ func validateUploadTarget(record sandbox.Record, source string, skill bool) erro
 	if record.Lite || (record.AgentRuntime != sandboxpkg.RuntimeNative && record.AgentRuntime != sandboxpkg.RuntimeCodex) {
 		return fmt.Errorf("skill uploads require a native or Codex sandbox")
 	}
-	if record.AgentRuntime == sandboxpkg.RuntimeCodex && filepath.Base(source) == "nemocua-runtime" {
-		return fmt.Errorf("skill name nemocua-runtime is reserved for the built-in Codex skill; choose a different name")
+	if record.AgentRuntime == sandboxpkg.RuntimeCodex && filepath.Base(source) == "noca-runtime" {
+		return fmt.Errorf("skill name noca-runtime is reserved for the built-in Codex skill; choose a different name")
 	}
 	return validateUploadSkill(source, record.AgentRuntime == sandboxpkg.RuntimeNative)
 }

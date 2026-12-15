@@ -2,7 +2,7 @@
   "linux/arm64": {
     "delivery": "in-container",
     "source_directory": "/opt/nemocua/open-source/sources",
-    "repository": "https://github.com/NVIDIA/NemoCUA/tree/main/agent",
+    "repository": "https://github.com/NVIDIA/NOCA/tree/main/agent",
     "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
     "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
     "base_source_supplements": [
@@ -2923,7 +2923,7 @@
   "linux/amd64": {
     "delivery": "in-container",
     "source_directory": "/opt/nemocua/open-source/sources",
-    "repository": "https://github.com/NVIDIA/NemoCUA/tree/main/agent",
+    "repository": "https://github.com/NVIDIA/NOCA/tree/main/agent",
     "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
     "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
     "base_source_supplements": [

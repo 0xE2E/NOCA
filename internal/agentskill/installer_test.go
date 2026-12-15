@@ -37,7 +37,7 @@ func TestInstallInstallsSkillForAllAgents(t *testing.T) {
 	home := t.TempDir()
 	source := fstest.MapFS{
 		"noca-cli/SKILL.md":                 {Data: []byte("skill")},
-		"noca-cli/agents/openai.yaml":       {Data: []byte("display_name: NeMoCUA CLI\n")},
+		"noca-cli/agents/openai.yaml":       {Data: []byte("display_name: NOCA CLI\n")},
 		"noca-cli/reference/commands.md":    {Data: []byte("commands")},
 		"noca-cli/prompts/sandbox-task.md":  {Data: []byte("prompt")},
 		"noca-cli/prompts/second-prompt.md": {Data: []byte("prompt two")},

@@ -10,7 +10,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
 )
 
 func setupModel(t *testing.T, snap state.Snapshot) Model {
@@ -27,7 +27,7 @@ func readyTargetSnapshot() state.Snapshot {
 		Gateway:    "connected",
 		AuthStatus: "ok",
 		Providers:  []state.Provider{{Name: "nvidia-prod", Type: "nvidia", Status: "ok"}},
-		Routes:     []state.Route{{Alias: "nemocua/general"}},
+		Routes:     []state.Route{{Alias: "noca/general"}},
 		Sandboxes:  []state.Sandbox{{ID: "sbx1", Name: "sbx1", State: state.SandboxReady}},
 		BYOVMs:     []state.BYOVM{{ID: "vm1", Name: "vm1", SSH: state.SSHUp, Agent: state.AgentInstalled}},
 		Bindings:   []state.Binding{{SandboxID: "sbx1", VMID: "vm1", Role: state.RoleTerminal, Status: state.BindingActive}},
@@ -49,7 +49,7 @@ func configuredRouterSnapshot() state.Snapshot {
 	return state.Snapshot{
 		Router:    "running",
 		Providers: []state.Provider{{Name: "p", Type: "nvidia", Status: "ok"}},
-		Routes:    []state.Route{{Alias: "nemocua/general"}},
+		Routes:    []state.Route{{Alias: "noca/general"}},
 	}
 }
 
@@ -348,7 +348,7 @@ func TestRunAllAdvancesOnSnapshot(t *testing.T) {
 		Gateway:   "connected",
 		Router:    "running",
 		Providers: []state.Provider{{Name: "p", Type: "nvidia", Status: "ok"}},
-		Routes:    []state.Route{{Alias: "nemocua/general"}},
+		Routes:    []state.Route{{Alias: "noca/general"}},
 	}))
 	got = model.(Model)
 	if got.setupWaitStageID != setupStageTarget {
@@ -424,7 +424,7 @@ func TestRunAllStopsWhenTargetFormCanceled(t *testing.T) {
 		Router:    "running",
 		Gateway:   "connected",
 		Providers: []state.Provider{{Name: "p", Type: "nvidia", Status: "ok"}},
-		Routes:    []state.Route{{Alias: "nemocua/general"}},
+		Routes:    []state.Route{{Alias: "noca/general"}},
 	})
 	m.simplePath = []string{"setup wizard"}
 	m, _ = m.startSetupRunAll()

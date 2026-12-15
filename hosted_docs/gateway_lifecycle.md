@@ -49,7 +49,7 @@ The durable manifest lifecycle values are `provisioning`, `running`, and `stoppe
 
 ## Ownership and identity model
 
-NOCA manages exactly one gateway beneath `~/.nemocua/openshell/gateway/`. Its manifest is the authority for:
+NOCA manages exactly one gateway beneath `~/.noca/openshell/gateway/`. Its manifest is the authority for:
 
 - the generated gateway name;
 - the loopback HTTPS endpoint and port;
@@ -67,7 +67,7 @@ An OpenShell registration is only a client-side address-book entry. It is not pr
 The managed gateway name has the form:
 
 ```text
-nemocua-<12 lowercase hexadecimal characters>
+noca-<12 lowercase hexadecimal characters>
 ```
 
 The suffix comes from six cryptographically random bytes. The endpoint is always coherent loopback HTTPS:
@@ -82,9 +82,9 @@ The service identity does **not** depend on the random gateway name. It is deriv
 
 | Runtime | Deterministic identity |
 | --- | --- |
-| macOS launchd | `com.nvidia.nemocua.openshell.<root-hash-prefix>` |
-| Linux systemd user service | `nemocua-openshell-<root-hash-prefix>.service` |
-| Linux standalone fallback | `nemocua-openshell-<root-hash-prefix>.standalone` |
+| macOS launchd | `com.nvidia.noca.openshell.<root-hash-prefix>` |
+| Linux systemd user service | `noca-openshell-<root-hash-prefix>.service` |
+| Linux standalone fallback | `noca-openshell-<root-hash-prefix>.standalone` |
 
 This makes the service stable across stop/restart while tying it to the exact canonical gateway root.
 
@@ -93,7 +93,7 @@ This makes the service stable across stop/restart while tying it to the exact ca
 The principal state is:
 
 ```text
-~/.nemocua/
+~/.noca/
 ├── installation-id
 ├── sandboxes.yaml
 └── openshell/
@@ -149,7 +149,7 @@ Gateway operations require the supported manifest schema and the exact managed s
 
 ## Concurrency control
 
-`gateway start`, `gateway stop`, and `gateway destroy` acquire `~/.nemocua/openshell/.mutation.lock`. Acquisition is retried every 100 milliseconds until the command context ends. A competing mutation fails with `another gateway mutation is in progress` if the lock cannot be obtained through that context.
+`gateway start`, `gateway stop`, and `gateway destroy` acquire `~/.noca/openshell/.mutation.lock`. Acquisition is retried every 100 milliseconds until the command context ends. A competing mutation fails with `another gateway mutation is in progress` if the lock cannot be obtained through that context.
 
 Status and info are observations and do not take the mutation lock. The current `gateway select` path also does not take this lock; it validates the managed name and repairs/selects only that registration.
 
@@ -288,7 +288,7 @@ JSON start output has this shape:
 
 ```json
 {
-  "gateway": "nemocua-...",
+  "gateway": "noca-...",
   "server": "https://127.0.0.1:...",
   "status": "connected",
   "version": "v0.1.4",
@@ -337,8 +337,8 @@ New managed sandboxes are created in workspace `default` through the manifest-bo
 The live object carries:
 
 ```text
-nemocua.nvidia.com/managed-by=nemocua-cli
-nemocua.nvidia.com/installation-id=<local installation-id>
+noca.nvidia.com/managed-by=noca-cli
+noca.nvidia.com/installation-id=<local installation-id>
 ```
 
 For existing records, both gateway fields must either be absent or present. A one-sided binding is rejected. A complete binding must exactly equal the current manifest. Records with neither gateway field use the manifest and their recorded/default workspace without being rewritten merely because they were read.
@@ -451,15 +451,15 @@ After confirmation, destruction runs in this exact order:
 10. Re-check the exact registration to prevent a time-of-check/time-of-use identity drift.
 11. Remove only the manifest-named OpenShell registration.
 12. Verify the service/database/listener state again. If this fails, report that registration was removed but retain managed state for recovery.
-13. Recursively remove `~/.nemocua/openshell/gateway/`.
+13. Recursively remove `~/.noca/openshell/gateway/`.
 
 The successful JSON result is:
 
 ```json
-{"gateway":"nemocua-...","destroyed":true}
+{"gateway":"noca-...","destroyed":true}
 ```
 
-The fixed `~/.nemocua/openshell/v0.1.4/` cache is outside the removed gateway directory and is deliberately retained. Unrelated OpenShell registrations are not removed, and destroy does not deliberately change their stored definitions.
+The fixed `~/.noca/openshell/v0.1.4/` cache is outside the removed gateway directory and is deliberately retained. Unrelated OpenShell registrations are not removed, and destroy does not deliberately change their stored definitions.
 
 ## Failure boundaries and retry semantics
 
@@ -497,7 +497,7 @@ This policy favors leaving recoverable state behind over deleting data when iden
 The script exits unless:
 
 ```bash
-NEMOCUA_E2E_DESTROY_ALL=YES ./live_tests/managed_gateway_e2e.sh
+NOCA_E2E_DESTROY_ALL=YES ./live_tests/managed_gateway_e2e.sh
 ```
 
 It requires `go`, `jq`, `docker`, `curl`, `python3`, `awk`, `grep`, and `sed`, plus Bash, network/registry access, and a reachable Docker daemon. `RUN_CODE_TESTS=0` skips `go test ./...` and optional lint. `RUN_TUI_LOG_SMOKE=1` adds the interactive log-viewer test and requires `expect`.
@@ -507,8 +507,8 @@ It requires `go`, `jq`, `docker`, `curl`, `python3`, `awk`, `grep`, and `sed`, p
 Before building or provisioning, the test refuses to run when it sees:
 
 - an existing managed manifest;
-- any tracked sandbox entry in `~/.nemocua/sandboxes.yaml`;
-- a live router PID from `~/.nemocua/router.pid`;
+- any tracked sandbox entry in `~/.noca/sandboxes.yaml`;
+- a live router PID from `~/.noca/router.pid`;
 - an unreachable Docker daemon.
 
 It records the previously active OpenShell registration when a compatible CLI is already available. It backs up router config/log, MCP server registry, sandbox registry, and records whether installation identity/lock files already existed. It removes the MCP registry for deterministic synchronization during the test.
@@ -577,5 +577,5 @@ Automatic cleanup is best effort. A failed automatic gateway destroy prints the 
 - If the active OpenShell selection was changed, normal NOCA operations remain manifest-scoped. Use `noca gateway select <manifest-name>` only when the OpenShell selection itself needs restoration.
 - If a recorded file hash changed, restore the exact managed file or intentionally destroy and reprovision after ensuring sandbox data is no longer needed. Do not edit the manifest to bless unknown state.
 - If an unknown PID holds the database or port, inspect it manually. NOCA will not terminate it.
-- If destroy partially fails, retain `~/.nemocua/openshell/gateway/` for diagnosis and retry. The teardown order is designed to keep identity evidence until service and registration removal have been proven safe.
+- If destroy partially fails, retain `~/.noca/openshell/gateway/` for diagnosis and retry. The teardown order is designed to keep identity evidence until service and registration removal have been proven safe.
 - Treat `gateway destroy` as irreversible for every sandbox on that gateway, including objects absent from the local registry and objects in non-default workspaces.

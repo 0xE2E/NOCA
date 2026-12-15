@@ -17,7 +17,7 @@ func main() {
 		}
 	}
 	http.HandleFunc("/v1/rails/configs", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"id":"nemocua-input"}]`))
+		_, _ = w.Write([]byte(`[{"id":"noca-input"}]`))
 	})
 	http.HandleFunc("/v1/checks", func(w http.ResponseWriter, _ *http.Request) {
 		if os.Getenv("FAKE_GUARDRAIL_FAIL_CHECK") == "1" {

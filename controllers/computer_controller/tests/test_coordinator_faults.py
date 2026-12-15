@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from computer_controller.contracts.base import UnsetType
 from computer_controller.contracts.adapters import (
@@ -259,7 +260,7 @@ class CoordinatorFaultTests(unittest.TestCase):
         self.assertNotIn("native-window-4242", logs)
         self.assertNotIn("token-value", logs)
         self.assertNotIn(
-            "/Users/samirn/Work_mac/projects/nemocua-github-transition",
+            str(Path(__file__).resolve().parents[3]),
             logs,
         )
 

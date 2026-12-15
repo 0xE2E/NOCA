@@ -18,11 +18,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 )
 
 func TestLiveGuardrailRuntimeCredential(t *testing.T) {
-	if runtime.GOOS != "linux" || os.Getenv("NEMOCUA_GUARDRAIL_CREDENTIAL_LIVE") != "1" {
+	if runtime.GOOS != "linux" || os.Getenv("NOCA_GUARDRAIL_CREDENTIAL_LIVE") != "1" {
 		t.Skip("explicit Linux Docker qualification required")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)

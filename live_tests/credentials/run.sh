@@ -25,15 +25,15 @@ for package in vm sandboxcfg managedgateway guardrail; do
   [ "$package" != managedgateway ] || TASK_BINARY=gateway
   go test -c "./internal/$package" -o "$TASK_EVIDENCE/$TASK_BINARY-linux.test"
 done
-docker build -t nemocua-credential-tests:local live_tests/credentials > "$TASK_EVIDENCE/linux-image-build.log" 2>&1
+docker build -t noca-credential-tests:local live_tests/credentials > "$TASK_EVIDENCE/linux-image-build.log" 2>&1
 docker run --rm --tmpfs /run --tmpfs /tmp:exec \
   -v "$TASK_CLI_ROOT:/work/cli:ro" -v "$TASK_EVIDENCE:/evidence" \
-  nemocua-credential-tests:local dbus-run-session -- python /work/cli/live_tests/credentials/check.py \
+  noca-credential-tests:local dbus-run-session -- python /work/cli/live_tests/credentials/check.py \
   > "$TASK_EVIDENCE/linux-backend.log" 2>&1
 docker run --rm --tmpfs /run --tmpfs /tmp:exec \
   -v "$TASK_CLI_ROOT:/work/cli:ro" -v "$TASK_AGENT_ROOT:/work/agent" \
   -v "$TASK_SERVICES_ROOT:/work/services:ro" -v "$TASK_EVIDENCE:/evidence" \
-  nemocua-credential-tests:local sh -c \
+  noca-credential-tests:local sh -c \
   'pip install --cache-dir /evidence/pip-cache -e /work/agent fastapi uvicorn pytest > /evidence/linux-python-install.log 2>&1 && dbus-run-session -- python /work/cli/live_tests/credentials/integration.py' \
   > "$TASK_EVIDENCE/linux-integration.log" 2>&1
 echo "Linux backend, migration, agent, terminal, router, sandbox delivery, and gateway qualification passed."

@@ -14,7 +14,7 @@ func TestRouterConfigPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(home, ".nemocua", "router.yaml")
+	want := filepath.Join(home, ".noca", "router.yaml")
 	got := RouterConfigPath()
 	if got != want {
 		t.Errorf("RouterConfigPath() = %q, want %q", got, want)
@@ -26,7 +26,7 @@ func TestRouterPIDPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(home, ".nemocua", "router.pid")
+	want := filepath.Join(home, ".noca", "router.pid")
 	got := RouterPIDPath()
 	if got != want {
 		t.Errorf("RouterPIDPath() = %q, want %q", got, want)
@@ -38,7 +38,7 @@ func TestRouterLogPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(home, ".nemocua", "router.log")
+	want := filepath.Join(home, ".noca", "router.log")
 	got := RouterLogPath()
 	if got != want {
 		t.Errorf("RouterLogPath() = %q, want %q", got, want)
@@ -50,7 +50,7 @@ func TestKnownHostsPath(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	got := KnownHostsPath()
-	want := filepath.Join(home, ".nemocua", "known_hosts")
+	want := filepath.Join(home, ".noca", "known_hosts")
 	if got != want {
 		t.Fatalf("KnownHostsPath() = %q, want %q", got, want)
 	}
@@ -61,7 +61,7 @@ func TestVMsPath(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	got := VMsPath()
-	want := filepath.Join(home, ".nemocua", "vms.yaml")
+	want := filepath.Join(home, ".noca", "vms.yaml")
 	if got != want {
 		t.Fatalf("VMsPath() = %q, want %q", got, want)
 	}
@@ -72,7 +72,7 @@ func TestCredentialsPath(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	got := CredentialsPath()
-	want := filepath.Join(home, ".nemocua", "credentials.json")
+	want := filepath.Join(home, ".noca", "credentials.json")
 	if got != want {
 		t.Fatalf("CredentialsPath() = %q, want %q", got, want)
 	}
@@ -83,7 +83,7 @@ func TestServicePackagesCacheDir(t *testing.T) {
 	t.Setenv("HOME", tmpHome)
 
 	got := ServicePackagesCacheDir()
-	want := filepath.Join(tmpHome, ".nemocua", "cache", "services")
+	want := filepath.Join(tmpHome, ".noca", "cache", "services")
 	if got != want {
 		t.Fatalf("ServicePackagesCacheDir() = %q, want %q", got, want)
 	}
@@ -98,8 +98,8 @@ func TestMCPPaths(t *testing.T) {
 		path func() string
 		want string
 	}{
-		{name: "directory", path: MCPDir, want: filepath.Join(home, ".nemocua", "mcp")},
-		{name: "registry", path: MCPServersRegistryPath, want: filepath.Join(home, ".nemocua", "mcp", "servers.yaml")},
+		{name: "directory", path: MCPDir, want: filepath.Join(home, ".noca", "mcp")},
+		{name: "registry", path: MCPServersRegistryPath, want: filepath.Join(home, ".noca", "mcp", "servers.yaml")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -113,7 +113,7 @@ func TestMCPPaths(t *testing.T) {
 func TestOperationsDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	if got, want := OperationsDir(), filepath.Join(home, ".nemocua", "operations"); got != want {
+	if got, want := OperationsDir(), filepath.Join(home, ".noca", "operations"); got != want {
 		t.Fatalf("OperationsDir() = %q, want %q", got, want)
 	}
 }

@@ -4,7 +4,7 @@
 import unittest
 from unittest.mock import patch
 
-from nemocua_agent.mcp import IsolatedMCPToolset, MCPConnectionError
+from noca_agent.mcp import IsolatedMCPToolset, MCPConnectionError
 
 
 class FlakySource:
@@ -32,7 +32,7 @@ class SetupRetryTests(unittest.IsolatedAsyncioTestCase):
             return FlakySource(failures)
 
         toolset = IsolatedMCPToolset("docs", factory, lambda kind, **data: events.append(data))
-        with patch("nemocua_agent.mcp.asyncio.sleep") as sleep:
+        with patch("noca_agent.mcp.asyncio.sleep") as sleep:
             await toolset.__aenter__()
         return toolset, events, len(factories), sleep
 

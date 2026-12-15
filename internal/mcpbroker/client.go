@@ -9,9 +9,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/vmrelay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/vmrelay"
 )
 
 type Client struct {

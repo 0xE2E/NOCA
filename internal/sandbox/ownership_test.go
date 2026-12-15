@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 func TestInstallationIDConcurrentFirstUseReturnsOnePersistentIdentity(t *testing.T) {

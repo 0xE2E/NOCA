@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 )
 
 const (

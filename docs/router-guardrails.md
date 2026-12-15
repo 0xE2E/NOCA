@@ -6,7 +6,7 @@ This initial integration checks text input only. It does not inspect model outpu
 
 ## Managed CLI commands
 
-The CLI builds and runs a pinned NeMo Guardrails Docker image based on Python 3.12. Docker must be available to the same user account that runs the router. The editable policy and private CLI settings remain under `~/.nemocua/guardrails/` and are not included in the image:
+The CLI builds and runs a pinned NeMo Guardrails Docker image based on Python 3.12. Docker must be available to the same user account that runs the router. The editable policy and private CLI settings remain under `~/.noca/guardrails/` and are not included in the image:
 
 ```sh
 noca guardrail setup
@@ -23,18 +23,18 @@ noca guardrail stop
 
 `start` uses the credential source selected by `configure` and verifies a real input check before enabling the router's input policy. With `--api-key-env`, the key must be set in the environment of the `start` command. Alternatively, pipe a key into `noca guardrail configure --api-key-stdin`; the CLI stores it in a 0600 file under a 0700 directory, without putting the key in command arguments or router configuration. The last credential option configured determines which source `start` uses. `status` shows the model, direct endpoint, service URL, and router policy state without printing the key. `disable` turns off router input checks without stopping the service; `enable` verifies a running service with a real input check before turning them back on. `stop` deliberately leaves the router policy enabled, so requests fail closed until the service starts again or you explicitly run `noca guardrail disable`. No manual `router.yaml` edit is needed.
 
-`configure` also accepts `--port` and `--timeout-seconds`. Stop the service before changing its model, endpoint, or credentials. Use `docker logs nemocua-guardrail` for server logs. The container publishes only to host loopback at the configured port.
+`configure` also accepts `--port` and `--timeout-seconds`. Stop the service before changing its model, endpoint, or credentials. Use `docker logs noca-guardrail` for server logs. The container publishes only to host loopback at the configured port.
 
 ## Operational notes
 
-The image installs NeMo Guardrails `0.24.1` and starts it with the bundled `nemocua-input` policy. `--endpoint` is an API base URL, not just a host: Guardrails appends `/chat/completions`, so the NVIDIA endpoint needs `https://integrate.api.nvidia.com/v1`. Restart with `noca guardrail stop` and `noca guardrail start` after changing the model or endpoint.
+The image installs NeMo Guardrails `0.24.1` and starts it with the bundled `noca-input` policy. `--endpoint` is an API base URL, not just a host: Guardrails appends `/chat/completions`, so the NVIDIA endpoint needs `https://integrate.api.nvidia.com/v1`. Restart with `noca guardrail stop` and `noca guardrail start` after changing the model or endpoint.
 
-The container binds port 8000 (or your configured port) to `127.0.0.1` on the host; do not expose the unauthenticated checks API through another proxy. The sample policy lives at `examples/guardrails/nemocua-input/` and is copied into `~/.nemocua/guardrails/policy/nemocua-input/` by `setup`, then mounted read-only into the container. Replace its self-check prompt with your approved safety policy before production use. The model endpoint must be direct, not this router's fixed `http://host.openshell.internal:8090/v1` endpoint or a loopback alias for it; otherwise checks recurse into the router. `start` and `enable` verify an input check; you can additionally test allowed and blocked inputs through `/v1/checks`:
+The container binds port 8000 (or your configured port) to `127.0.0.1` on the host; do not expose the unauthenticated checks API through another proxy. The sample policy lives at `examples/guardrails/noca-input/` and is copied into `~/.noca/guardrails/policy/noca-input/` by `setup`, then mounted read-only into the container. Replace its self-check prompt with your approved safety policy before production use. The model endpoint must be direct, not this router's fixed `http://host.openshell.internal:8090/v1` endpoint or a loopback alias for it; otherwise checks recurse into the router. `start` and `enable` verify an input check; you can additionally test allowed and blocked inputs through `/v1/checks`:
 
 ```sh
 curl -sS http://127.0.0.1:8000/v1/checks \
   -H 'Content-Type: application/json' \
-  -d '{"model":"meta/llama-3.3-70b-instruct","messages":[{"role":"user","content":"Hello"}],"guardrails":{"config_id":"nemocua-input","rail_types":["input"]}}'
+  -d '{"model":"meta/llama-3.3-70b-instruct","messages":[{"role":"user","content":"Hello"}],"guardrails":{"config_id":"noca-input","rail_types":["input"]}}'
 ```
 
 `GET /v1/health` alone does not validate model or policy readiness.

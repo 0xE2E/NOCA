@@ -19,7 +19,7 @@ docker ps
 
 For another Docker installation, use its actual socket path. Continue using that engine for sandbox image operations. The gateway persists the selected endpoint; setting a different shell variable later does not reconfigure an existing manifest.
 
-OpenShell does not need a separate installation. Startup resolves exact-version CLI, gateway, and supervisor assets, downloading and checking their release checksums when needed. Cached assets live under `~/.nemocua/openshell`. The pinned runtime supports Linux amd64/arm64 and macOS arm64.
+OpenShell does not need a separate installation. Startup resolves exact-version CLI, gateway, and supervisor assets, downloading and checking their release checksums when needed. Cached assets live under `~/.noca/openshell`. The pinned runtime supports Linux amd64/arm64 and macOS arm64.
 
 ## Start and inspect
 
@@ -47,7 +47,7 @@ The expected steady state is a connected gateway with lifecycle `running`. Lifec
 
 ## Identity and selection
 
-The manifest under `~/.nemocua/openshell/gateway` binds the service identity, endpoint, database, configuration, and trust material. Sandbox operations use that binding and the sandbox's recorded workspace. An unrelated active OpenShell registration does not replace it.
+The manifest under `~/.noca/openshell/gateway` binds the service identity, endpoint, database, configuration, and trust material. Sandbox operations use that binding and the sandbox's recorded workspace. An unrelated active OpenShell registration does not replace it.
 
 ```bash
 noca gateway select '<managed-gateway-name>'

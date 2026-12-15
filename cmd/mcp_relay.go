@@ -14,12 +14,12 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vmrelay"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vmrelay"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 	"github.com/spf13/cobra"
 )
 
@@ -106,7 +106,7 @@ func mcpRelaySSHConfig(value string) (string, string, func(), error) {
 	if len(fields) < 2 || fields[0] != "Host" || strings.ContainsAny(fields[1], "*?!") {
 		return "", "", nil, fmt.Errorf("invalid managed sandbox SSH configuration")
 	}
-	directory, err := os.MkdirTemp("", "nemocua-mcp-relay-*")
+	directory, err := os.MkdirTemp("", "noca-mcp-relay-*")
 	if err != nil {
 		return "", "", nil, err
 	}

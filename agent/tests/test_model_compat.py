@@ -10,8 +10,8 @@ from types import SimpleNamespace
 from pydantic import TypeAdapter
 from pydantic_ai.tools import ToolDefinition
 
-from nemocua_agent.interaction_models import Action
-from nemocua_agent.model_compat import FlatActionSchema, flatten_actions, needs_flat_actions
+from noca_agent.interaction_models import Action
+from noca_agent.model_compat import FlatActionSchema, flatten_actions, needs_flat_actions
 
 
 def computer_action_schema():

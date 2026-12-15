@@ -22,13 +22,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
-	"github.com/NVIDIA/NemoCUA/internal/router"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/inferenceendpoint"
+	"github.com/NVIDIA/NOCA/internal/router"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 const (
@@ -601,8 +601,8 @@ var routerProbeCmd = &cobra.Command{
 			"curl", "-s", "--max-time", "10",
 			inferenceendpoint.BaseURL + "/chat/completions",
 			"-H", "Content-Type: application/json",
-			"-H", "X-Model-Id: nemocua/_probe",
-			"-d", `{"model":"nemocua/_probe","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
+			"-H", "X-Model-Id: " + router.ProbeModelID,
+			"-d", `{"model":"` + router.ProbeModelID + `","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
 		}
 		probeCtx := cmd.Context()
 		if probeCtx == nil {
@@ -761,7 +761,7 @@ func newSupervisor(cfgPath string) (*router.Supervisor, error) {
 }
 
 func init() {
-	routerRouteAddCmd.Flags().String("alias", "", "Model alias (e.g. nemocua/planning)")
+	routerRouteAddCmd.Flags().String("alias", "", "Model alias (e.g. noca/planning)")
 	routerRouteAddCmd.Flags().String("provider", "", "Upstream provider name")
 	routerRouteAddCmd.Flags().String("model", "", "Upstream model ID")
 	routerRouteAddCmd.Flags().String("capability", router.CapabilityChat, "Route capability (chat|parser)")

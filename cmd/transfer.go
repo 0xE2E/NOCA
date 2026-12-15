@@ -4,8 +4,8 @@ package cmd
 
 import (
 	"fmt"
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 	"github.com/spf13/cobra"
 	"path/filepath"
 )

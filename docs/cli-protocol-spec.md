@@ -30,7 +30,7 @@ This document defines the current behavior of:
 - `noca task feedback list|show`
 - the local preflight that requires a sandbox-to-VM link for task starts
 - the sandbox parser flag stored locally and mirrored into the sandbox agent config
-- task metadata written to `~/.nemocua/sandboxes.yaml`
+- task metadata written to `~/.noca/sandboxes.yaml`
 - the in-sandbox harness and Codex log paths used by managed task launches
 
 This document does not define:
@@ -44,7 +44,7 @@ This document does not define:
 | Term | Definition |
 |---|---|
 | **CLI** | The `noca` binary. In the implemented managed task flow, it launches and controls persisted harness tasks inside a sandbox through `openshell sandbox exec`. |
-| **Managed sandbox** | An OpenShell-managed sandbox tracked in `~/.nemocua/sandboxes.yaml`. |
+| **Managed sandbox** | An OpenShell-managed sandbox tracked in `~/.noca/sandboxes.yaml`. |
 
 ## OpenShell gateway contract
 
@@ -64,14 +64,14 @@ OpenShell release archives and their separate official checksum manifests use fi
 | **Linked VM** | A VM record associated with a sandbox through `noca sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
 | **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
 | **Harness task** | A persisted task managed by the native agent module or Codex entrypoint inside the sandbox. |
-| **Active task ID** | The task identifier stored as `active_task_id` in `~/.nemocua/sandboxes.yaml`. |
+| **Active task ID** | The task identifier stored as `active_task_id` in `~/.noca/sandboxes.yaml`. |
 
 ### 1.3 Design Summary
 
 | Property | Current behavior |
 |---|---|
 | Launch mechanism | `openshell sandbox exec -n <sandbox> --no-tty --timeout 5 -- sh -lc "<nohup command>"` |
-| In-sandbox entrypoint | `python3 -m nemocua_agent` (native); `python3 /app/run_with_harness.py` (Codex) |
+| In-sandbox entrypoint | `python3 -m noca_agent` (native); `python3 /app/run_with_harness.py` (Codex) |
 | Input protocol | CLI flags only |
 | Output protocol | Human-readable stdout for command status; JSON payloads are pretty-printed for read commands |
 | Task tracking | Local sandbox metadata (`active_task_id`, `active_task_runs_dir`, `last_task_start_at`) plus harness state under the internal runs directory |
@@ -84,17 +84,17 @@ OpenShell release archives and their separate official checksum manifests use fi
 
 `noca sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/noca:latest`, or `ghcr.io/nvidia/noca:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
 
-When a pull is required for a `ghcr.io` image and both `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
+When a pull is required for a `ghcr.io` image and both `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
 
-When `--pull-policy` is omitted, an untagged image or `:latest` is always refreshed, while a versioned tag or digest is pulled only if absent locally. Explicit `always` forces a pull, `missing` reuses a local hit and pulls on a miss, and `never` requires a local hit without logging in. The CLI passes a temporary `DOCKER_CONFIG` to OpenShell only when it authenticated to the registry, and removes that config after creation or failure; pulled layers remain in the local Docker cache. A rollback selects a previously validated version with `--base-tag <tag>` and creates a replacement sandbox; changing defaults does not mutate existing sandboxes. If `AWS_ENV=1`, registry login and pulling are skipped and default sandbox creation uses the already-present local image `nemocua-agent:latest`, including in Lite mode (Codex mode uses `nemocua/agent:latest`). Unset, `0`, and other AWS values retain the registry behavior.
+When `--pull-policy` is omitted, an untagged image or `:latest` is always refreshed, while a versioned tag or digest is pulled only if absent locally. Explicit `always` forces a pull, `missing` reuses a local hit and pulls on a miss, and `never` requires a local hit without logging in. The CLI passes a temporary `DOCKER_CONFIG` to OpenShell only when it authenticated to the registry, and removes that config after creation or failure; pulled layers remain in the local Docker cache. A rollback selects a previously validated version with `--base-tag <tag>` and creates a replacement sandbox; changing defaults does not mutate existing sandboxes. If `AWS_ENV=1`, registry login and pulling are skipped and default sandbox creation uses the already-present local image `noca-agent:latest`, including in Lite mode (Codex mode uses `nemocua/agent:latest`). Unset, `0`, and other AWS values retain the registry behavior.
 
 `--skip-image-verification` explicitly bypasses native/Lite agent image signature verification for one creation. It also skips registry manifest-digest resolution so unsigned local images without `RepoDigests` can be used. Pair it with `--pull-policy never` to require the selected local image without pulling. Creation records `image_verification_skipped: true` in local sandbox metadata and JSON output. The default remains verification enabled; package compatibility, ownership checks and MCP runtime protection checks are unchanged.
 
-The same AWS switch applies to VM service-package resolution. With `AWS_ENV=1`, an exact service version must be supplied through `--service-tag` or `nemocua_services_version`. On a cache miss, the CLI invokes `aws s3 cp --only-show-errors` for `<service_package_s3_base_uri>/nemocua-controllers-<platform>-v<version>.<extension>`. There is no default base URI: set `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` or `service_package_s3_base_uri` to an `s3://` URI. The legacy environment and config settings remain supported. This path uses the AWS credential chain exposed to the AWS CLI, normally the EC2 instance profile, and does not contact the release API.
+The same AWS switch applies to VM service-package resolution. With `AWS_ENV=1`, an exact service version must be supplied through `--service-tag` or `noca_services_version`. On a cache miss, the CLI invokes `aws s3 cp --only-show-errors` for `<service_package_s3_base_uri>/noca-controllers-<platform>-v<version>.<extension>`. There is no default base URI: set `NOCA_SERVICE_PACKAGE_S3_BASE_URI` or `service_package_s3_base_uri` to an `s3://` URI. The legacy environment and config settings remain supported. This path uses the AWS credential chain exposed to the AWS CLI, normally the EC2 instance profile, and does not contact the release API.
 
 ### 1.5 VM Service Package Distribution and Authentication
 
-VM packages come from `NVIDIA/NemoCUA` GitHub Releases, under `services-v<version>` tags. An unset or `latest` version selects the newest compatible published release, including prereleases, with both the target archive and its signed `.manifest.json` asset. Explicit versions accept an optional leading `v`. A valid explicit-version cache hit skips GitHub.
+Signed controller packages come from [NVIDIA/NOCA releases](https://github.com/NVIDIA/NOCA/releases). The CLI accepts controller-only tags (`services-v<version>`) and combined CLI and controller tags (`v<version>`). An unset or `latest` version selects the newest compatible published release, including prereleases, with both the target archive and its signed `.manifest.json` asset. Explicit versions accept an optional leading `v`. For an explicit version, the CLI uses a valid cached package if available. Otherwise it checks `services-v<version>` first and tries `v<version>` only if the first tag returns HTTP 404.
 
 Public requests are anonymous. A `401`, `403`, or `404` from GitHub triggers at most one authenticated retry with `GH_TOKEN`, `GITHUB_TOKEN`, or a credential from `gh auth token --hostname github.com`. GitHub CLI is selected from known installation paths. Tokens are sent only to HTTPS `api.github.com` and `github.com` on the default HTTPS port and are stripped when a redirect leaves those origins. Asset API requests use `Accept: application/octet-stream`; compatible metadata without an API URL uses `browser_download_url`. The resolver checks an advertised GitHub `sha256:` digest when present. `service_release_api_url` or `SERVICE_RELEASE_API_URL` overrides the release API, without forwarding GitHub credentials to other hosts.
 
@@ -141,7 +141,7 @@ Behavior:
 3. Rejects conflicting active tasks reported by the harness.
 4. Native/Codex launches use their runtime entrypoint with `--config`, `--state-dir`, and `run --query ... --mode sequential` or `resume`.
 5. Native/Codex waits for the launched process to acknowledge ownership in persisted events.
-6. Stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.nemocua/sandboxes.yaml`.
+6. Stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.noca/sandboxes.yaml`.
 7. Prints a human-readable success line.
 
 Use `--query` for a brand-new task. Omit `--query` when resuming an existing task with the same task ID.
@@ -160,7 +160,7 @@ noca task feedback list <target> --task-id <id>
 noca task feedback show <target> --task-id <id> --request-id <id>
 ```
 
-Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
+Native tasks invoke `python3 -m noca_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
 
 ### 2.3 Control Commands
 
@@ -184,8 +184,8 @@ noca sandbox edit <sandbox> --no-parser
 
 Behavior:
 
-1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `nemocua/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
-2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.nemocua/sandboxes.yaml`.
+1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `noca/general` model alias for inference, and saves `agent_runtime: codex` in `~/.noca/sandboxes.yaml`.
+2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.noca/sandboxes.yaml`.
 3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
 4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.
 5. Codex rejects `--parser` at creation and parser edits after creation.
@@ -234,7 +234,7 @@ The agent stores Lite state in `<state_dir>/lite.sqlite3`, separate from `tasks.
 noca task send sbx_lite --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 
 # OpenShell exec argv
-openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.nemocua/mcp/servers.yaml] --state-dir /app/.nemocua_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
+openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' noca-native python3 -m noca_agent --config /app/config/config.toml [--mcp-registry /sandbox/.noca/mcp/servers.yaml] --state-dir /app/.noca_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 ```
 
 Lite sandboxes require `agent_runtime: native` and the current native agent commands. Create Lite sandboxes with `noca sandbox create --lite`.
@@ -268,12 +268,12 @@ The CLI invokes the harness entrypoint with an internal runs directory:
 
 ```sh
 # Native runtime
-python3 -m nemocua_agent --config /app/config/config.toml \
-  --mcp-registry /sandbox/.nemocua/mcp/servers.yaml \
-  --state-dir /app/.nemocua_runs <command> ...
+python3 -m noca_agent --config /app/config/config.toml \
+  --mcp-registry /sandbox/.noca/mcp/servers.yaml \
+  --state-dir /app/.noca_runs <command> ...
 # Codex runtime
 python3 /app/run_with_harness.py --config /app/config/config.toml \
-  --state-dir /app/.nemocua_runs <command> ...
+  --state-dir /app/.noca_runs <command> ...
 ```
 
 The runtime `--state-dir` value is an internal CLI implementation detail and is not exposed as a public NOCA flag.
@@ -284,19 +284,9 @@ The runtime `--state-dir` value is an internal CLI implementation detail and is 
 
 ### 4.1 Sequence
 
-```
-User / Harness             CLI                        Sandbox              Services VM
-  |                          |                           |                     |
-  | task start sbx --task-id |                           |                     |
-  | --query "..."            | ensure linked_vm exists   |                     |
-  |------------------------->|                           |                     |
-  |                          | list active harness tasks |                     |
-  |                          |-------------------------->|                     |
-  |                          | launch run_with_harness.py|                     |
-  |                          |-------------------------->| connect via config  |
-  |                          | wait for visible status   |                     |
-  |<-------------------------| store active_task_id      |                     |
-```
+![NOCA native task flow showing start, status, feedback, resume and result commands](noca-message-schema.svg)
+
+The CLI checks the VM link and existing tasks before launching the sandbox runtime. Once the runtime acknowledges startup, the CLI records the active task ID. Use `noca task status` to check progress and `noca task result` to read the outcome.
 
 ### 4.2 Success Output
 
@@ -350,7 +340,7 @@ Before a start, the CLI asks the harness for active tasks on that target. If ano
 The managed task path stores local metadata in:
 
 ```text
-~/.nemocua/sandboxes.yaml
+~/.noca/sandboxes.yaml
 ```
 
 Relevant sandbox fields include:
@@ -373,10 +363,10 @@ Sandbox list, status, and info output derive an `interface` value from this meta
 
 ### 6.2 In-Sandbox Logs
 
-Native and Codex task launches redirect stdout and stderr to `<state-dir>/<task-id>/agent.log`. The default state directory is `/app/.nemocua_runs`, so the default path is:
+Native and Codex task launches redirect stdout and stderr to `<state-dir>/<task-id>/agent.log`. The default state directory is `/app/.noca_runs`, so the default path is:
 
 ```text
-/app/.nemocua_runs/<task-id>/agent.log
+/app/.noca_runs/<task-id>/agent.log
 ```
 
 The standard launcher uses `>agent.log 2>&1`, so each start or resume replaces that file's previous process output. Native launches using the MCP broker pass the same destination through `secure-launch --log-file`.
@@ -387,7 +377,7 @@ The standard launcher uses `>agent.log 2>&1`, so each start or resume replaces t
 
 VM linking is local-registry-backed and config-backed:
 
-- local metadata is stored in `~/.nemocua/sandboxes.yaml`
+- local metadata is stored in `~/.noca/sandboxes.yaml`
 - sandbox config is rewritten at `/app/config/config.toml`
 - `[services].base_host` points at either:
   - `services-vm` when unlinked

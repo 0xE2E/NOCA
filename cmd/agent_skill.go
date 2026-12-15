@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/agent_skills"
-	"github.com/NVIDIA/NemoCUA/internal/agentskill"
+	"github.com/NVIDIA/NOCA/agent_skills"
+	"github.com/NVIDIA/NOCA/internal/agentskill"
 	"github.com/spf13/cobra"
 )
 

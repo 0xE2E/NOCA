@@ -5,7 +5,7 @@ package router
 
 import (
 	"context"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"net/http"
 	"net/http/httptest"
 	"sync"

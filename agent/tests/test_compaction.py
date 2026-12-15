@@ -9,8 +9,8 @@ from datetime import datetime, UTC, timedelta
 from pydantic_ai.usage import RequestUsage
 
 from pydantic_ai.messages import BinaryContent, ModelRequest, ModelResponse, UserPromptPart, ToolCallPart, ToolReturnPart, TextPart, ModelMessagesTypeAdapter, ToolSearchReturnPart, ToolAvailabilityDeltaPart
-from nemocua_agent.compaction import ExecutorCompaction, MAX_IMAGE_BYTES, SUMMARY_PREFIX, image_bytes, archive_lineage, as_plain_conversation, estimated_tokens, read_archive, referenced_archives
-from nemocua_agent.config import Limits, ModelSettings, ConfigurationError
+from noca_agent.compaction import ExecutorCompaction, MAX_IMAGE_BYTES, SUMMARY_PREFIX, image_bytes, archive_lineage, as_plain_conversation, estimated_tokens, read_archive, referenced_archives
+from noca_agent.config import Limits, ModelSettings, ConfigurationError
 import test_executor as executor
 
 
@@ -479,7 +479,7 @@ class ExecutorCompactionTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(len(result.archives), 3)
 
     async def test_deleted_older_archive_is_reported_before_resume(self):
-        from nemocua_agent.store import Store
+        from noca_agent.store import Store
         self.compacting()
         result = await self.run_step(self.lineage_model([], turns=30))
         self.assertGreater(len(result.archives), 1)

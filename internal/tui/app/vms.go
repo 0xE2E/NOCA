@@ -12,8 +12,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 )
 
 // vmsRuntimeAPI is the subset of *state.Runtime the BYOVM tab needs.

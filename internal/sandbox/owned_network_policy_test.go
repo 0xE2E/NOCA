@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -71,7 +71,7 @@ func TestOwnedPolicyCompositionRelinkAndUnlink(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(r.policy), &policy); err != nil {
 		t.Fatal(err)
 	}
-	vm := policy.NetworkPolicies["nemocua_vm_services"]
+	vm := policy.NetworkPolicies["noca_vm_services"]
 	if len(vm.Endpoints) != 3 {
 		t.Fatalf("VM endpoints: %+v", vm.Endpoints)
 	}
@@ -85,16 +85,16 @@ func TestOwnedPolicyCompositionRelinkAndUnlink(t *testing.T) {
 			t.Fatal("VM allows every binary")
 		}
 	}
-	if len(policy.NetworkPolicies["nemocua_router"].Endpoints) != 1 {
+	if len(policy.NetworkPolicies["noca_router"].Endpoints) != 1 {
 		t.Fatal("VM update removed router")
 	}
 	if err := updateVMPolicy(t.Context(), r, "sandbox", "10.0.0.2", false); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(r.policy, "nemocua_vm_services") {
+	if strings.Contains(r.policy, "noca_vm_services") {
 		t.Fatal("unlink retained VM access")
 	}
-	if !strings.Contains(r.policy, "nemocua_router") {
+	if !strings.Contains(r.policy, "noca_router") {
 		t.Fatal("unlink removed router access")
 	}
 }
@@ -104,11 +104,11 @@ func TestRouterPolicyRepairPreservesVMAndMCPAndIsIdempotent(t *testing.T) {
 	r := &policyMemoryRuntime{policy: `version: 1
 filesystem_policy: {read_only: [/usr]}
 network_policies:
-  nemocua_router:
+  noca_router:
     endpoints: [{host: old-host, port: 1234}]
-  nemocua_vm_services:
+  noca_vm_services:
     endpoints: [{host: 10.0.0.2, port: 8000, tls: skip}]
-  nemocua_local_mcp:
+  noca_local_mcp:
     endpoints: [{host: host.openshell.internal, port: 19000}]
 `}
 	if err := ReconcileRouterPolicy(t.Context(), r, "sandbox"); err != nil {
@@ -119,7 +119,7 @@ network_policies:
 		t.Fatal(err)
 	}
 	network := policy["network_policies"].(map[string]any)
-	for _, key := range []string{"nemocua_vm_services", "nemocua_local_mcp"} {
+	for _, key := range []string{"noca_vm_services", "noca_local_mcp"} {
 		if network[key] == nil {
 			t.Fatalf("lost %s", key)
 		}
@@ -149,8 +149,8 @@ func TestPolicyActivationFailureRestoresPreviousPolicy(t *testing.T) {
 }
 
 func TestOwnedPolicyRejectsDuplicateKeys(t *testing.T) {
-	input := []byte("version: 1\nnetwork_policies:\n  nemocua_router: {}\n  nemocua_router: {}\n")
-	if _, _, err := patchOwnedNetworkPolicy(input, "nemocua_router", nil); err == nil {
+	input := []byte("version: 1\nnetwork_policies:\n  noca_router: {}\n  noca_router: {}\n")
+	if _, _, err := patchOwnedNetworkPolicy(input, "noca_router", nil); err == nil {
 		t.Fatal("duplicate owned key accepted")
 	}
 }

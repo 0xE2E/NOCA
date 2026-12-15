@@ -9,7 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
 )
 
 // TestSimpleConfigDrillDown verifies that the Config panel starts at the
@@ -270,7 +270,7 @@ func TestSimpleProgressRendersReadinessCheckpoints(t *testing.T) {
 		Gateway:    "connected",
 		DefaultSbx: "sbx-live",
 		Providers:  []state.Provider{{Name: "nvidia"}},
-		Routes:     []state.Route{{Alias: "nemocua/planning", Model: "planning"}},
+		Routes:     []state.Route{{Alias: "noca/planning", Model: "planning"}},
 		Sandboxes:  []state.Sandbox{{ID: "sbx-live", Name: "sbx-live", State: state.SandboxReady}},
 		BYOVMs:     []state.BYOVM{{ID: "vm-live", Name: "vm-live", SSH: state.SSHUp}},
 		Bindings: []state.Binding{{
@@ -310,7 +310,7 @@ func TestSimpleReadinessRouterRequiresServiceProviderAndRoute(t *testing.T) {
 	}
 
 	m.snap.Providers = []state.Provider{{Name: "nvidia"}}
-	m.snap.Routes = []state.Route{{Alias: "nemocua/planning"}}
+	m.snap.Routes = []state.Route{{Alias: "noca/planning"}}
 	router = simpleReadyByLabel(t, m.simpleReadiness(), "router")
 	if !router.ok {
 		t.Fatalf("router reported not ready with service/provider/route configured (detail=%q)", router.detail)
@@ -354,7 +354,7 @@ func TestSimpleReadinessTargetRequiresLiveSandboxAndSSH(t *testing.T) {
 		AuthStatus: "ok",
 		Router:     "running :8090",
 		Providers:  []state.Provider{{Name: "nvidia"}},
-		Routes:     []state.Route{{Alias: "nemocua/planning"}},
+		Routes:     []state.Route{{Alias: "noca/planning"}},
 		Sandboxes:  []state.Sandbox{{ID: "sbx-1", Name: "sbx-1", State: state.SandboxProvisioning}},
 		BYOVMs:     []state.BYOVM{{ID: "vm-1", Name: "vm-1", SSH: state.SSHDown}},
 		Bindings: []state.Binding{{

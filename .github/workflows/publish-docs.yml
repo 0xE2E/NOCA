@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Publishes docs.nvidia.com/nemocua on release tags
+# Publishes docs.nvidia.com/noca on release tags
 # (v1.3.0, v1.2.1) and optional docs-only tags (docs-v1.3.0-1). Runs the
 # check-docs workflow first and publishes only if it passes.
 # Requires the FERN_TOKEN repo secret.

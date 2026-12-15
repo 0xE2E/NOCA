@@ -15,11 +15,11 @@ import (
 
 	"github.com/gofrs/flock"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/managedgateway"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/managedgateway"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
 )
 
 type managedRuntime interface {
@@ -157,7 +157,7 @@ func renderGatewayStart(stdout io.Writer, m managedgateway.Manifest) error {
 	if wantJSON() {
 		return writeJSON(stdout, gatewayStatusView{Gateway: m.Name, Server: m.Endpoint, Status: "connected", Version: openshell.Version, Ownership: m.Ownership, Lifecycle: m.Lifecycle})
 	}
-	_, err := fmt.Fprintf(stdout, "gateway %s ready at %s (NeMoCUA-managed, OpenShell %s)\n", m.Name, m.Endpoint, openshell.Version)
+	_, err := fmt.Fprintf(stdout, "gateway %s ready at %s (NOCA-managed, OpenShell %s)\n", m.Name, m.Endpoint, openshell.Version)
 	return err
 }
 
@@ -282,7 +282,7 @@ func selectManagedGateway(ctx context.Context, stdout io.Writer, name string) er
 		return err
 	}
 	if name != m.Name {
-		return fmt.Errorf("gateway %q is not the NeMoCUA-managed gateway %q", name, m.Name)
+		return fmt.Errorf("gateway %q is not the NOCA-managed gateway %q", name, m.Name)
 	}
 	if m.Lifecycle != "" && m.Lifecycle != managedgateway.LifecycleRunning && m.Lifecycle != managedgateway.LifecycleStopped {
 		return gatewayLifecycleActionError(m)
@@ -722,7 +722,7 @@ func renderGatewayDestroyed(stdout io.Writer, m managedgateway.Manifest) error {
 	if wantJSON() {
 		return writeJSON(stdout, map[string]any{"gateway": m.Name, "destroyed": true})
 	}
-	_, err := fmt.Fprintf(stdout, "destroyed NeMoCUA gateway %s; OpenShell cache retained\n", m.Name)
+	_, err := fmt.Fprintf(stdout, "destroyed NOCA gateway %s; OpenShell cache retained\n", m.Name)
 	return err
 }
 

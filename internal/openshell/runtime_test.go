@@ -21,7 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 type recordingWriter struct {
@@ -187,7 +188,7 @@ func TestEnsureBinaryFailsChecksumMismatch(t *testing.T) {
 
 func TestEnsureBinaryReusesCachedBinary(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -213,7 +214,7 @@ func TestEnsureBinaryReusesCachedBinary(t *testing.T) {
 func TestEnsureBinaryPreservesCacheWhenVersionProbeTimesOut(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	platform := "probe-timeout"
-	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, platform)
+	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, platform)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +249,7 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	t.Setenv("ARGS_FILE", argsPath)
 
 	platform := "test-default-workspace"
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, platform)
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, platform)
 	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -263,39 +264,67 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 		asset:  Asset{Platform: platform},
 	}
 	dockerDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte("#!/bin/sh\nif [ \"$1\" = image ]; then echo '{\"id\":\"sha256:"+strings.Repeat("a", 64)+"\",\"os\":\"linux\",\"architecture\":\"arm64\"}'; fi\nexit 0\n"), 0755); err != nil {
+	docker := `#!/bin/sh
+case "$1 $2" in
+  "build --tag") echo "$3" > "$DOCKER_TAGS" ;;
+  "image inspect")
+    echo "$5" >> "$DOCKER_TAGS"
+    printf '{"id":"%s","os":"linux","architecture":"arm64"}' "$IMAGE_ID" ;;
+  *) exit 1 ;;
+esac
+`
+	tagsPath := filepath.Join(dockerDir, "tags")
+	imageID := "sha256:" + strings.Repeat("a", 64)
+	t.Setenv("DOCKER_TAGS", tagsPath)
+	t.Setenv("IMAGE_ID", imageID)
+	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte(docker), 0755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	packagePath := t.TempDir()
-	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNEMOCUA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.CreateSandboxOwnedAtGatewayWithEnv(t.Context(), "nemocua-owned", "https://127.0.0.1:18080", "default", "one", packagePath, nil, nil); err != nil {
+	if _, err := r.CreateSandboxOwnedAtGatewayWithEnv(t.Context(), "noca-owned", "https://127.0.0.1:18080", "default", "one", packagePath, nil, nil); err != nil {
 		t.Fatal(err)
+	}
+	hash, err := sandboxpkg.DirectoryHash(packagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := "localhost/noca/agent:" + hash
+	tags, err := os.ReadFile(tagsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Fields(string(tags)); !reflect.DeepEqual(got, []string{tag, tag}) {
+		t.Fatalf("Docker build and inspect tags = %q, want both %q", got, tag)
 	}
 	data, err := os.ReadFile(argsPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	args := strings.Split(strings.TrimSpace(string(data)), "\n")
-	wantPrefix := []string{"--gateway", "nemocua-owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "default", "sandbox", "create"}
+	wantPrefix := []string{"--gateway", "noca-owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "default", "sandbox", "create"}
 	if len(args) < len(wantPrefix) || !reflect.DeepEqual(args[:len(wantPrefix)], wantPrefix) {
 		t.Fatalf("create args = %#v, want prefix %#v", args, wantPrefix)
+	}
+	if !strings.Contains(string(data), "--from\n"+imageID+"\n") {
+		t.Fatalf("create args = %#v, want inspected image ID %q", args, imageID)
 	}
 	// A host process environment variable cannot protect the remote login shell.
 	// HOME must be delivered through OpenShell's workload environment flag.
 	if !strings.Contains(strings.Join(args, "\n"), "--env\nHOME=/sandbox\n") {
 		t.Fatalf("create args = %#v, missing protected workload HOME", args)
 	}
-	if !strings.Contains(strings.Join(args, "\n"), "--env\nNEMOCUA_SKILLS_DIR=/app/skills\n") {
+	if !strings.Contains(strings.Join(args, "\n"), "--env\nNOCA_SKILLS_DIR=/app/skills\n") {
 		t.Fatalf("create args = %#v, missing workload skills directory", args)
 	}
 }
 
 func TestRunStreamsAndCapturesOutput(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -333,7 +362,7 @@ func TestRunStreamsAndCapturesOutput(t *testing.T) {
 
 func TestRunDoesNotAttachStdinForNonInteractiveCommands(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -362,7 +391,7 @@ func TestRunDoesNotAttachStdinForNonInteractiveCommands(t *testing.T) {
 
 func TestRunAttachesStdinForSandboxConnect(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -391,7 +420,7 @@ func TestRunAttachesStdinForSandboxConnect(t *testing.T) {
 
 func TestIsSandboxReadyUsesQuietStructuredGet(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cacheDir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
@@ -460,7 +489,7 @@ func TestDeletionPollingCapturesOutput(t *testing.T) {
 func checkDeletionPollingOutput(t *testing.T, message string) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
-	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

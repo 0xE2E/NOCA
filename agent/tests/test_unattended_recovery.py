@@ -8,10 +8,10 @@ import unittest
 import httpx2
 from pydantic_ai.models.function import FunctionModel
 
-from nemocua_agent.clients import ServiceClients
-import nemocua_agent.orchestrator as orchestrator_module
-from nemocua_agent.orchestrator import MAX_UNATTENDED_RECOVERIES, Orchestrator
-from nemocua_agent.store import Store
+from noca_agent.clients import ServiceClients
+import noca_agent.orchestrator as orchestrator_module
+from noca_agent.orchestrator import MAX_UNATTENDED_RECOVERIES, Orchestrator
+from noca_agent.store import Store
 import test_controls
 
 

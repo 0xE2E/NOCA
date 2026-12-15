@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 	"github.com/gofrs/flock"
 )
 
 func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "nemocua-sandbox-tests-*")
+	home, err := os.MkdirTemp("", "noca-sandbox-tests-*")
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "create sandbox test home: %v\n", err)
 		os.Exit(1)

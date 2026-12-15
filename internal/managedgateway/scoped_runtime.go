@@ -10,7 +10,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 // ScopedCommandRunner is the common OpenShell command surface wrapped by a managed

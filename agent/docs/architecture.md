@@ -150,7 +150,7 @@ and **execution** skills explain how to do something within a step. The planner 
 the catalog and can assign skills to steps; executors get their step's skills in their
 instructions and can load others from their profile's catalog on demand. The assessor
 receives the Verification sections of the skills the planner assigned to each step. Set
-`NEMOCUA_SKILLS_DIR` to use a skills directory outside the package in place of the
+`NOCA_SKILLS_DIR` to use a skills directory outside the package in place of the
 bundled skills.
 
 ## How the agent decides a task is done
@@ -193,7 +193,7 @@ characters. What that tool returns is history. A step cannot cite it as its own 
 ## State and recovery
 
 Everything a task needs to continue is stored under the state directory
-(`~/.nemocua-agent` by default, configurable with `state_dir`):
+(`~/.noca-agent` by default, configurable with `state_dir`):
 
 - A SQLite database with the task, plan, step results, human requests and responses,
   control requests, events, and consumed usage.
@@ -243,7 +243,7 @@ assessment separately from your request, and it must be the same when a task res
 
 | Path | Contents |
 |---|---|
-| `src/nemocua_agent/cli.py`, `config.py` | Commands, configuration loading and validation. |
+| `src/noca_agent/cli.py`, `config.py` | Commands, configuration loading and validation. |
 | `orchestrator.py`, `planner.py`, `executor.py` | Lifecycle, planning and assessment, and step execution. |
 | `store.py`, `ledger.py` | Persistence, and the compact step ledger. |
 | `profiles.py`, `interaction.py`, `clients.py`, `visual_tools.py`, `transfer.py` | Toolsets, service clients and host-relayed file transfers. |

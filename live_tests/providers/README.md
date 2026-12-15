@@ -14,7 +14,7 @@ python3 live_tests/providers/run.py --vm local-mac nvidia --cli ./noca
 
 Requires host Python 3.9+, Go (unless `--cli` is supplied), Docker, Cosign, and access to
 the native NOCA agent image. `--agent-image` overrides that image; it must have
-the real `nemocua_agent` package and `task_command` support installed. The sandbox
+the real `noca_agent` package and `task_command` support installed. The sandbox
 must support the native agent's Landlock write guard. No custom model loop or
 replacement tools are installed by this test.
 
@@ -32,7 +32,7 @@ The managed test router uses fixed `http://host.openshell.internal:8090/v1`. Ope
 ## Host state backup and recovery
 
 Before modifying host files, the runner creates
-`~/.nemocua/provider-live-backup/` with owner-only `0700` permissions. It saves
+`~/.noca/provider-live-backup/` with owner-only `0700` permissions. It saves
 `router.yaml`, `router.log`, `router.pid`, `sandboxes.yaml`, and `mcp/servers.yaml`,
 preserving their original permissions and recording files that were absent.
 The private manifest also records the previous active OpenShell gateway.
@@ -160,9 +160,9 @@ require separate scenarios. OpenAI Responses is a separate TOML API choice and
 is not exercised by these Chat Completions tests. Anthropic Responses is rejected.
 
 To test NVIDIA routing directly without a VM or sandbox, export `NVIDIA_API_KEY`
-and run `NEMOCUA_NVIDIA_LIVE=1 go test ./internal/router -run '^TestNVIDIALiveRouter$' -v -count=1`
+and run `NOCA_NVIDIA_LIVE=1 go test ./internal/router -run '^TestNVIDIALiveRouter$' -v -count=1`
 from the repository root. This opt-in test calls the default NVIDIA endpoint
 through an isolated HTTP router and checks chat, streaming, and tool calls.
 
 The live router test defaults to `minimaxai/minimax-m3.1-flash`. Set
-`NEMOCUA_NVIDIA_LIVE_MODEL` to exercise another model authorized for your key.
+`NOCA_NVIDIA_LIVE_MODEL` to exercise another model authorized for your key.

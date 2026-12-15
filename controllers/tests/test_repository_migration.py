@@ -28,14 +28,14 @@ class RepositoryLayoutTests(unittest.TestCase):
 
     def test_monorepo_setup_runs_in_controllers_but_clones_the_repository_root(self):
         for module, name, checkout, service_dir in (
-            (linux_ssh_setup, "LinuxSSHSetup", "/opt/NemoCUA", "/opt/NemoCUA/controllers"),
-            (windows_ssh_setup, "WindowsSSHSetup", "C:\\NemoCUA", "C:\\NemoCUA\\controllers"),
+            (linux_ssh_setup, "LinuxSSHSetup", "/opt/NOCA", "/opt/NOCA/controllers"),
+            (windows_ssh_setup, "WindowsSSHSetup", "C:\\NOCA", "C:\\NOCA\\controllers"),
         ):
             with self.subTest(platform=name):
                 instance = self.setup_instance(module, name, {"TARGET_DIR": checkout})
                 self.assertEqual(instance.checkout_dir, checkout)
                 self.assertEqual(instance.target_dir, service_dir)
-                self.assertEqual(instance.repo_url, "github.com/NVIDIA/NemoCUA.git")
+                self.assertEqual(instance.repo_url, "github.com/NVIDIA/NOCA.git")
 
     def test_standalone_layout_remains_available(self):
         instance = self.setup_instance(linux_ssh_setup, "LinuxSSHSetup",

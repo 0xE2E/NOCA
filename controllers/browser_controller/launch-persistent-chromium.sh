@@ -1,11 +1,11 @@
 #!/bin/bash
 # Launch Chromium with a persistent profile for browser automation.
 # Browser binaries are host-provisioned; they are never loaded from the service
-# package. On Linux, run nemocua-host-setup.sh before this launcher.
+# package. On Linux, run noca-host-setup.sh before this launcher.
 
 set -euo pipefail
 
-BROWSER_ROOT="${NEMOCUA_BROWSER_ROOT:-$HOME/.nemocua-browsers}"
+BROWSER_ROOT="${NOCA_BROWSER_ROOT:-$HOME/.noca-browsers}"
 
 is_snap_chromium() {
     local candidate=$1
@@ -93,7 +93,7 @@ if [ -z "$CHROMIUM_EXEC" ] || [ ! -f "$CHROMIUM_EXEC" ]; then
     echo "Error: Could not find Chrome/Chromium"
     echo "Expected a provisioned browser via BROWSER_EXECUTABLE_PATH or system Chromium."
     if [ "$(uname -s)" = "Linux" ]; then
-        echo "Run: sudo -E ./nemocua-host-setup.sh"
+        echo "Run: sudo -E ./noca-host-setup.sh"
     else
         echo "Install Chromium or set BROWSER_EXECUTABLE_PATH."
     fi
@@ -122,8 +122,8 @@ elif [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
 fi
 
 PROFILE_DIR="${BROWSER_USER_DATA_DIR:-$BROWSER_ROOT/profile/default}"
-if is_snap_chromium "$CHROMIUM_EXEC" && [ "${NEMOCUA_FORCE_BROWSER_USER_DATA_DIR:-}" != "1" ]; then
-    PROFILE_DIR="$HOME/snap/chromium/common/nemocua-profile/default"
+if is_snap_chromium "$CHROMIUM_EXEC" && [ "${NOCA_FORCE_BROWSER_USER_DATA_DIR:-}" != "1" ]; then
+    PROFILE_DIR="$HOME/snap/chromium/common/noca-profile/default"
 fi
 
 # Create profile directory if it doesn't exist

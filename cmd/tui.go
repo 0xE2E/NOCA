@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui"
+	"github.com/NVIDIA/NOCA/internal/tui"
 )
 
 var tuiCmd = &cobra.Command{

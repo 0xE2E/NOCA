@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 from pydantic import field_validator, model_validator
 
 
-PREFIX = "NEMOCUA_AGENT_"
+PREFIX = "NOCA_AGENT_"
 ROLES = ("default", "planner", "computer_use", "browser_use", "terminal_use", "vision")
 
 
@@ -143,7 +143,7 @@ class ServiceSettings(SettingsModel):
 
 class ParserSettings(SettingsModel):
     enabled: bool = False
-    model: str = Field(default="nemocua/parser", min_length=1)
+    model: str = Field(default="noca/parser", min_length=1)
     base_url: str | None = None
     api_key: SecretStr | None = None
     api_key_ref: str | None = None
@@ -157,7 +157,7 @@ class ParserSettings(SettingsModel):
 
 
 class TransferSettings(SettingsModel):
-    relay_socket: Path = Path("/sandbox/.nemocua/mcp/relay/socket")
+    relay_socket: Path = Path("/sandbox/.noca/mcp/relay/socket")
 
 
 class Limits(SettingsModel):
@@ -328,7 +328,7 @@ class Settings(SettingsModel):
     skills: SkillSettings = Field(default_factory=SkillSettings)
     transfer: TransferSettings = Field(default_factory=TransferSettings)
     mcp: MCPSettings = Field(default_factory=MCPSettings)
-    state_dir: Path = Field(default_factory=lambda: Path.home() / ".nemocua-agent")
+    state_dir: Path = Field(default_factory=lambda: Path.home() / ".noca-agent")
 
     def model_for(self, role: str) -> ModelSettings:
         if role not in ROLES:

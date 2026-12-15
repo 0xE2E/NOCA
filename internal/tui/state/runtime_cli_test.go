@@ -23,7 +23,7 @@ func TestRuntimeCLIProvisionSandboxUsesBackend(t *testing.T) {
 				return LifecycleSnapshot{}, nil
 			}
 			return LifecycleSnapshot{Sandboxes: []Sandbox{{
-				ID: "sbx-live", Name: "sbx-live", Region: "local", Image: "nemocua-ubuntu-24.04",
+				ID: "sbx-live", Name: "sbx-live", Region: "local", Image: "noca-ubuntu-24.04",
 				Gateway: "openshell", State: SandboxReady, CreatedAt: time.Now().UTC(),
 			}}}, nil
 		},
@@ -36,7 +36,7 @@ func TestRuntimeCLIProvisionSandboxUsesBackend(t *testing.T) {
 			}
 			progress("backend progress")
 			created.Store(true)
-			return OperationResult{Output: []byte(`{"sandbox":{"id":"sbx-live","state":"ready","sandbox_package":"nemocua-ubuntu-24.04","openshell_version":"test"}}`)}, nil
+			return OperationResult{Output: []byte(`{"sandbox":{"id":"sbx-live","state":"ready","sandbox_package":"noca-ubuntu-24.04","openshell_version":"test"}}`)}, nil
 		},
 	}
 	runtime := NewRuntime(RuntimeOptions{backend: backend})
@@ -1148,14 +1148,14 @@ func TestRouterRestartOperationUsesRestartCommand(t *testing.T) {
 }
 
 func TestRouterRouteTestOperationRefreshesTelemetry(t *testing.T) {
-	op := routerRouteTestOperation("nemocua/planning")
+	op := routerRouteTestOperation("noca/planning")
 	if !op.RefreshAfter {
 		t.Fatalf("router route test must refresh after probing so live traffic appears")
 	}
 }
 
 func TestRuntimeRouteTestRecordsLocalTelemetry(t *testing.T) {
-	const alias = "nemocua/general"
+	const alias = "noca/general"
 	backend := &fakeRuntimeBackend{
 		refreshFn: func(context.Context) (LifecycleSnapshot, error) {
 			return LifecycleSnapshot{
@@ -1199,7 +1199,7 @@ func TestRuntimeRouteTestRecordsLocalTelemetry(t *testing.T) {
 	waitForSnapshot(t, runtime, hasRouteTelemetry)
 }
 
-func TestSubprocessCommandRunnerUsesNeMoCUABranding(t *testing.T) {
+func TestSubprocessCommandRunnerUsesNOCABranding(t *testing.T) {
 	_, err := subprocessCommandRunner{}.Run(context.Background(), nil, "status")
 	if err == nil {
 		t.Fatal("Run() error = nil, want missing binary error")
@@ -1209,7 +1209,7 @@ func TestSubprocessCommandRunnerUsesNeMoCUABranding(t *testing.T) {
 	}
 }
 
-func TestRunCLIJSONUsesNeMoCUABranding(t *testing.T) {
+func TestRunCLIJSONUsesNOCABranding(t *testing.T) {
 	backend := &CLIBackend{Commands: staticCommandRunner{output: []byte("NAME TYPE\n")}}
 	var out struct{}
 	err := backend.runCLIJSON(context.Background(), nil, &out, "router", "provider", "list")
@@ -1539,7 +1539,7 @@ func TestRuntimeSnapshotReturnsImmutableCopy(t *testing.T) {
 	}}
 	runtime.snap.Providers = []Provider{{Name: "nvidia", Models: []string{"model-a"}}}
 	runtime.snap.RouteMetrics = map[string][]InferenceMetric{
-		"nemocua/cua": {{ReqS: 1}},
+		"noca/cua": {{ReqS: 1}},
 	}
 	runtime.snap.Logs = []LogLine{{
 		Msg:    "hello",
@@ -1555,7 +1555,7 @@ func TestRuntimeSnapshotReturnsImmutableCopy(t *testing.T) {
 	snap.BYOVMs[0].Caps[0] = "changed"
 	snap.BYOVMs[0].BoundSandboxes[0].VMID = "changed"
 	snap.Providers[0].Models[0] = "changed"
-	snap.RouteMetrics["nemocua/cua"][0].ReqS = 99
+	snap.RouteMetrics["noca/cua"][0].ReqS = 99
 	snap.Logs[0].Fields["sbx"] = "changed"
 	snap.Config[0].Children[0].Value = "changed"
 
@@ -1564,7 +1564,7 @@ func TestRuntimeSnapshotReturnsImmutableCopy(t *testing.T) {
 		next.BYOVMs[0].Caps[0] != "terminal_use" ||
 		next.BYOVMs[0].BoundSandboxes[0].VMID != "vm-live" ||
 		next.Providers[0].Models[0] != "model-a" ||
-		next.RouteMetrics["nemocua/cua"][0].ReqS != 1 ||
+		next.RouteMetrics["noca/cua"][0].ReqS != 1 ||
 		next.Logs[0].Fields["sbx"] != "sbx-live" ||
 		next.Config[0].Children[0].Value != "value" {
 		t.Fatalf("snapshot mutation leaked into runtime: %#v", next)
@@ -1717,7 +1717,7 @@ func TestRouterSnapshotParsesRouteCapability(t *testing.T) {
 			"--output json vm list":              []byte(`{"vms":[]}`),
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
-			"--output json router route list":    []byte(`{"routes":[{"alias":"nemocua/parser","provider":"nvcf-parser","model":"omni-parser","capability":"parser","timeout":30}]}`),
+			"--output json router route list":    []byte(`{"routes":[{"alias":"noca/parser","provider":"nvcf-parser","model":"omni-parser","capability":"parser","timeout":30}]}`),
 			"version":                            []byte("noca 0.3.7\n"),
 		},
 	}
@@ -1736,7 +1736,7 @@ func TestRouterSnapshotParsesRouteCapability(t *testing.T) {
 }
 
 func TestRouterRouteAddOperationIncludesCapability(t *testing.T) {
-	op := routerRouteAddOperation("nemocua/parser", ProviderKind("nvcf-parser"), "omni-parser", "parser", 30)
+	op := routerRouteAddOperation("noca/parser", ProviderKind("nvcf-parser"), "omni-parser", "parser", 30)
 	joined := strings.Join(op.Args, " ")
 	if !strings.Contains(joined, "--capability parser") {
 		t.Fatalf("args missing --capability parser: %v", op.Args)
@@ -1744,7 +1744,7 @@ func TestRouterRouteAddOperationIncludesCapability(t *testing.T) {
 }
 
 func TestRouterRouteAddOperationOmitsEmptyCapability(t *testing.T) {
-	op := routerRouteAddOperation("nemocua/general", ProviderKind("nvidia"), "m", "", 60)
+	op := routerRouteAddOperation("noca/general", ProviderKind("nvidia"), "m", "", 60)
 	for _, a := range op.Args {
 		if a == "--capability" {
 			t.Fatalf("did not expect --capability flag with empty capability: %v", op.Args)
@@ -1769,7 +1769,7 @@ func TestSetupRouteWithNewProviderCreatesProviderThenRoute(t *testing.T) {
 	go runtime.Run(ctx)
 
 	runtime.SetupRoute(&NewProvider{Name: "nvidia-prod", Type: "nvidia", APIKeyEnv: "NVIDIA_API_KEY"},
-		"nemocua/general", ProviderKind("nvidia-prod"), "aws/anthropic/bedrock-claude-opus-4-6", "chat", 60)
+		"noca/general", ProviderKind("nvidia-prod"), "aws/anthropic/bedrock-claude-opus-4-6", "chat", 60)
 
 	got := waitForRecordedCommands(t, &mu, &recorded, 2)
 	if !commandHasSequence(got[0], "router", "provider", "create") {
@@ -1796,7 +1796,7 @@ func TestSetupRouteWithoutProviderOnlyAddsRoute(t *testing.T) {
 	defer cancel()
 	go runtime.Run(ctx)
 
-	runtime.SetupRoute(nil, "nemocua/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
+	runtime.SetupRoute(nil, "noca/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
 
 	got := waitForRecordedCommands(t, &mu, &recorded, 1)
 	if !commandHasSequence(got[0], "router", "route", "add") {
@@ -1831,7 +1831,7 @@ func TestSetupRouteSkipsRouteWhenProviderCreateFails(t *testing.T) {
 	go runtime.Run(ctx)
 
 	runtime.SetupRoute(&NewProvider{Name: "nvidia-prod", Type: "nvidia", APIKeyEnv: "NVIDIA_API_KEY"},
-		"nemocua/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
+		"noca/general", ProviderKind("nvidia-prod"), "model-x", "chat", 60)
 
 	got := waitForRecordedCommands(t, &mu, &recorded, 1)
 	if !commandHasSequence(got[0], "router", "provider", "create") {
@@ -1882,13 +1882,13 @@ func commandHasSequence(args []string, parts ...string) bool {
 }
 
 func TestRouterRouteUpdateOperationIncludesCapability(t *testing.T) {
-	op := routerRouteUpdateOperation("nemocua/old", "nemocua/general", ProviderKind("nvidia"), "m", "chat", 60)
+	op := routerRouteUpdateOperation("noca/old", "noca/general", ProviderKind("nvidia"), "m", "chat", 60)
 	joined := strings.Join(op.Args, " ")
 	if !strings.Contains(joined, "--capability chat") {
 		t.Fatalf("update args missing --capability chat: %v", op.Args)
 	}
 	// oldAlias must be a positional arg (no --flag), before the named flags.
-	if !strings.Contains(joined, "route update nemocua/old --alias nemocua/general") {
+	if !strings.Contains(joined, "route update noca/old --alias noca/general") {
 		t.Fatalf("update args have wrong positional/ordering: %v", op.Args)
 	}
 }

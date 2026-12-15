@@ -4,9 +4,9 @@
 
 set -eu
 
-base_url="${NEMOCUA_INSTALL_BASE_URL:-https://github.com/NVIDIA/NemoCUA}"
-version="${NEMOCUA_INSTALL_VERSION:-latest}"
-install_dir="${NEMOCUA_INSTALL_DIR:-"$HOME/.local/bin"}"
+base_url="${NOCA_INSTALL_BASE_URL:-https://github.com/NVIDIA/NOCA}"
+version="${NOCA_INSTALL_VERSION:-latest}"
+install_dir="${NOCA_INSTALL_DIR:-"$HOME/.local/bin"}"
 
 case "$(uname -s)" in
 	Linux) os="linux" ;;
@@ -63,7 +63,7 @@ if [ "$version" = "latest" ]; then
 		}
 		END { if (count != 1) exit 1; print name }
 	' "${tmp_dir}/checksums.txt")"; then
-		echo "Release has no unique CLI archive for ${os}/${arch}; set NEMOCUA_INSTALL_VERSION to a CLI release version." >&2
+		echo "Release has no unique CLI archive for ${os}/${arch}; set NOCA_INSTALL_VERSION to a CLI release version." >&2
 		exit 1
 	fi
 else

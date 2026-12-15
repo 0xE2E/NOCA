@@ -69,7 +69,7 @@ func TestServiceInstallAndRemove(t *testing.T) {
 		t.Skip("user services")
 	}
 	var calls []string
-	service := Service{Home: t.TempDir(), Executable: "/tmp/NeMo CUA/bin", Config: "/tmp/config file", Target: "sandbox", Instance: "instance"}
+	service := Service{Home: t.TempDir(), Executable: "/tmp/NOCA Tools/bin", Config: "/tmp/config file", Target: "sandbox", Instance: "instance"}
 	service.Run = func(_ context.Context, name string, args ...string) error {
 		calls = append(calls, name+" "+strings.Join(args, " "))
 		if name == "launchctl" && args[0] == "print" {
@@ -108,6 +108,16 @@ func TestServiceInstallAndRemove(t *testing.T) {
 		t.Fatal(calls)
 	}
 }
+func TestRelayLabelAndLogPath(t *testing.T) {
+	service := Service{Home: t.TempDir(), Target: "sandbox", Instance: "instance"}
+	if !strings.HasPrefix(service.Label(), "com.nvidia.noca.relay.") {
+		t.Fatalf("unexpected relay label %q", service.Label())
+	}
+	if want := filepath.Join(service.Home, ".noca", "relay", service.Label()+".log"); service.logPath() != want {
+		t.Fatalf("log path = %q, want %q", service.logPath(), want)
+	}
+}
+
 func TestServiceArgumentEscaping(t *testing.T) {
 	service := Service{Executable: "/tmp/a & b", Target: "x<&", Instance: "i", Config: "/tmp/a % $ b"}
 	var decoded any

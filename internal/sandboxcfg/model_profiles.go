@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
+	"github.com/NVIDIA/NOCA/internal/inferenceendpoint"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/pelletier/go-toml/v2/unstable"
 )

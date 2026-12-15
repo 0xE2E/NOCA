@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/vm"
 	"github.com/spf13/cobra"
 	"golang.org/x/crypto/ssh"
 )

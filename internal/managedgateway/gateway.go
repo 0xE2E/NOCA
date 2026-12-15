@@ -27,13 +27,13 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 const (
-	// SchemaVersion versions NeMoCUA's manifest, independently of OpenShell's TOML schema.
+	// SchemaVersion versions NOCA's manifest, independently of OpenShell's TOML schema.
 	SchemaVersion         = 1
 	OwnershipOwned        = "owned"
 	LifecycleProvisioning = "provisioning"
@@ -245,7 +245,7 @@ func marshalManifest(value Manifest) ([]byte, error) {
 
 func (m Manifest) Validate() error {
 	if m.SchemaVersion != SchemaVersion {
-		return errors.New("unsupported gateway manifest schema; remove the old gateway with its matching NeMoCUA executable and provision a fresh gateway")
+		return errors.New("unsupported gateway manifest schema; remove the old gateway with its matching NOCA executable and provision a fresh gateway")
 	}
 	return m.validate(true)
 }
@@ -323,7 +323,7 @@ func (m Manifest) validateOwnedArtifacts() error {
 		return errors.New("invalid gateway binary or TLS metadata")
 	}
 	if m.SupervisorImage != SupervisorImage || !filepath.IsAbs(m.GatewayBinary) || !validHash(m.GatewayBinaryHash) || !filepath.IsAbs(m.SupervisorBinary) || !validHash(m.SupervisorHash) || !filepath.IsAbs(m.ConfigPath) || !validHash(m.ConfigHash) || !filepath.IsAbs(m.EnvPath) || !validHash(m.EnvHash) || !filepath.IsAbs(m.DataDir) || !filepath.IsAbs(m.JWTDir) {
-		return errors.New("incomplete NeMoCUA-owned gateway manifest")
+		return errors.New("incomplete NOCA-owned gateway manifest")
 	}
 	if m.ServiceManager != "launchd" && m.ServiceManager != systemdUserManager && m.ServiceManager != "standalone" {
 		return errors.New("invalid managed gateway service manager")
@@ -524,11 +524,11 @@ func deterministicServiceIdentity(manager, rootHash string) string {
 	suffix := rootHash[:12]
 	switch manager {
 	case "launchd":
-		return "com.nvidia.nemocua.openshell." + suffix
+		return managedServicePrefix + suffix
 	case systemdUserManager:
-		return "nemocua-openshell-" + suffix + ".service"
+		return linuxServicePrefix + suffix + ".service"
 	case "standalone":
-		return "nemocua-openshell-" + suffix + ".standalone"
+		return linuxServicePrefix + suffix + ".standalone"
 	default:
 		return ""
 	}
@@ -724,7 +724,7 @@ func (m *Manager) NewOwned(ctx context.Context, rt Runtime) (Manifest, error) {
 		return Manifest{}, err
 	}
 	now := m.Now().UTC()
-	value := Manifest{CallbackHost: callbackHost, SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleProvisioning, OpenShellVersion: openshell.Version, Name: "nemocua-" + suffix, Endpoint: fmt.Sprintf("https://127.0.0.1:%d", port), Port: port, CLIPath: cli, GatewayBinary: gateway, SupervisorBinary: supervisor, SupervisorImage: SupervisorImage, DockerHost: dockerHost, DockerArchitecture: arch, ConfigPath: filepath.Join(root, "gateway.toml"), EnvPath: filepath.Join(root, "gateway.env"), DataDir: filepath.Join(root, "data"), DatabasePath: filepath.Join(root, "data", gatewayDatabaseFilename), GatewayRootHash: hashString(root), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
+	value := Manifest{CallbackHost: callbackHost, SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleProvisioning, OpenShellVersion: openshell.Version, Name: "noca-" + suffix, Endpoint: fmt.Sprintf("https://127.0.0.1:%d", port), Port: port, CLIPath: cli, GatewayBinary: gateway, SupervisorBinary: supervisor, SupervisorImage: SupervisorImage, DockerHost: dockerHost, DockerArchitecture: arch, ConfigPath: filepath.Join(root, "gateway.toml"), EnvPath: filepath.Join(root, "gateway.env"), DataDir: filepath.Join(root, "data"), DatabasePath: filepath.Join(root, "data", gatewayDatabaseFilename), GatewayRootHash: hashString(root), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
 	if err := hashOwnedGatewayBinaries(&value); err != nil {
 		return Manifest{}, err
 	}
@@ -1147,7 +1147,7 @@ func (m *Manager) renderServiceDefinition(value Manifest) (Manifest, []byte, err
 	if err != nil {
 		return Manifest{}, nil, err
 	}
-	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\n%sExecStart=%s\nRestart=always\nKillMode=mixed\nTimeoutStopSec=60\n%s\n[Install]\nWantedBy=default.target\n", preStart, execPath, environment)
+	data := fmt.Sprintf("[Unit]\nDescription=NOCA OpenShell gateway\nAfter=docker.service\n\n[Service]\n%sExecStart=%s\nRestart=always\nKillMode=mixed\nTimeoutStopSec=60\n%s\n[Install]\nWantedBy=default.target\n", preStart, execPath, environment)
 	return value, []byte(data), nil
 }
 

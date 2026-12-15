@@ -1,4 +1,4 @@
-"""Shared mandatory TLS configuration for packaged NeMoCUA services."""
+"""Shared mandatory TLS configuration for packaged NOCA services."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from pathlib import Path
 
 
-TLS_CERT_FILE_ENV = "NEMOCUA_SERVICE_TLS_CERT_FILE"
-TLS_KEY_FILE_ENV = "NEMOCUA_SERVICE_TLS_KEY_FILE"
+TLS_CERT_FILE_ENV = "NOCA_SERVICE_TLS_CERT_FILE"
+TLS_KEY_FILE_ENV = "NOCA_SERVICE_TLS_KEY_FILE"
 
 
 def uvicorn_tls_kwargs(environ: Mapping[str, str] | None = None) -> dict[str, str]:

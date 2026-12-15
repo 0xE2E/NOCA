@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
 )
 
 func TestGenericMCPPolicyKeepsEachHostsResolvedAddress(t *testing.T) {

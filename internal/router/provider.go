@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 )
 
 var defaultBaseURLs = map[string]string{

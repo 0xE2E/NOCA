@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -35,7 +35,7 @@ func TestSubmitRouterSetupWizardCallsSetupRouteWithExistingProvider(t *testing.T
 		"capability":      "chat",
 		"provider_source": "nvidia-prod",
 		"model":           "gpt-4o",
-		"alias":           "nemocua/x",
+		"alias":           "noca/x",
 		"timeout":         "60",
 	})
 	if rt.setupCalls != 1 {
@@ -44,7 +44,7 @@ func TestSubmitRouterSetupWizardCallsSetupRouteWithExistingProvider(t *testing.T
 	if rt.lastNew != nil {
 		t.Fatalf("expected nil NewProvider when reusing an existing provider, got %#v", rt.lastNew)
 	}
-	if rt.lastAlias != "nemocua/x" || rt.lastModel != "gpt-4o" || rt.lastCap != "chat" || rt.lastTimeout != 60 {
+	if rt.lastAlias != "noca/x" || rt.lastModel != "gpt-4o" || rt.lastCap != "chat" || rt.lastTimeout != 60 {
 		t.Fatalf("unexpected SetupRoute args: %+v", rt)
 	}
 	if toast == "" {
@@ -58,7 +58,7 @@ func TestSubmitRouterSetupWizardTimeoutErrorSkipsSetupRoute(t *testing.T) {
 		"capability":      "chat",
 		"provider_source": "nvidia-prod",
 		"model":           "gpt-4o",
-		"alias":           "nemocua/x",
+		"alias":           "noca/x",
 		"timeout":         "not-a-number",
 	})
 	if rt.setupCalls != 0 {

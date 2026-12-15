@@ -25,10 +25,10 @@ func TestBuildDesktopInstallScriptIncludesXFCEAndTigerVNC(t *testing.T) {
 		`case "$(uname -m)" in`,
 		"apt-get install -y chromium-browser",
 		"vncpasswd -f > /home/ubuntu/.vnc/passwd",
-		"systemctl enable --now nemocua-vnc.service nemocua-novnc.service",
+		"systemctl enable --now noca-vnc.service noca-novnc.service",
 		"ExecStart=/usr/bin/vncserver :1 -geometry 1920x1080 -depth 24 -localhost no",
 		"Environment=XDG_RUNTIME_DIR=/run/user/USER_UID_PLACEHOLDER",
-		"ExecStartPre=+/usr/bin/systemd-tmpfiles --create /etc/tmpfiles.d/nemocua-vnc.conf",
+		"ExecStartPre=+/usr/bin/systemd-tmpfiles --create /etc/tmpfiles.d/noca-vnc.conf",
 	} {
 		if !strings.Contains(script, fragment) {
 			t.Fatalf("script missing %q\n%s", fragment, script)
@@ -76,10 +76,10 @@ func TestBuildDesktopInstallScriptIncludesNoVNC(t *testing.T) {
 
 	for _, fragment := range []string{
 		"novnc python3-websockify",
-		"cat >/etc/systemd/system/nemocua-novnc.service <<'EOF'",
+		"cat >/etc/systemd/system/noca-novnc.service <<'EOF'",
 		"ExecStart=/usr/bin/websockify --web=/usr/share/novnc 0.0.0.0:6080 localhost:5901",
-		"Requires=nemocua-vnc.service",
-		"systemctl enable --now nemocua-vnc.service nemocua-novnc.service",
+		"Requires=noca-vnc.service",
+		"systemctl enable --now noca-vnc.service noca-novnc.service",
 	} {
 		if !strings.Contains(script, fragment) {
 			t.Fatalf("script missing %q\n%s", fragment, script)
@@ -150,8 +150,8 @@ func TestGuestVNCPasswordSetupCommandRotatesClonedDesktopPassword(t *testing.T) 
 		"sudo tee /home/ubuntu/.vnc/passwd",
 		"sudo chown ubuntu:ubuntu /home/ubuntu/.vnc/passwd",
 		"sudo chmod 600 /home/ubuntu/.vnc/passwd",
-		"sudo systemctl restart nemocua-vnc.service",
-		"sudo systemctl is-active --quiet nemocua-vnc.service",
+		"sudo systemctl restart noca-vnc.service",
+		"sudo systemctl is-active --quiet noca-vnc.service",
 	} {
 		if !strings.Contains(command, want) {
 			t.Fatalf("command missing %q: %s", want, command)
@@ -161,8 +161,8 @@ func TestGuestVNCPasswordSetupCommandRotatesClonedDesktopPassword(t *testing.T) 
 		t.Fatalf("command contains plaintext VNC password: %s", command)
 	}
 	passwordWrite := strings.Index(command, "sudo tee /home/ubuntu/.vnc/passwd")
-	restart := strings.Index(command, "sudo systemctl restart nemocua-vnc.service")
-	healthCheck := strings.Index(command, "sudo systemctl is-active --quiet nemocua-vnc.service")
+	restart := strings.Index(command, "sudo systemctl restart noca-vnc.service")
+	healthCheck := strings.Index(command, "sudo systemctl is-active --quiet noca-vnc.service")
 	if passwordWrite < 0 || restart <= passwordWrite || healthCheck <= restart {
 		t.Fatalf("command does not write password before VNC restart and health check: %s", command)
 	}

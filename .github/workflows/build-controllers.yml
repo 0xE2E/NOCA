@@ -73,7 +73,7 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Build patched native runtime and controllers
         env:
-          NEMOCUA_BUILD_ARCH: ${{ matrix.arch }}
+          NOCA_BUILD_ARCH: ${{ matrix.arch }}
         run: bash scripts/ci-linux-build.sh
       - name: Archive controller package
         env:
@@ -173,13 +173,13 @@ jobs:
           ref: ${{ inputs.release_tag || github.ref }}
       - name: Build patched native runtime and controllers
         env:
-          NEMOCUA_PACKAGE_TAG: ${{ needs.prepare.outputs.tag }}
+          NOCA_PACKAGE_TAG: ${{ needs.prepare.outputs.tag }}
         run: bash scripts/ci-macos-build.sh
       - name: Retain controller archive
         uses: actions/upload-artifact@v4
         with:
           name: controller-release-macos-arm64
-          path: controllers/dist/nemocua-controllers-macos-arm64-*.tar.gz
+          path: controllers/dist/noca-controllers-macos-arm64-*.tar.gz
           if-no-files-found: error
           retention-days: 7
       - name: Retain security evidence

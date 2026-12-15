@@ -13,9 +13,9 @@ from pydantic import TypeAdapter
 from pydantic_ai import ModelRetry
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 
-from nemocua_agent.clients import ServiceClients, ServiceError
-from nemocua_agent.config import load_settings, ServiceSettings
-from nemocua_agent.interaction_models import Action
+from noca_agent.clients import ServiceClients, ServiceError
+from noca_agent.config import load_settings, ServiceSettings
+from noca_agent.interaction_models import Action
 from test_config import VALID
 import test_executor as fixtures
 

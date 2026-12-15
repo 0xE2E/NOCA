@@ -12,14 +12,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 	"github.com/gofrs/flock"
 )
 
 const (
-	ManagedByLabel    = "nemocua.nvidia.com/managed-by"
-	ManagedByValue    = "nemocua-cli"
-	InstallationLabel = "nemocua.nvidia.com/installation-id"
+	ManagedByLabel    = "noca.nvidia.com/managed-by"
+	ManagedByValue    = "noca-cli"
+	InstallationLabel = "noca.nvidia.com/installation-id"
 )
 
 func InstallationID() (value string, returnErr error) {
@@ -34,11 +34,11 @@ func InstallationID() (value string, returnErr error) {
 	}
 	lock := flock.New(config.InstallationIDLockPath(), flock.SetPermissions(0o600))
 	if err := lock.Lock(); err != nil {
-		return "", fmt.Errorf("lock NeMoCUA installation ID: %w", err)
+		return "", fmt.Errorf("lock NOCA installation ID: %w", err)
 	}
 	defer func() {
 		if err := lock.Unlock(); err != nil {
-			returnErr = errors.Join(returnErr, fmt.Errorf("unlock NeMoCUA installation ID: %w", err))
+			returnErr = errors.Join(returnErr, fmt.Errorf("unlock NOCA installation ID: %w", err))
 		}
 	}()
 
@@ -75,7 +75,7 @@ func ReadInstallationID() (string, error) {
 			return value, nil
 		}
 	}
-	return "", fmt.Errorf("invalid NeMoCUA installation ID in %s", path)
+	return "", fmt.Errorf("invalid NOCA installation ID in %s", path)
 }
 
 func atomicOwnerWrite(path string, data []byte) error {

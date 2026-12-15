@@ -11,7 +11,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 const routerConfigOrigin = "router config"
@@ -29,9 +29,9 @@ func (b *CLIBackend) effectiveConfig(snap LifecycleSnapshot) []ConfigNode {
 		),
 		branch("tasks",
 			leaf("timeout_seconds", "240", "default"),
-			leaf("planning_route", "nemocua/planning", routeOrigin(snap, "nemocua/planning")),
-			leaf("general_route", "nemocua/general", routeOrigin(snap, "nemocua/general")),
-			leaf("cua_route", "nemocua/cua", routeOrigin(snap, "nemocua/cua")),
+			leaf("planning_route", "noca/planning", routeOrigin(snap, "noca/planning")),
+			leaf("general_route", "noca/general", routeOrigin(snap, "noca/general")),
+			leaf("cua_route", "noca/cua", routeOrigin(snap, "noca/cua")),
 			leaf("required_roles", "terminal, computer", "default"),
 		),
 		branch("sandboxes",

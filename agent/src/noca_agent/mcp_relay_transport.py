@@ -17,7 +17,7 @@ from pydantic import TypeAdapter
 
 from .mcp_relay_protocol import MAX_FRAME, VERSION, RelayError, canonical, strict_json, verify
 
-runtime_identity = ContextVar("nemocua_mcp_runtime_identity", default=None)
+runtime_identity = ContextVar("noca_mcp_runtime_identity", default=None)
 
 
 def wire_message(message):

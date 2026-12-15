@@ -16,13 +16,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 func TestLiveGatewayCredentialRecovery(t *testing.T) {
-	if runtime.GOOS != "linux" || os.Getenv("NEMOCUA_CREDENTIAL_CONSUMERS_LIVE") != "1" {
+	if runtime.GOOS != "linux" || os.Getenv("NOCA_CREDENTIAL_CONSUMERS_LIVE") != "1" {
 		t.Skip("isolated Linux container and unlocked test collection required")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)

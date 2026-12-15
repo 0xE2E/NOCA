@@ -6,7 +6,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/NVIDIA/NemoCUA/internal/agent_context"
+	"github.com/NVIDIA/NOCA/internal/agent_context"
 	"github.com/spf13/cobra"
 )
 

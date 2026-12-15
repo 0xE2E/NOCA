@@ -1,15 +1,15 @@
-state_dir = "/app/.nemocua_runs"
+state_dir = "/app/.noca_runs"
 
 [mcp]
-registry_file = "/sandbox/.nemocua/mcp/servers.yaml"
+registry_file = "/sandbox/.noca/mcp/servers.yaml"
 
 [models.default]
-model = "nemocua/general"
+model = "noca/general"
 base_url = "http://host.openshell.internal:8090/v1"
 api_key = "dummy"
 
 [models.planner]
-model = "nemocua/planning"
+model = "noca/planning"
 base_url = "http://host.openshell.internal:8090/v1"
 api_key = "dummy"
 
@@ -21,7 +21,7 @@ terminal_use_port = 8002
 
 [parser]
 enabled = false
-model = "nemocua/parser"
+model = "noca/parser"
 base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout_seconds = 30

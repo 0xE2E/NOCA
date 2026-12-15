@@ -42,7 +42,7 @@ Autonomous native tasks use `transfer_artifact` to upload files/directories to t
 
 Codex and Lite do not use this managed transfer tool. A `vm add local` registration deploys controllers without configuring SSH/SFTP, so it does not enable this transfer path.
 
-Target publication is confined to the SSH account's task-scoped `.nemocua-transfers/<scope>` area. Downloads read from that area into the task workspace. A controller-visible path elsewhere on the target is not automatically authorized for transfer.
+Target publication is confined to the SSH account's task-scoped `.noca-transfers/<scope>` area. Downloads read from that area into the task workspace. A controller-visible path elsewhere on the target is not automatically authorized for transfer.
 
 For example, first upload an input to `/app/workspace/report.pdf`, then ask the native task to transfer that input to its linked target using `transfer_artifact`. Inspect the task's returned location rather than assuming the target path equals the sandbox path.
 
@@ -109,7 +109,7 @@ that support each finding and distinguish missing information from contradiction
 noca sandbox skill upload cua-1 ./report-review
 ```
 
-The destination is the runtime's skill directory. Native placement is discovered from the installed skill library; current CLI-built images expose its writable skill area at `/app/skills`. Codex uses `/app/.codex-home/skills/<name>`. The name `nemocua-runtime` is reserved for Codex's built-in skill.
+The destination is the runtime's skill directory. Native placement is discovered from the installed skill library; current CLI-built images expose its writable skill area at `/app/skills`. Codex uses `/app/.codex-home/skills/<name>`. The name `noca-runtime` is reserved for Codex's built-in skill.
 
 Uploads reject an existing destination. Use a distinct skill name when needed. Start a new task to load the uploaded catalog; an already-running task does not automatically refresh its instructions. Lite supports file uploads but not sandbox skill uploads.
 
@@ -138,7 +138,7 @@ Add `--dry-run` to preview changes. Reinstallation replaces the selected `noca-c
 To install the skill before installing the CLI:
 
 ```bash
-curl -fsSL https://github.com/NVIDIA/NemoCUA/releases/latest/download/install-agent-skill.sh | sh
+curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install-agent-skill.sh | sh
 ```
 
 The script downloads `noca-cli.tar.gz` and `checksums.txt`, verifies SHA-256, and replaces the skill in all three directories. It requires `curl`, `tar`, a SHA-256 utility (`sha256sum` or `shasum`), and standard shell tools. It installs instructions only; executing the workflows still requires `noca`.
@@ -146,7 +146,7 @@ The script downloads `noca-cli.tar.gz` and `checksums.txt`, verifies SHA-256, an
 To select one agent:
 
 ```bash
-curl -fsSL https://github.com/NVIDIA/NemoCUA/releases/latest/download/install-agent-skill.sh | sh -s -- --agent codex
+curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install-agent-skill.sh | sh -s -- --agent codex
 ```
 
 The script accepts `all`, `codex`, `claude`, or `agents`. Use `noca agent-skill install --dry-run` to preview a bundled-skill installation.
@@ -156,11 +156,11 @@ The script accepts `all`, `codex`, `claude`, or `agents`. Use `noca agent-skill 
 The latest repository release may not include CLI skill assets. Replace `X.Y.Z` with an actual CLI release version to select both script and archive:
 
 ```bash
-export NEMOCUA_AGENT_SKILL_VERSION='X.Y.Z'
-curl -fsSL "https://github.com/NVIDIA/NemoCUA/releases/download/v${NEMOCUA_AGENT_SKILL_VERSION#v}/install-agent-skill.sh" | sh -s -- --agent codex
+NOCA_TAG='vX.Y.Z'
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NOCA_TAG#v}/install-agent-skill.sh" | NOCA_AGENT_SKILL_VERSION="$NOCA_TAG" sh -s -- --agent codex
 ```
 
-An optional leading `v` is accepted; development versions use `X.Y.Z-dev-vN`. `NEMOCUA_INSTALL_VERSION` controls the CLI installer separately. Release scripts use anonymous downloads; private assets require a separate authenticated download.
+An optional leading `v` is accepted; development versions use `X.Y.Z-dev-vN`. `NOCA_INSTALL_VERSION` controls the CLI installer separately. Release scripts use anonymous downloads; private assets require a separate authenticated download.
 
 ### Remove the local skill
 

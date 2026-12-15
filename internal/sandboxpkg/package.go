@@ -20,8 +20,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/inferenceendpoint"
 )
 
 //go:embed assets/*
@@ -46,18 +46,19 @@ const (
 )
 
 const (
-	AWSSandboxBaseImage       = "nemocua-agent:latest"
+	AWSSandboxBaseImage       = "noca-agent:latest"
 	LegacyAWSSandboxBaseImage = "nemocua/agent:latest"
 	codexConfigFilename       = "codex_config.toml"
 	dockerConfigEnvVariable   = "DOCKER_CONFIG"
+	cosignBinaryEnv           = "NOCA_COSIGN_BIN"
 )
 
 // Optional GHCR credentials, needed while the agent package is private. Without them the
 // CLI uses the operator's existing Docker credentials (for example after
 // `gh auth token | docker login ghcr.io -u <user> --password-stdin`).
 const (
-	RegistryUsernameEnv = "NEMOCUA_REGISTRY_USERNAME"
-	RegistryTokenEnv    = "NEMOCUA_REGISTRY_TOKEN"
+	RegistryUsernameEnv = "NOCA_REGISTRY_USERNAME"
+	RegistryTokenEnv    = "NOCA_REGISTRY_TOKEN"
 )
 
 const (
@@ -198,7 +199,7 @@ func (s RegistrySession) Cleanup() error {
 }
 
 func NewManager() *Manager {
-	return &Manager{CosignBinary: strings.TrimSpace(os.Getenv("NEMOCUA_COSIGN_BIN"))}
+	return &Manager{CosignBinary: strings.TrimSpace(os.Getenv(cosignBinaryEnv))}
 }
 
 // PrepareRegistryForImage makes the sandbox base image available under the pull policy.
@@ -272,7 +273,7 @@ func (m *Manager) pullWithLogin(ctx context.Context, image, registry, username, 
 	if m.TempDir != nil {
 		tempDir = m.TempDir
 	}
-	dockerConfigDir, err := tempDir("", "nemocua-docker-auth-*")
+	dockerConfigDir, err := tempDir("", "noca-docker-auth-*")
 	if err != nil {
 		return RegistrySession{}, fmt.Errorf("create temporary Docker config: %w", err)
 	}
@@ -383,7 +384,7 @@ func (m *Manager) EnsureExtracted(cfg PackageConfig) (ExtractedPackage, error) {
 
 	if existingHash, err := DirectoryHash(dstDir); err == nil && existingHash == hash {
 		return ExtractedPackage{
-			Name: "nemocua-ubuntu-24.04",
+			Name: "noca-ubuntu-24.04",
 			Hash: hash,
 			Path: dstDir,
 		}, nil
@@ -400,7 +401,7 @@ func (m *Manager) EnsureExtracted(cfg PackageConfig) (ExtractedPackage, error) {
 	}
 
 	return ExtractedPackage{
-		Name: "nemocua-ubuntu-24.04",
+		Name: "noca-ubuntu-24.04",
 		Hash: hash,
 		Path: dstDir,
 	}, nil
@@ -493,8 +494,8 @@ func EmbeddedFiles(cfg PackageConfig) (map[string]string, error) {
 	}
 	if nativeRuntime(cfg) {
 		files["Dockerfile"] += "\nUSER root\nCOPY prepare_native_skills.py /tmp/prepare_native_skills.py\nRUN python3 /tmp/prepare_native_skills.py && rm /tmp/prepare_native_skills.py\nUSER sandbox\n"
-		files["Dockerfile"] += "\nRUN umask 077 && mkdir -p /sandbox/.nemocua/mcp && printf 'servers: {}\\n' > /sandbox/.nemocua/mcp/servers.yaml\n"
-		files["Dockerfile"] += "\nRUN python3 -m nemocua_agent list --help >/dev/null && python3 -m nemocua_agent --config /app/config/config.toml --state-dir /app/.nemocua_runs config --check >/dev/null\n"
+		files["Dockerfile"] += "\nRUN umask 077 && mkdir -p /sandbox/.noca/mcp && printf 'servers: {}\\n' > /sandbox/.noca/mcp/servers.yaml\n"
+		files["Dockerfile"] += "\nRUN python3 -m noca_agent list --help >/dev/null && python3 -m noca_agent --config /app/config/config.toml --state-dir /app/.noca_runs config --check >/dev/null\n"
 	}
 	if codexRuntime(cfg) {
 		files["Dockerfile"] += "\nUSER root\nRUN mkdir -p /app/.codex-home && chown -R sandbox:sandbox /app/.codex-home\nUSER sandbox\n"
@@ -523,7 +524,7 @@ func nativeRuntime(cfg PackageConfig) bool {
 // processes; Codex keeps its previous /app home, where its configuration lives.
 func sandboxEnv(cfg PackageConfig) string {
 	if nativeRuntime(cfg) {
-		return "HOME=/sandbox\nNEMOCUA_SKILLS_DIR=/app/skills\n"
+		return "HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n"
 	}
 	return "HOME=/app\n"
 }
@@ -560,7 +561,7 @@ func runtimeEnv(cfg PackageConfig) string {
 	}
 	if nativeRuntime(cfg) {
 		// Uploaded skills live outside the immutable agent package.
-		lines = append(lines, `export NEMOCUA_SKILLS_DIR="/app/skills"`)
+		lines = append(lines, `export NOCA_SKILLS_DIR="/app/skills"`)
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

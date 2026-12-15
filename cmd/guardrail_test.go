@@ -14,9 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/guardrail"
-	"github.com/NVIDIA/NemoCUA/internal/router"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/guardrail"
+	"github.com/NVIDIA/NOCA/internal/router"
 )
 
 func TestGuardrailConfigureUpdatesRouterWithoutEnablingIt(t *testing.T) {

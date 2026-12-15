@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 func TestLinkRejectsObsoleteRuntimeBeforeMutation(t *testing.T) {
@@ -159,11 +159,11 @@ network_policies:
 
 func assertTLSVMLinkConfiguration(t *testing.T, runtime *fakeRuntime, caPath string) {
 	t.Helper()
-	if got := strings.Join(runtime.runArgs[0], " "); !strings.Contains(got, "sandbox upload sbx-1") || !strings.Contains(got, caPath) || !strings.Contains(got, "/app/config/nemocua-service-ca.pem") {
+	if got := strings.Join(runtime.runArgs[0], " "); !strings.Contains(got, "sandbox upload sbx-1") || !strings.Contains(got, caPath) || !strings.Contains(got, "/app/config/noca-service-ca.pem") {
 		t.Fatalf("upload args = %q", got)
 	}
 	configArgs := strings.Join(runtime.runArgs[1], " ")
-	for _, want := range []string{"[services]", "ca_file", "nemocua-service-ca.pem", "auth_header", "auth_token"} {
+	for _, want := range []string{"[services]", "ca_file", "noca-service-ca.pem", "auth_header", "auth_token"} {
 		if !strings.Contains(configArgs, want) {
 			t.Fatalf("config args missing %q: %s", want, configArgs)
 		}
@@ -1110,7 +1110,7 @@ func assertVMPolicyHost(t *testing.T, runtime *fakeRuntime, host string) {
 		t.Fatal("no policy applied")
 	}
 	policy := decodeSandboxPolicy(t, []byte(runtime.policySetContents[len(runtime.policySetContents)-1]))
-	block := policy.NetworkPolicies["nemocua_vm_services"]
+	block := policy.NetworkPolicies["noca_vm_services"]
 	if len(block.Endpoints) != 3 {
 		t.Fatalf("VM block = %+v", block)
 	}

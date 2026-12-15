@@ -51,10 +51,10 @@ class ControllerReleaseTests(unittest.TestCase):
 
     def test_archive_names_match_the_cli_package_contract(self):
         expected = {
-            'linux-x86_64': 'nemocua-controllers-linux-x86_64-v1.2.3.tar.gz',
-            'linux-arm64': 'nemocua-controllers-linux-arm64-v1.2.3.tar.gz',
-            'windows': 'nemocua-controllers-windows-v1.2.3.zip',
-            'macos-arm64': 'nemocua-controllers-macos-arm64-v1.2.3.tar.gz',
+            'linux-x86_64': 'noca-controllers-linux-x86_64-v1.2.3.tar.gz',
+            'linux-arm64': 'noca-controllers-linux-arm64-v1.2.3.tar.gz',
+            'windows': 'noca-controllers-windows-v1.2.3.zip',
+            'macos-arm64': 'noca-controllers-macos-arm64-v1.2.3.tar.gz',
         }
         for target, name in expected.items():
             with self.subTest(target=target):
@@ -123,7 +123,7 @@ class ControllerReleaseTests(unittest.TestCase):
             subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', str(private)], check=True, capture_output=True)
             subprocess.run(['openssl', 'pkey', '-in', str(private), '-pubout', '-out', str(public)], check=True, capture_output=True)
             environment = dict(SERVICE_PACKAGE_SIGNING_KEY=private.read_text(),
-                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NemoCUA',
+                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NOCA',
                                GITHUB_RUN_ID='123', GITHUB_SERVER_URL='https://github.com', GITHUB_JOB='publish')
             with patch.dict(os.environ, environment):
                 release.sign_release(output, 'v1.2.3', public)
@@ -149,7 +149,7 @@ class ControllerReleaseTests(unittest.TestCase):
             subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', str(private)],
                            check=True, capture_output=True)
             environment = dict(SERVICE_PACKAGE_SIGNING_KEY=private.read_text(),
-                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NemoCUA',
+                               GITHUB_REPOSITORY_ID='1', GITHUB_REPOSITORY='NVIDIA/NOCA',
                                GITHUB_RUN_ID='123', GITHUB_SERVER_URL='https://github.com', GITHUB_JOB='publish')
             with patch.dict(os.environ, environment), self.assertRaises(ManifestError):
                 release.sign_release(archives, 'services-v1.2.3',

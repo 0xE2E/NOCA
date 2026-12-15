@@ -6,8 +6,8 @@ package mcphost
 import (
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -112,10 +112,10 @@ func compileSchemaUncached(v any) (*jsonschema.Schema, error) {
 		return nil, err
 	}
 	c := jsonschema.NewCompiler()
-	if err := c.AddResource("urn:nemocua:tool", v); err != nil {
+	if err := c.AddResource("urn:noca:tool", v); err != nil {
 		return nil, relay.Failure("relay_schema_unsupported")
 	}
-	s, err := c.Compile("urn:nemocua:tool")
+	s, err := c.Compile("urn:noca:tool")
 	if err != nil {
 		return nil, relay.Failure("relay_schema_unsupported")
 	}

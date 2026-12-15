@@ -17,12 +17,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 const (
 	bootstrapQueryParam = "bootstrap"
-	sessionCookieName   = "nemocua_vmdashboard_session"
+	sessionCookieName   = "noca_vmdashboard_session"
 	randomTokenSize     = 32
 )
 

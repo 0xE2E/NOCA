@@ -35,7 +35,7 @@ from pydantic_ai.capabilities import Capability
 SKILLS_DIR = Path(__file__).parent / "skills"
 # Deployments that accept skill uploads keep them outside the installed package,
 # whose code must stay immutable, and name that directory here.
-SKILLS_DIR_ENV = "NEMOCUA_SKILLS_DIR"
+SKILLS_DIR_ENV = "NOCA_SKILLS_DIR"
 PROFILES = ("computer_use", "browser_use", "terminal_use")
 KINDS = ("planning", "execution")
 _NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")

@@ -4,8 +4,8 @@
 package mcphost
 
 import (
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 )
 
 // Hooks supplies MCP registration, authorization preparation, and sessions to the shared relay.

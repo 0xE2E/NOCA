@@ -17,10 +17,10 @@ import httpx2
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import FunctionModel
 
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.config import load_settings
-from nemocua_agent.executor import execute_step
-from nemocua_agent.store import Store, StoreError
+from noca_agent.clients import ServiceClients
+from noca_agent.config import load_settings
+from noca_agent.executor import execute_step
+from noca_agent.store import Store, StoreError
 from test_config import VALID
 from interaction_fixtures import screenshot
 from test_executor import PNG
@@ -177,10 +177,10 @@ from pathlib import Path
 import httpx2
 from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import FunctionModel
-from nemocua_agent.config import load_settings
-from nemocua_agent.clients import ServiceClients
-from nemocua_agent.executor import execute_step
-from nemocua_agent.store import Store
+from noca_agent.config import load_settings
+from noca_agent.clients import ServiceClients
+from noca_agent.executor import execute_step
+from noca_agent.store import Store
 
 async def main():
     root, task, decision = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
@@ -244,7 +244,7 @@ asyncio.run(main())
                     self.store.request_input(task, token, request.request_id, asdict(request))
                     self.save(task, token, pending, "awaiting_input")
                 env = dict(os.environ)
-                if not env.get("NEMOCUA_TEST_INSTALLED"):
+                if not env.get("NOCA_TEST_INSTALLED"):
                     env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
                 child = await asyncio.to_thread(
                     subprocess.run,
