@@ -66,8 +66,22 @@ func BuildParserEnabledRewriteScript(enabled bool) string {
 
 func BuildNativeServicesRewriteScript(host, authHeader, authToken, caFile string) string {
 	const program = `function esc(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); return s }
+function closed(s, delimiter, i) {
+    for (i = 1; i <= length(s); i++) {
+        if (delimiter == "\"\"\"" && substr(s, i, 1) == "\\") { i++; continue }
+        if (substr(s, i, 3) == delimiter) return 1
+    }
+    return 0
+}
+skipping != "" { if (closed($0, skipping)) skipping = ""; next }
 /^\[/ { in_services = ($0 == "[services]"); if (in_services) { found = 1; print; print "base_host = \"" esc(ENVIRON["NC_HOST"]) "\""; if (ENVIRON["NC_TOKEN"] != "") { print "auth_header = \"" esc(ENVIRON["NC_HEADER"]) "\""; print "auth_token = \"" esc(ENVIRON["NC_TOKEN"]) "\"" } if (ENVIRON["NC_CA"] != "") print "ca_file = \"" esc(ENVIRON["NC_CA"]) "\""; next } }
-in_services && /^[[:space:]]*(base_host|auth_header|auth_token|auth_token_ref|auth_token_file|ca_file|computer_use_url|browser_url|terminal_use_url)[[:space:]]*=/ { next }
+in_services && /^[[:space:]]*(base_host|auth_header|auth_token|auth_token_ref|auth_token_file|ca_file|computer_use_url|browser_url|terminal_use_url)[[:space:]]*=/ {
+    value = $0
+    sub(/^[^=]*=[[:space:]]*/, "", value)
+    delimiter = substr(value, 1, 3)
+    if ((delimiter == "\"\"\"" || delimiter == "'''") && !closed(substr(value, 4), delimiter)) skipping = delimiter
+    next
+}
 { print }
 END { if (!found) exit 11 }`
 	return lockedConfigRewrite(fmt.Sprintf(`NC_HOST=%s NC_HEADER=%s NC_TOKEN=%s NC_CA=%s awk %s "$NOCA_CONFIG"`,

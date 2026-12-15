@@ -53,6 +53,31 @@ func TestServicesRewriteRemovesStaleURLAndCredentialOverrides(t *testing.T) {
 	}
 }
 
+func TestServicesRewriteRemovesCompleteFilteredValues(t *testing.T) {
+	for _, key := range []string{
+		"base_host", "auth_header", "auth_token", "auth_token_ref", "auth_token_file",
+		"ca_file", "computer_use_url", "browser_url", "terminal_use_url",
+	} {
+		for _, tc := range []struct{ name, value string }{
+			{"single-line", `"stale"`},
+			{"multiline-basic", "\"\"\"stale\n[not_a_section]\nsecret\n\"\"\" # removed"},
+			{"multiline-literal", "'''stale\n[not_a_section]\nsecret\n''' # removed"},
+			{"inline-basic", `"""stale"""`},
+			{"inline-literal", "'''stale'''"},
+			{"escaped-basic", "\"\"\"stale\\\"\"\"\nstill secret\n\"\"\""},
+		} {
+			t.Run(key+"/"+tc.name, func(t *testing.T) {
+				input := "[services]\n  " + key + " = " + tc.value + "\nbrowser_port = 8001\n[parser]\n" + key + " = 'untouched'\n"
+				_, output := runRewriteScript(t, input, BuildNativeServicesRewriteScript("new-host", "Authorization", "new-token", ServiceTLSCAPath))
+				want := "[services]\nbase_host = \"new-host\"\nauth_header = \"Authorization\"\nauth_token = \"new-token\"\nca_file = \"" + ServiceTLSCAPath + "\"\nbrowser_port = 8001\n[parser]\n" + key + " = 'untouched'\n"
+				if output != want {
+					t.Fatalf("rewritten config = %q; want %q", output, want)
+				}
+			})
+		}
+	}
+}
+
 func TestToolServersRewriteKeepsAuthFieldsInSection(t *testing.T) {
 	input := strings.Join([]string{
 		"[services]",
