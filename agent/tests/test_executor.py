@@ -28,7 +28,7 @@ from pydantic_ai.models.function import FunctionModel
 from noca_agent.clients import ServiceClients
 from noca_agent.task_command import task_workspace
 from noca_agent.config import load_settings
-from noca_agent.executor import execute_step, configured_model, HumanRequest, Observation
+from noca_agent.executor import execute_step, configured_model, HumanRequest, Observation, StreamingChatModel
 from noca_agent.skill_library import skills_for
 from test_config import VALID
 
@@ -279,6 +279,42 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(resumed.status, "completed", resumed.error)
                 self.assertEqual(self.requests, [])
+
+    async def test_cut_off_response_continues_the_step_with_a_notice(self):
+        calls, events = [], []
+
+        def model(messages, info):
+            calls.append(messages)
+            if len(calls) == 1:  # Truncated mid tool call: invalid JSON arguments.
+                return ModelResponse(parts=[ToolCallPart("terminate", '{"status": "comp', "cut")],
+                                     finish_reason="length")
+            if len(calls) == 2:  # The SDK's own correction attempt is cut off before any output.
+                return ModelResponse(parts=[], finish_reason="length")
+            return self.finish(messages)
+
+        result = await self.run_step(model, audit=events.append)
+        self.assertEqual((result.status, result.error), ("completed", None))
+        self.assertEqual(len(calls), 3)
+        # The continuation tells the model why and how to proceed, without replaying the partial call.
+        last = [part for message in calls[2] for part in message.parts]
+        self.assertTrue(any("cut off at the output token limit" in str(getattr(part, "content", "")) for part in last))
+        self.assertFalse(isinstance(calls[2][-1], ModelResponse) and calls[2][-1].finish_reason == "length")
+        self.assertFalse(any(isinstance(part, ToolCallPart) and part.tool_call_id == "cut"
+                             for message in calls[2] for part in message.parts))
+        self.assertEqual([e["attempt"] for e in events if e.get("event") == "output_truncated_retry"], [1])
+
+    async def test_repeated_cut_off_fails_the_step_after_bounded_retries(self):
+        calls, events = [], []
+
+        def model(messages, info):
+            calls.append(1)
+            return ModelResponse(parts=[ToolCallPart("terminate", '{"status": ', "cut")], finish_reason="length")
+
+        result = await self.run_step(model, audit=events.append)
+        self.assertEqual((result.status, result.error), ("failed", "execution_error"))
+        # Each try includes the SDK's one output correction; tries = 1 + OUTPUT_TRUNCATION_RETRIES.
+        self.assertEqual(len(calls), 6)
+        self.assertEqual([e["attempt"] for e in events if e.get("event") == "output_truncated_retry"], [1, 2])
 
     async def test_budget_counts_failed_model_attempt(self):
         def model(messages, info):
@@ -1143,6 +1179,95 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.model_requests, 2)
         self.assertEqual(result.usage.input_tokens, 6)
         self.assertEqual(len(self.requests), 1)
+
+    async def test_streaming_chat_stops_at_cumulative_byte_limit(self):
+        from unittest.mock import patch
+
+        class Body(httpx2.AsyncByteStream):
+            closed = False
+            sent = 0
+
+            async def __aiter__(self):
+                for _ in range(4):
+                    self.sent += 1
+                    yield b": keepalive\n\n"
+
+            async def aclose(self):
+                self.closed = True
+
+        body = Body()
+
+        def provider(request):
+            return httpx2.Response(200, stream=body, headers={"content-type": "text/event-stream"})
+
+        config = self.settings.model_for("terminal_use").model_copy(update={"stream": True})
+        with patch("noca_agent.executor.MAX_CHAT_STREAM_BYTES", 2 * len(b": keepalive\n\n")):
+            async with configured_model(config, 60, transport=httpx2.MockTransport(provider)) as model:
+                result = await execute_step(step_id="streamed", instructions="Verify output",
+                    profile="terminal_use", settings=self.settings, clients=self.clients,
+                    workspace=self.root, approval_required=lambda *args: False, model=model)
+        self.assertEqual(body.sent, 3)
+        self.assertTrue(body.closed)
+        self.assertEqual(result.error, "execution_error")
+        self.assertEqual(result.model_requests, 1)
+        self.assertEqual(self.requests, [])
+
+    async def test_stream_limit_counts_decoded_bytes(self):
+        import gzip
+        from unittest.mock import patch
+        from pydantic_ai.exceptions import UnexpectedModelBehavior
+        from noca_agent.executor import _StreamingChatClient
+
+        payload = b": keepalive\n\n" * 100
+
+        async def compressed():
+            yield gzip.compress(payload)
+
+        def provider(request):
+            return httpx2.Response(200, content=compressed(), headers={"content-encoding": "gzip"})
+
+        async with _StreamingChatClient(transport=httpx2.MockTransport(provider)) as client:
+            with patch("noca_agent.executor.MAX_CHAT_STREAM_BYTES", len(payload)):
+                async with client.stream("GET", "https://example.test") as response:
+                    self.assertEqual(await response.aread(), payload)
+            with patch("noca_agent.executor.MAX_CHAT_STREAM_BYTES", len(payload) - 1):
+                async with client.stream("GET", "https://example.test") as response:
+                    with self.assertRaisesRegex(UnexpectedModelBehavior, "size limit"):
+                        await response.aread()
+
+    async def test_streaming_chat_model_assembles_streamed_tool_calls(self):
+        seen = []
+        def provider(request):
+            payload = json.loads(request.content)
+            seen.append(payload)
+            self.assertTrue(payload["stream"])
+            self.assertEqual(payload["reasoning_effort"], "high")
+            if len(seen) == 1:
+                name, args = "terminal", {"command": "run", "shell_command": "echo verified"}
+            else:
+                observation = next(json.loads(m["content"])["observation_id"] for m in reversed(payload["messages"])
+                                   if m["role"] == "tool")
+                name, args = "terminate", {"status": "completed", "conclusion": "Verified", "evidence": [observation]}
+            call = {"index": 0, "id": f"call-{len(seen)}", "type": "function",
+                    "function": {"name": name, "arguments": json.dumps(args)}}
+            chunks = [
+                {"choices": [{"index": 0, "delta": {"role": "assistant", "tool_calls": [call]}, "finish_reason": None}]},
+                {"choices": [{"index": 0, "delta": {}, "finish_reason": "tool_calls"}]},
+                {"choices": [], "usage": {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}},
+            ]
+            body = "".join("data: " + json.dumps({"id": f"chunk-{len(seen)}", "object": "chat.completion.chunk",
+                                                  "created": 1, "model": "test", **chunk}) + "\n\n" for chunk in chunks)
+            return httpx2.Response(200, text=body + "data: [DONE]\n\n", headers={"content-type": "text/event-stream"})
+        config = self.settings.model_for("terminal_use").model_copy(
+            update={"stream": True, "reasoning_effort": "high", "max_output_tokens": 1024})
+        async with configured_model(config, 60, transport=httpx2.MockTransport(provider)) as model:
+            self.assertIsInstance(model, StreamingChatModel)
+            result = await execute_step(step_id="streamed", instructions="Verify output",
+                profile="terminal_use", settings=self.settings, clients=self.clients,
+                workspace=self.root, approval_required=lambda *args: False, model=model)
+        self.assertEqual(result.status, "completed", result.error)
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(result.usage.input_tokens, 6)
 
     async def test_responses_reasoning_survives_alias_and_checkpoint_resume(self):
         for model_name, profile_model in (("gpt-5.6-sol", None),

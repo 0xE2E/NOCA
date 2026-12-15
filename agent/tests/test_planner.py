@@ -165,6 +165,122 @@ class PlannerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.model_requests, 1)
         self.assertEqual(len(calls), 1)
 
+    async def test_plan_cut_off_at_output_limit_is_retried_once_with_a_brevity_note(self):
+        data = {"steps": [step("verify")]}
+        calls = []
+
+        def model(messages, info):
+            calls.append(messages)
+            if len(calls) == 1:
+                return ModelResponse(parts=[], finish_reason="length")
+            return ModelResponse(parts=[ToolCallPart("propose_plan", data)])
+
+        result = await create_plan("verify", settings=self.settings, request_budget=5, model=FunctionModel(model))
+        self.assertIsNone(result.error)
+        self.assertEqual(len(calls), 2)
+        noted = lambda messages: any("cut off at the output token limit" in (getattr(m, "instructions", None) or "")
+                                     for m in messages)
+        self.assertFalse(noted(calls[0]))
+        self.assertTrue(noted(calls[1]))
+
+    async def test_plan_cut_off_twice_is_an_invalid_plan(self):
+        calls = []
+
+        def model(messages, info):
+            calls.append(messages)
+            return ModelResponse(parts=[], finish_reason="length")
+
+        result = await create_plan("verify", settings=self.settings, request_budget=5, model=FunctionModel(model))
+        self.assertEqual(result.error, "invalid_plan")
+        self.assertEqual(len(calls), 2)
+
+    def max_effort_settings(self):
+        config = Path(self.temp.name) / "max.toml"
+        config.write_text(VALID + '[models.planner]\nmodel = "test-model"\nbase_url = "https://model.example/v1"\n'
+                          'api_key = "model-secret"\nreasoning_effort = "max"\n', encoding="utf-8")
+        return load_settings(config, environ={})
+
+    async def test_max_effort_plan_cut_off_is_retried_at_xhigh_then_high(self):
+        data = {"steps": [step("verify")]}
+        efforts, events = [], []
+
+        def model(messages, info):
+            efforts.append((info.model_settings or {}).get("openai_reasoning_effort"))
+            if len(efforts) < 3:
+                return ModelResponse(parts=[], finish_reason="length")
+            return ModelResponse(parts=[ToolCallPart("propose_plan", data)])
+
+        result = await create_plan("verify", settings=self.max_effort_settings(), request_budget=5,
+                                   model=FunctionModel(model), audit=events.append)
+        self.assertIsNone(result.error)
+        # The first call keeps the model's own effort; only the retries override it.
+        self.assertEqual(efforts, [None, "xhigh", "high"])
+        self.assertEqual([e.get("effort") for e in events if e["event"] == "planning_truncated_retry"],
+                         ["xhigh", "high"])
+
+    async def test_unsupported_lower_effort_moves_to_the_next_one(self):
+        from pydantic_ai.exceptions import ModelHTTPError
+        data = {"steps": [step("verify")]}
+        efforts, events = [], []
+
+        def model(messages, info):
+            effort = (info.model_settings or {}).get("openai_reasoning_effort")
+            efforts.append(effort)
+            if effort is None:
+                return ModelResponse(parts=[], finish_reason="length")
+            if effort == "xhigh":  # This model has max and high, but no xhigh.
+                raise ModelHTTPError(400, "test-model", {"error": "unsupported reasoning_effort"})
+            return ModelResponse(parts=[ToolCallPart("propose_plan", data)])
+
+        result = await create_plan("verify", settings=self.max_effort_settings(), request_budget=5,
+                                   model=FunctionModel(model), audit=events.append)
+        self.assertIsNone(result.error)
+        self.assertEqual(efforts, [None, "xhigh", "high"])
+        self.assertEqual([e["effort"] for e in events if e["event"] == "planning_effort_unsupported"], ["xhigh"])
+
+    async def test_no_lower_effort_supported_retries_at_the_configured_effort(self):
+        from pydantic_ai.exceptions import ModelHTTPError
+        data = {"steps": [step("verify")]}
+        efforts = []
+
+        def model(messages, info):
+            effort = (info.model_settings or {}).get("openai_reasoning_effort")
+            efforts.append(effort)
+            if effort is not None:  # Only the configured max is accepted.
+                raise ModelHTTPError(400, "test-model", {"error": "unsupported reasoning_effort"})
+            if len(efforts) == 1:
+                return ModelResponse(parts=[], finish_reason="length")
+            return ModelResponse(parts=[ToolCallPart("propose_plan", data)])
+
+        result = await create_plan("verify", settings=self.max_effort_settings(), request_budget=5,
+                                   model=FunctionModel(model))
+        self.assertIsNone(result.error)
+        self.assertEqual(efforts, [None, "xhigh", "high", None])
+
+    async def test_max_effort_plan_cut_off_at_every_effort_is_an_invalid_plan(self):
+        calls = []
+
+        def model(messages, info):
+            calls.append(messages)
+            return ModelResponse(parts=[], finish_reason="length")
+
+        result = await create_plan("verify", settings=self.max_effort_settings(), request_budget=5,
+                                   model=FunctionModel(model))
+        self.assertEqual(result.error, "invalid_plan")
+        self.assertEqual(len(calls), 3)
+
+    async def test_max_effort_plan_that_succeeds_needs_no_retry(self):
+        efforts = []
+
+        def model(messages, info):
+            efforts.append((info.model_settings or {}).get("openai_reasoning_effort"))
+            return ModelResponse(parts=[ToolCallPart("propose_plan", {"steps": [step("verify")]})])
+
+        result = await create_plan("verify", settings=self.max_effort_settings(), request_budget=5,
+                                   model=FunctionModel(model))
+        self.assertIsNone(result.error)
+        self.assertEqual(efforts, [None])
+
     async def test_repeated_invalid_output_stops_after_two_corrections(self):
         calls = []
 
