@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         emit(None, None, code="invalid_arguments", message=str(error))
         return 2
     # Keep help and imports independent of third-party configuration code.
-    from nemocua_agent.config import ConfigurationError, load_settings
+    from noca_agent.config import ConfigurationError, load_settings
 
     task_id = getattr(args, "task_id", None)
     try:
@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
         emit(args.command, None, data=settings.model_dump(mode="json"))
         return 0
     if args.command.startswith("lite-"):
-        from nemocua_agent import lite
+        from noca_agent import lite
         try:
             store = lite.LiteStore(settings.state_dir)
             if args.command == "lite-tools":
@@ -242,15 +242,15 @@ def main(argv: list[str] | None = None) -> int:
                  message=f"Host MCP relay stopped ({reason}); check SSH and agent versions.")
             return 5
     if args.command in ("mcp-check", "mcp-login", "mcp-logout"):
-        from nemocua_agent.mcp import MCPConnectionError, check_server
+        from noca_agent.mcp import MCPConnectionError, check_server
         try:
             if args.command == "mcp-login":
-                from nemocua_agent.mcp_oauth import login_server
+                from noca_agent.mcp_oauth import login_server
                 def progress(message):
                     print(json.dumps(message), flush=True)
                 data = asyncio.run(login_server(settings, args.server, timeout=args.timeout, force=args.force, progress=progress))
             elif args.command == "mcp-logout":
-                from nemocua_agent.mcp_oauth import logout_server
+                from noca_agent.mcp_oauth import logout_server
                 data = logout_server(settings, args.server)
             else:
                 data = asyncio.run(check_server(settings, args.server))
@@ -266,23 +266,23 @@ def main(argv: list[str] | None = None) -> int:
             emit(args.command, None, code="interrupted", message="MCP connection check interrupted.")
             return 130
     if args.command in ("run", "replan", "pause", "stop", "respond", "resume"):
-        from nemocua_agent.store import Store, StoreError
+        from noca_agent.store import Store, StoreError
         try:
             if args.command in ("pause", "stop"):
-                from nemocua_agent.orchestrator import control_task
+                from noca_agent.orchestrator import control_task
                 data = asyncio.run(control_task(Store(settings.state_dir), task_id, args.command, settings=settings))
             elif args.command == "respond":
                 response = {"answer": args.answer} if args.answer is not None else {"decision": args.decision}
                 data = Store(settings.state_dir).respond(task_id, args.request_id, response)
             elif args.command == "resume":
-                from nemocua_agent.orchestrator import resume_task
+                from noca_agent.orchestrator import resume_task
                 data = asyncio.run(resume_task(settings, task_id))
             elif args.command == "replan":
                 data = Store(settings.state_dir).queue_control(
                     task_id, "replan-" + uuid4().hex, "replan", {"message": args.message})
             else:
-                from nemocua_agent.executor import needs_approval
-                from nemocua_agent.orchestrator import run_task
+                from noca_agent.executor import needs_approval
+                from noca_agent.orchestrator import run_task
                 data = asyncio.run(run_task(
                     settings, task_id, args.query, args.mode,
                     approval_required=lambda tool, arguments: not args.approve_tools
@@ -299,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
             emit(args.command, task_id, code="interrupted", message="Execution interrupted; inspect persisted task state.")
             return 130
     if args.command in ("list", "status", "result", "events"):
-        from nemocua_agent.store import Store, StoreError
+        from noca_agent.store import Store, StoreError
         try:
             store = Store(settings.state_dir)
             if args.command == "list":

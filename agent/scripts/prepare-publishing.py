@@ -27,7 +27,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path("/var/cache/nemocua-sources")
+CACHE = Path("/var/cache/noca-sources")
 LEGAL = re.compile(r"^(license|licence|copying|copyright|notice|authors|patents)([._-].*)?$", re.I)
 
 
@@ -49,7 +49,7 @@ def download(url, destination, expected=""):
     cached = cache / hashlib.sha256(url.encode()).hexdigest()
     if not cached.exists():
         temporary = cached.with_name(cached.name + ".partial")
-        request = urllib.request.Request(url, headers={"User-Agent": "NemoCUA-source-compliance"})
+        request = urllib.request.Request(url, headers={"User-Agent": "NOCA-source-compliance"})
         for attempt in range(1, 4):
             try:
                 with urllib.request.urlopen(request, timeout=90) as response, temporary.open("wb") as output:
@@ -107,7 +107,7 @@ def installed_packages():
 
 def capture(output, plan, registry):
     baseline = {}
-    for line in Path("/opt/nemocua/base-packages.tsv").read_text().splitlines():
+    for line in Path("/opt/noca/base-packages.tsv").read_text().splitlines():
         name, version, source, source_version = line.split("\t")
         baseline[name.split(":")[0]] = {
             "version": version, "source_package": source, "source_version": source_version,
@@ -118,7 +118,7 @@ def capture(output, plan, registry):
     rustc = set()
     embedded = []
     for dist in importlib.metadata.distributions():
-        if not str(dist._path).startswith("/usr/local/") or dist.metadata["Name"] == "nemocua-agent":
+        if not str(dist._path).startswith("/usr/local/") or dist.metadata["Name"] == "noca-agent":
             continue
         python.append({"name": dist.metadata["Name"], "version": dist.version})
         for item in dist.files or []:
@@ -186,7 +186,7 @@ def attribution(output, plan, registry, archives):
         "THIRD-PARTY NOTICES — NOCA agent container\n",
         "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n",
         "NVIDIA-authored agent code: Apache-2.0. Third-party terms are retained below.\n",
-        "Source and build recipe: https://github.com/NVIDIA/NemoCUA/tree/main/agent\n",
+        f"Source and build recipe: {plan['source_repository']}\n",
         "This software is based in part on the work of the Independent JPEG Group.\n",
         "Portions of this software are copyright © 2026 The FreeType Project "
         "(www.freetype.org). All rights reserved.\n",
@@ -445,7 +445,7 @@ def collect(output, plan, registry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("capture", "collect"))
-    parser.add_argument("--output", type=Path, default=Path("/opt/nemocua/open-source"))
+    parser.add_argument("--output", type=Path, default=Path("/opt/noca/open-source"))
     args = parser.parse_args()
     plan = json.loads((ROOT / "compliance/source-plan.json").read_text())
     registry = json.loads((ROOT / "compliance/licenses.json").read_text())

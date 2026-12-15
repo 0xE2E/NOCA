@@ -19,15 +19,15 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/harnesscli"
-	"github.com/NVIDIA/NemoCUA/internal/logview"
-	"github.com/NVIDIA/NemoCUA/internal/managedgateway"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/harnesscli"
+	"github.com/NVIDIA/NOCA/internal/logview"
+	"github.com/NVIDIA/NOCA/internal/managedgateway"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 var sandboxCmd = &cobra.Command{
@@ -428,7 +428,7 @@ var resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error)
 func resolveManifestBoundRuntime(stdout, stderr io.Writer) (*managedgateway.BoundRuntime, error) {
 	manifest, _, err := loadGatewayLifecycleState()
 	if os.IsNotExist(err) {
-		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `noca gateway start`")
+		return nil, errors.New("no NOCA-managed gateway is configured; run `noca gateway start`")
 	}
 	if err != nil {
 		return nil, err
@@ -449,7 +449,7 @@ func resolveManifestBoundRuntime(stdout, stderr io.Writer) (*managedgateway.Boun
 func resolveManifestScopedCommandRuntime(stdout io.Writer) (gatewayCommandRunner, error) {
 	manifest, _, err := loadGatewayLifecycleState()
 	if os.IsNotExist(err) {
-		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `noca gateway start`")
+		return nil, errors.New("no NOCA-managed gateway is configured; run `noca gateway start`")
 	}
 	if err != nil {
 		return nil, err
@@ -469,7 +469,7 @@ func resolveManifestScopedCommandRuntime(stdout io.Writer) (gatewayCommandRunner
 func resolveRuntimeForSandboxRecord(record sandbox.Record, stdout io.Writer) (gatewayCommandRunner, error) {
 	manifest, _, err := loadGatewayLifecycleState()
 	if os.IsNotExist(err) {
-		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `noca gateway start`")
+		return nil, errors.New("no NOCA-managed gateway is configured; run `noca gateway start`")
 	}
 	if err != nil {
 		return nil, err
@@ -873,7 +873,7 @@ func renderSandboxCore(stdout io.Writer, view sandbox.View) error {
 	if _, err := fmt.Fprintf(stdout, "state: %s\n", view.Record.State); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(stdout, "nemocua_version: %s\n", view.Record.NeMoCUAVersion); err != nil {
+	if _, err := fmt.Fprintf(stdout, "noca_version: %s\n", view.Record.NOCAVersion); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(stdout, "openshell_version: %s\n", view.Record.OpenShellVersion); err != nil {

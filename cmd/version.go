@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/buildinfo"
 )
 
 var versionCmd = &cobra.Command{

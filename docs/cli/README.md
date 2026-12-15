@@ -8,17 +8,17 @@ NOCA CLI manages the full lifecycle of NOCA Agent sandboxes, pairs them with tar
 
 Start with the [CLI guide](../../hosted_docs/docs/docs/index.mdx), [product overview](../../hosted_docs/docs/overview.mdx), [platform requirements](../../hosted_docs/docs/quickstart/requirements.mdx), and [installation](../../hosted_docs/docs/quickstart/installation.mdx). Then follow the [first autonomous task](../../hosted_docs/docs/quickstart/index.mdx) or [first Lite session](../../hosted_docs/docs/docs/managed.mdx#lite).
 
-The operator handbook uses Fern. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/nemocua`.
+The operator handbook uses Fern. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/noca`.
 
 The handbook includes a [generated CLI reference](../../hosted_docs/docs/docs/cli-reference.mdx), [lifecycle and cleanup guide](../../hosted_docs/docs/docs/lifecycles.mdx), and [diagnostics](../../hosted_docs/docs/docs/diagnostics.mdx). See the [hosted documentation README](../../hosted_docs/README.md) for preview, validation, and publishing instructions.
 
 ## GitHub migration status
 
-The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). The source, CLI releases, service releases, and agent images have separate delivery paths:
+The GitHub destination is [NVIDIA/NOCA](https://github.com/NVIDIA/NOCA). The source, CLI releases, service releases, and agent images have separate delivery paths:
 
 | Component | Distribution | Current status |
 | --- | --- | --- |
-| CLI source and issues | NVIDIA/NemoCUA | GitHub destination; public-release approval is still required |
+| CLI source and issues | NVIDIA/NOCA | GitHub destination; public-release approval is still required |
 | Agent source | [`agent/`](../../agent/) | Python package, tests, container build, and GitHub CI; see the [agent README](../../agent/README.md) and [agent docs](../../agent/docs/README.md) |
 | Controllers source | [`controllers/`](../../controllers/) | Browser, Computer Interaction, and terminal APIs; see the [migration record](../../controllers/docs/repository-migration.md) |
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
@@ -34,13 +34,33 @@ Repository visibility does not change package visibility or grant model-provider
 
 ### Install
 
-Use the CLI archives from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), or [build from source](#build-from-source). CLI archives are named `nemocua_<version>_<os>_<arch>.tar.gz`, where `os` is `linux` or `darwin` and `arch` is `amd64` or `arm64`. Check the selected archive against the release's `checksums.txt` before extracting it. Keep the included legal notices and third-party licenses.
+Use the CLI archives from [NVIDIA/NOCA Releases](https://github.com/NVIDIA/NOCA/releases), or [build from source](#build-from-source). CLI archives are named `noca_<version>_<os>_<arch>.tar.gz`, where `os` is `linux` or `darwin` and `arch` is `amd64` or `arm64`. Check the selected archive against the release's `checksums.txt` before extracting it. Keep the included legal notices and third-party licenses.
 
-The installer URL below is a placeholder pending GitHub migration. Do not run this command until the URL is updated. The checked-in installer now downloads versioned GitHub CLI release assets and verifies their checksums.
+Choose a release containing NOCA archives. In Bash, enter its full tag, including the leading `v`. Keep the same shell open for the following steps.
 
 ```bash
-curl -LsSf https://docs-migration-pending.invalid/noca-cli/install.sh | sh
+read -r -p 'NOCA release tag: ' NOCA_TAG
 ```
+
+**Public release.** The installer checks the archive against the checksums for the selected tag.
+
+```bash
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install.sh" | NOCA_INSTALL_VERSION="$NOCA_TAG" sh
+export PATH="$HOME/.local/bin:$PATH"
+noca version
+```
+
+**Private release.** Download the archive and `checksums.txt` with an authenticated GitHub CLI. For example, on Apple silicon, run this in an empty directory after setting `NOCA_TAG`:
+
+```bash
+archive="noca_${NOCA_TAG#v}_darwin_arm64.tar.gz"
+gh release download "$NOCA_TAG" --repo NVIDIA/NOCA --pattern "$archive" --pattern checksums.txt &&
+  awk -v name="$archive" '$2 == name {print}' checksums.txt | shasum -a 256 -c - &&
+  tar -xzf "$archive" &&
+  ./noca version
+```
+
+Use `./noca` for that download or add the extracted directory to your PATH. If no release has the NOCA archives yet, [build from source](#build-from-source). Full sandbox testing also needs matching signed controllers and an agent image.
 
 ### Install Agent Skill
 
@@ -50,15 +70,24 @@ Install the editable `noca-cli` skill for local Codex, Claude, and generic agent
 noca agent-skill install
 ```
 
-The hosted skill installer is also pending migration. The URL below is a placeholder, not a download endpoint:
+To install the skill without the CLI, use the same public release tag as above:
 
 ```bash
-curl -LsSf https://docs-migration-pending.invalid/noca-cli/install-agent-skill.sh | sh
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install-agent-skill.sh" | NOCA_AGENT_SKILL_VERSION="$NOCA_TAG" sh
 ```
 
 The packaged skill source lives in `agent_skills/noca-cli/`. Use `noca agent-skill install` from the installed CLI. The release workflow also publishes a checksummed `noca-cli.tar.gz` skill archive and `install-agent-skill.sh`.
 
 ### Usage
+
+After [starting the gateway](#openshell-gateway-lifecycle), use the same development release tag for the CLI, controllers and agent. Start with a fresh Multipass base. A previously provisioned `noca-vm-base` can reuse its installed controllers even with an explicit tag.
+
+```bash
+noca vm create --service-tag "$NOCA_TAG"
+noca sandbox create --name smoke-main --base-tag "$NOCA_TAG" --pull-policy always
+```
+
+The examples below show independent commands. Unpinned sandbox creation requires a published `latest` image.
 
 ```bash
 # Create a VM first or later
@@ -72,7 +101,7 @@ noca sandbox create
 noca sandbox create --name lucid-forge
 
 # Use a compatible NOCA agent image from another registry.
-noca sandbox create --agent-image registry.example/team/nemocua-agent --base-tag v1
+noca sandbox create --agent-image registry.example/team/noca-agent --base-tag v1
 
 # Override image refresh behavior when needed. The default refreshes :latest
 # and reuses a locally cached versioned tag or digest.
@@ -134,9 +163,9 @@ noca gateway status
 noca gateway info
 ```
 
-`gateway start` creates one isolated NOCA-managed user service with a unique `nemocua-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.nemocua/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
+`gateway start` creates one isolated NOCA-managed user service with a unique `noca-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.noca/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
 
-The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.nemocua/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, and MCP-sync commands remain disabled until the lifecycle is `running`.
+The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.noca/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, and MCP-sync commands remain disabled until the lifecycle is `running`.
 
 Before starting, stopping, or destroying the gateway, NOCA inspects the exact service and every process holding `gateway/data/openshell.db`. A process is considered managed only when its user, executable, configuration, database, port, and managed root all match. Unknown or ambiguous database users fail closed and are reported; NOCA never kills them. `gateway stop` waits for the service, PID, listener, and database handle to disappear before recording `stopped`, so repeated stop is a true inactive no-op and a stale live process cannot be hidden by manifest state.
 
@@ -168,7 +197,7 @@ Every sandbox command—including tasks, logs, router probes, and VM unlink clea
 The OpenShell state layout is:
 
 ```text
-~/.nemocua/
+~/.noca/
 ├── installation-id
 ├── sandboxes.yaml
 └── openshell/
@@ -191,10 +220,10 @@ The OpenShell state layout is:
 
 `manifest.yaml` schema 1 records the canonical database path, the full gateway-root hash, the derived service identity, and the service-definition hash. Destroying the managed gateway retains `v0.1.4/` so verified binaries can be reused.
 
-The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `nemocua-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
+The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under the local tag `noca-agent:latest`, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
 
 ```bash
-NEMOCUA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
+NOCA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
   go test -tags live ./cmd \
   -run TestLiveGatewayRestartPreservesSandbox -v -timeout 12m
 ```
@@ -212,19 +241,19 @@ noca gateway status  # wait until "Connected"
 
 # 2. Configure provider and routes
 #    The default sandbox/router setup in this repo uses two aliases:
-#    `nemocua/planning` and `nemocua/general`.
+#    `noca/planning` and `noca/general`.
 printf 'NVIDIA API key: '
 read -r -s NVIDIA_API_KEY
 printf '\n'
 export NVIDIA_API_KEY
 noca router provider create --name nvidia-prod --type nvidia --base-url https://integrate.api.nvidia.com --from-existing
 noca router route add \
-  --alias nemocua/planning \
+  --alias noca/planning \
   --provider nvidia-prod \
   --model '<available-model-id>' \
   --timeout 120
 noca router route add \
-  --alias nemocua/general \
+  --alias noca/general \
   --provider nvidia-prod \
   --model '<available-vision-model-id>' \
   --timeout 60
@@ -232,7 +261,7 @@ noca router route add \
 # Optional Omniparser route through the NOCA router. Parser is off by default
 # in every sandbox until `sandbox create --parser` or `sandbox edit --parser`.
 # The packaged sandbox config posts parser requests to
-# http://host.openshell.internal:8090/v1/completions with X-Model-Id: nemocua/parser.
+# http://host.openshell.internal:8090/v1/completions with X-Model-Id: noca/parser.
 # The router then posts image-only JSON to this NVCF provider's full base URL.
 export NVCF_API_KEY="<your-nvcf-api-key>"
 noca router provider create \
@@ -241,7 +270,7 @@ noca router provider create \
   --base-url 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/<your-function-id>' \
   --from-existing
 noca router route add \
-  --alias nemocua/parser \
+  --alias noca/parser \
   --provider nvcf-parser \
   --model omni-parser \
   --capability parser \
@@ -256,7 +285,7 @@ noca router start --foreground
 noca sandbox create
 ```
 
-The router uses **fixed port 8090** and advertises **`http://host.openshell.internal:8090/v1`** to sandboxes. Alternate listener ports or managed `public_url` values are rejected: correct conflicting values in `~/.nemocua/router.yaml`. An occupied port causes an error, with no automatic alternate port and no termination of an unverified listener. Upstream provider URLs and credentials remain router configuration. The sandbox policy permits specific HTTP paths and binaries; the host alias alone does not grant access. The router defaults to a wildcard HTTP listener and has no inbound client authentication. OpenShell policy restricts sandbox traffic; it does not protect direct connections to host port 8090. Keep that port reachable only from trusted host/Docker networks.
+The router uses **fixed port 8090** and advertises **`http://host.openshell.internal:8090/v1`** to sandboxes. Alternate listener ports or managed `public_url` values are rejected: correct conflicting values in `~/.noca/router.yaml`. An occupied port causes an error, with no automatic alternate port and no termination of an unverified listener. Upstream provider URLs and credentials remain router configuration. The sandbox policy permits specific HTTP paths and binaries; the host alias alone does not grant access. The router defaults to a wildcard HTTP listener and has no inbound client authentication. OpenShell policy restricts sandbox traffic; it does not protect direct connections to host port 8090. Keep that port reachable only from trusted host/Docker networks.
 
 Verify inference from inside the sandbox:
 
@@ -268,8 +297,8 @@ noca router probe <sandbox-name>
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 30 -- \
   curl -s --max-time 20 http://host.openshell.internal:8090/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "X-Model-Id: nemocua/planning" \
-  -d '{"model":"nemocua/planning","messages":[{"role":"user","content":"What is 2+2? Answer with just the number."}],"max_tokens":10}' \
+  -H "X-Model-Id: noca/planning" \
+  -d '{"model":"noca/planning","messages":[{"role":"user","content":"What is 2+2? Answer with just the number."}],"max_tokens":10}' \
   < /dev/null
 ```
 
@@ -280,15 +309,15 @@ Verify parser routing from inside the sandbox:
 ```bash
 # This tests sandbox → OpenShell HTTP enforcement → NOCA router → NVCF parser.
 # The payload file avoids OpenShell's command-argument size limit.
-curl -L -s -o /tmp/nemocua-parser-sample.png \
+curl -L -s -o /tmp/noca-parser-sample.png \
   https://www.conceptdraw.com/How-To-Guide/picture/Windows8Startscreen.png
-python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").read(); open("/tmp/nemocua-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
+python3 -c 'import base64,json; img=open("/tmp/noca-parser-sample.png","rb").read(); open("/tmp/noca-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
-  -d @/tmp/nemocua-parser-payload.json \
+  -H "X-Model-Id: noca/parser" \
+  -d @/tmp/noca-parser-payload.json \
   < /dev/null
 ```
 
@@ -322,9 +351,9 @@ noca sandbox unlink <sandbox-name>
 ```
 ## Architecture
 
-[![NOCA architecture explorer: operator host, agent sandbox and target services](../architecture.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
+[![NOCA architecture explorer: operator host, agent sandbox and target services](../architecture.svg)](https://github.com/NVIDIA/NOCA/deployments)
 
-**[Open documentation deployments →](https://github.com/NVIDIA/NemoCUA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
+**[Open documentation deployments →](https://github.com/NVIDIA/NOCA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
 
 Open the latest successful `github-pages` deployment, then choose **Explorer** in the documentation navbar. No local server is needed.
 
@@ -439,13 +468,13 @@ noca router provider create \
   --base-url https://integrate.api.nvidia.com \
   --from-existing
 noca router route add \
-  --alias nemocua/general \
+  --alias noca/general \
   --provider nvidia-prod \
   --model '<available-vision-model-id>' \
   --capability chat \
   --timeout 60
 noca router route add \
-  --alias nemocua/planning \
+  --alias noca/planning \
   --provider nvidia-prod \
   --model '<available-model-id>' \
   --capability chat \
@@ -462,7 +491,7 @@ noca router provider create \
   --base-url 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/<your-function-id>' \
   --from-existing
 noca router route add \
-  --alias nemocua/parser \
+  --alias noca/parser \
   --provider nvcf-parser \
   --model omni-parser \
   --capability parser \
@@ -491,9 +520,9 @@ Expected route table shape:
 
 ```text
 ALIAS            PROVIDER     MODEL          CAPABILITY  TIMEOUT
-nemocua/general   nvidia-prod  ...            chat        60
-nemocua/planning  nvidia-prod  ...            chat        120
-nemocua/parser    nvcf-parser  omni-parser    parser      30
+noca/general     nvidia-prod  ...            chat        60
+noca/planning    nvidia-prod  ...            chat        120
+noca/parser      nvcf-parser  omni-parser    parser      30
 ```
 
 4. Create a parser-enabled sandbox, or enable parser on an existing one:
@@ -529,7 +558,7 @@ Expected:
 ```toml
 [parser]
 enabled = true
-model = "nemocua/parser"
+model = "noca/parser"
 base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout = 30
@@ -538,10 +567,10 @@ timeout = 30
 6. Create a parser payload from a PNG file:
 
 ```bash
-curl -L -o /tmp/nemocua-parser-sample.png \
+curl -L -o /tmp/noca-parser-sample.png \
   https://www.conceptdraw.com/How-To-Guide/picture/Windows8Startscreen.png
 
-python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").read(); open("/tmp/nemocua-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
+python3 -c 'import base64,json; img=open("/tmp/noca-parser-sample.png","rb").read(); open("/tmp/noca-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
 ```
 
 7. Test parser through the host router directly:
@@ -550,8 +579,8 @@ python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").
 curl -s --max-time 45 http://127.0.0.1:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
-  -d @/tmp/nemocua-parser-payload.json
+  -H "X-Model-Id: noca/parser" \
+  -d @/tmp/noca-parser-payload.json
 ```
 
 Successful parser output should include parser JSON from upstream, usually with an `omni_parser` object and `parsed_content_list`.
@@ -563,8 +592,8 @@ openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
-  -d @/tmp/nemocua-parser-payload.json \
+  -H "X-Model-Id: noca/parser" \
+  -d @/tmp/noca-parser-payload.json \
   < /dev/null
 ```
 
@@ -577,8 +606,8 @@ This exercises the production route used by the agent: sandbox → OpenShell HTT
 # OpenShell-supported completions path shown above.
 curl -s http://127.0.0.1:8090/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "X-Model-Id: nemocua/parser" \
-  -d '{"model":"nemocua/parser","messages":[]}'
+  -H "X-Model-Id: noca/parser" \
+  -d '{"model":"noca/parser","messages":[]}'
 ```
 
 This should return a JSON error with code `capability_mismatch`.
@@ -586,7 +615,7 @@ This should return a JSON error with code `capability_mismatch`.
 10. Inspect the saved router config if anything looks off:
 
 ```bash
-cat ~/.nemocua/router.yaml
+cat ~/.noca/router.yaml
 noca router status
 ```
 
@@ -609,7 +638,7 @@ These commands appear in `--help`, and this is their current implementation stat
 
 ### Sandbox Modes
 
-By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](../signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
+By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](../signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image noca-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
 
 **Managed (default):** The NOCA Agent runs in an OpenShell-managed sandbox with policy-enforced isolation and uses the desktop services on its linked VM. Open the target desktop with `noca vm dashboard <vm>`.
 
@@ -625,11 +654,11 @@ Native, Lite, and Codex sandboxes start with `[services].base_host = "services-v
 
 Native tasks run sequentially and require tool approvals by default. Pass `--approve-tools` with `task start --query` to pre-approve all available tools for a new native task. The agent saves that policy; omit the flag when resuming. The flag is supported only for native-agent tasks and cannot change an existing task's approval policy. `task start --query` creates a new task; starting an existing task with a query fails. Omit `--query` to resume a suspended or interrupted task. Inspect pending requests with `task status`, record an approval with `task respond --request-id <id> --decision approve` (or `deny`), then resume. Input requests use `--message` instead of `--decision`. Startup succeeds only after the launched process acknowledges ownership in the persisted event log. Native task listing, status, events, logs, result, stop and context injection use the agent's public CLI. Native task destruction, plan-history commands, and tool catalog inspection on non-Lite sandboxes report that they are unsupported.
 
-Codex sandboxes are created with `noca sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `nemocua/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
+Codex sandboxes are created with `noca sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `noca/general` model alias, set `agent_runtime: codex` in `~/.noca/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
 
 The validated `v0.1.0-dev-codex-v1` image is Linux ARM64. Its digest is `sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f`; use `--agent-image ghcr.io/nvidia/nemocua@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f` to pin those contents explicitly. The derived build adapts process cleanup to OpenShell’s positive-PID signal policy and rejects an unexpected runner implementation. Codex images remain outside the native/Lite signing-key check.
 
-Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `noca sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.nemocua/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:
+Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `noca sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.noca/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:
 
 ```toml
 [parser]
@@ -645,22 +674,22 @@ The packaged sandbox config defaults parser to the NOCA router, but keeps it dis
 ```toml
 [parser]
 enabled = false
-model = "nemocua/parser"
+model = "noca/parser"
 base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout = 30
 ```
 
-That shape matters. The only supported parser is Omniparser, represented by `model = "nemocua/parser"` in the sandbox and `model = "omni-parser"` in the router route metadata. The NOCA agent parser client posts directly to `base_url`, sends `X-Model-Id: nemocua/parser`, and sends an image-only JSON body. OpenShell permits standard inference paths such as `/v1/completions`; the NOCA router then uses the `X-Model-Id` header to select the parser-capability route and forward the image-only parser request upstream.
+That shape matters. The only supported parser is Omniparser, represented by `model = "noca/parser"` in the sandbox and `model = "omni-parser"` in the router route metadata. The NOCA agent parser client posts directly to `base_url`, sends `X-Model-Id: noca/parser`, and sends an image-only JSON body. OpenShell permits standard inference paths such as `/v1/completions`; the NOCA router then uses the `X-Model-Id` header to select the parser-capability route and forward the image-only parser request upstream.
 
 When parser is enabled in the sandbox, the runtime flow is:
 
 ```text
 NOCA agent screenshot tool
-  → raw desktop screenshot from nemocua-services
+  → raw desktop screenshot from NOCA controllers
   → vision analysis through normal LLM route
   → optional parser POST http://host.openshell.internal:8090/v1/completions
-       headers: X-Model-Id: nemocua/parser
+       headers: X-Model-Id: noca/parser
        body:    {"image":"<base64_png>"}
   → OpenShell HTTP policy enforcement
   → NOCA router /v1/completions
@@ -673,7 +702,7 @@ The router does not send the route alias or model to the upstream parser. It use
 
 **Managed lite:** Creates a native-agent sandbox (same image, Cosign verification, and VM linking as the default mode) marked `lite: true`, for harnesses that do their own reasoning. Each command runs the agent's matching `lite-*` command inside the sandbox through `openshell sandbox exec`. One Lite session runs at a time; `task session start --force` ends the running session as `interrupted` before starting the replacement. `task view` captures a screenshot, saves it in the sandbox, and returns its `state_id`, which computer action routes (`/actions`, `/mouse/*`, `/keyboard/*`) require. `task send` accepts only the routes listed by `noca sandbox tools <sandbox>` and returns the service status, headers, and body as data, including HTTP error statuses. `task session status` shows the session with its recent requests, and `task session terminate` defaults to `succeeded`. Sessions and redacted request records are kept in `lite.sqlite3` in the agent state directory. Lite sandboxes created before Lite moved to the native agent show `noca (recreate required)` and are unsupported; recreate them.
 
-`noca sandbox tools <sandbox>` asks the sandbox image for its current catalog. Codex sandboxes use `/app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.nemocua_runs tools`; Lite sandboxes return the allowed route catalog from the native agent's `lite-tools` command. Full native sandboxes do not support this catalog command. The command prints a table by default and returns the raw catalog with `--output json`.
+`noca sandbox tools <sandbox>` asks the sandbox image for its current catalog. Codex sandboxes use `/app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.noca_runs tools`; Lite sandboxes return the allowed route catalog from the native agent's `lite-tools` command. Full native sandboxes do not support this catalog command. The command prints a table by default and returns the raw catalog with `--output json`.
 
 ```bash
 noca sandbox create --lite
@@ -697,7 +726,7 @@ noca sandbox create --name my-sandbox
 noca sandbox link my-sandbox <registered-target>
 ```
 
-BYOVM service packages are cached under `~/.nemocua/cache/services/`. Set `nemocua_services_version` to pin a default service package, or pass `--service-tag v0.0.6` to `noca vm add` / `noca vm create` for a one-off override. The flag accepts either `v0.0.6` or `0.0.6`; when `nemocua_services_version` is unset, `noca vm add` resolves the latest compatible published service release. During provisioning, the installer starts the packaged service binaries directly, and the packaged launch scripts provision or reuse the host browser runtime on the target.
+BYOVM service packages are cached under `~/.noca/cache/services/`. Set `noca_services_version` to pin a default service package, or pass `--service-tag v0.0.6` to `noca vm add` / `noca vm create` for a one-off override. The flag accepts either `v0.0.6` or `0.0.6`; when `noca_services_version` is unset, `noca vm add` resolves the latest compatible published service release. During provisioning, the installer starts the packaged service binaries directly, and the packaged launch scripts provision or reuse the host browser runtime on the target.
 
 ### VM Service Lifecycle
 
@@ -782,10 +811,10 @@ This means task queueing, if introduced later, should be target-local: queue wor
 
 ## Configuration
 
-NOCA CLI stores local configuration in `~/.nemocua/`:
+NOCA CLI stores local configuration in `~/.noca/`:
 
 ```text
-~/.nemocua/
+~/.noca/
 ├── config.yaml          # Credentials and settings
 ├── credentials.json     # VM credential records or protected-store references, depending on platform
 ├── guardrails/          # Managed safety-service config, policy, and optional private API key
@@ -798,42 +827,42 @@ NOCA CLI stores local configuration in `~/.nemocua/`:
 
 The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state and logs are maintained by the harness inside the sandbox under the recorded `active_task_runs_dir`; no external task database is part of the CLI architecture.
 
-On Linux, saved VM credentials use protected-store references backed by Secret Service or an explicitly configured systemd backend. Other platforms retain their platform-specific persistence. The CLI restricts `~/.nemocua/` to mode `0700` and credential metadata, registry, temporary, and lock files to mode `0600` on POSIX systems. See [credential storage](../credential-storage.md) for backend configuration, runtime delivery, and recovery.
+On Linux, saved VM credentials use protected-store references backed by Secret Service or an explicitly configured systemd backend. Other platforms retain their platform-specific persistence. The CLI restricts `~/.noca/` to mode `0700` and credential metadata, registry, temporary, and lock files to mode `0600` on POSIX systems. See [credential storage](../credential-storage.md) for backend configuration, runtime delivery, and recovery.
 
-For the VM subsystem, `noca vm create` and BYOVM `noca vm add` deploy NOCA services from the packaged service archives cached under `~/.nemocua/cache/services/`. Set `nemocua_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
+For the VM subsystem, `noca vm create` and BYOVM `noca vm add` deploy NOCA services from the packaged service archives cached under `~/.noca/cache/services/`. Set `noca_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
 
 Service packages require an Ed25519-signed `<archive-name>.manifest.json` sidecar. The CLI embeds the trusted [service signing public key](../../security/service-package-signing-public.pub); it does not download a trust key with the archive. The CLI verifies the signature, archive SHA-256 and size, requested filename, version, platform, architecture, and media type before adding a package to the cache. It also checks the signed build metadata. The installer verifies the cached archive again before uploading or executing it. Verification uses Go's standard library; Python, OpenSSL, and Cosign are not required for service packages.
 
-GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
+GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `noca-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
-Controller packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `nemocua-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
+Controller packages come from [NVIDIA/NOCA GitHub Releases](https://github.com/NVIDIA/NOCA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `noca-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
 
 Public requests start anonymously. A GitHub `401`, `403`, or `404` triggers one retry with `GH_TOKEN`, then `GITHUB_TOKEN`, or the active `gh auth` credential. For private releases, run `gh auth login --hostname github.com` or supply a token through the environment. GitHub CLI lookup uses known installation paths, not the inherited `PATH`. Tokens are sent only to HTTPS `api.github.com` or `github.com` on the default HTTPS port and are removed on redirects to other destinations. Asset API downloads use `Accept: application/octet-stream`. Any advertised GitHub SHA-256 digest is checked in addition to the mandatory signed-manifest verification.
 
-The default release API is `https://api.github.com/repos/NVIDIA/NemoCUA/releases`. Override it with `service_release_api_url` in the config file or `SERVICE_RELEASE_API_URL` in the environment. GitHub credentials are not forwarded to a custom API host. Sandbox registry authentication is configured separately.
+The default release API is `https://api.github.com/repos/NVIDIA/NOCA/releases`. Override it with `service_release_api_url` in the config file or `SERVICE_RELEASE_API_URL` in the environment. GitHub credentials are not forwarded to a custom API host. Sandbox registry authentication is configured separately.
 
-The native agent image comes from the GitHub Container Registry (`ghcr.io`); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag. If `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, `noca sandbox create` logs Docker into `ghcr.io` with them through a temporary `DOCKER_CONFIG` when a pull is required; otherwise it uses the operator's existing Docker credentials (for example after `docker login ghcr.io`). While the package is private, set `NEMOCUA_REGISTRY_USERNAME` to your GitHub username and `NEMOCUA_REGISTRY_TOKEN` to a token with `read:packages`, or log Docker in yourself, for example with `gh auth token | docker login ghcr.io -u <github-user> --password-stdin` (the `gh` login needs the `read:packages` scope: `gh auth refresh -s read:packages`). The configured credentials are sent only to `ghcr.io`; custom registries selected with `--agent-image` always use the operator's Docker credentials. By default `noca sandbox create` uses `ghcr.io/nvidia/noca:latest`; pass `--base-tag v0.0.1` to use `ghcr.io/nvidia/noca:v0.0.1` instead. An omitted `--pull-policy` refreshes `:latest` from the registry on every creation and reuses a locally cached versioned tag or digest. Set `--pull-policy always` to force a refresh, `--pull-policy missing` to pull only on a cache miss, or `--pull-policy never` to require the selected image to exist locally without pulling it. Configured registry tokens are passed to Docker on stdin and are not written to the normal Docker config; pulled image layers remain in the local Docker daemon cache.
+The native agent image comes from the GitHub Container Registry (`ghcr.io`); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag. If `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN` are set, `noca sandbox create` logs Docker into `ghcr.io` with them through a temporary `DOCKER_CONFIG` when a pull is required; otherwise it uses the operator's existing Docker credentials (for example after `docker login ghcr.io`). While the package is private, set `NOCA_REGISTRY_USERNAME` to your GitHub username and `NOCA_REGISTRY_TOKEN` to a token with `read:packages`, or log Docker in yourself, for example with `gh auth token | docker login ghcr.io -u <github-user> --password-stdin` (the `gh` login needs the `read:packages` scope: `gh auth refresh -s read:packages`). The configured credentials are sent only to `ghcr.io`; custom registries selected with `--agent-image` always use the operator's Docker credentials. By default `noca sandbox create` uses `ghcr.io/nvidia/noca:latest`; pass `--base-tag v0.0.1` to use `ghcr.io/nvidia/noca:v0.0.1` instead. An omitted `--pull-policy` refreshes `:latest` from the registry on every creation and reuses a locally cached versioned tag or digest. Set `--pull-policy always` to force a refresh, `--pull-policy missing` to pull only on a cache miss, or `--pull-policy never` to require the selected image to exist locally without pulling it. Configured registry tokens are passed to Docker on stdin and are not written to the normal Docker config; pulled image layers remain in the local Docker daemon cache.
 
 For a deterministic deployment or rollback, create a replacement sandbox with a previously validated version tag, for example `--base-tag v0.0.1 --pull-policy missing`. Use `--pull-policy never` only after verifying that exact image is already cached. Existing sandboxes are not rewritten when defaults change; switching an agent image requires creating a replacement sandbox. Until a newly published Codex tag is selected by the CLI, `sandbox create --codex --pull-policy always` forces the current Codex tag to refresh.
 
-On AWS EC2, set `AWS_ENV=1`. For default `noca sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `nemocua-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `noca vm create` and `noca vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from the S3 location you configure with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index, and it has no default bucket: set `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` (or `service_package_s3_base_uri` in the config file) to an `s3://` URI; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
+On AWS EC2, set `AWS_ENV=1`. For default `noca sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `noca-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `noca vm create` and `noca vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from the S3 location you configure with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index, and it has no default bucket: set `NOCA_SERVICE_PACKAGE_S3_BASE_URI` (or `service_package_s3_base_uri` in the config file) to an `s3://` URI; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
 
-Example `~/.nemocua/config.yaml`:
+Example `~/.noca/config.yaml`:
 
 ```yaml
-nemocua_services_version: "<optional-service-package-version>"
-service_release_api_url: https://api.github.com/repos/NVIDIA/NemoCUA/releases
+noca_services_version: "<optional-service-package-version>"
+service_release_api_url: https://api.github.com/repos/NVIDIA/NOCA/releases
 service_package_s3_base_uri: s3://<your-bucket>/<prefix>
 ```
 
 Equivalent environment override:
 
 ```bash
-export NEMOCUA_SERVICES_VERSION=<optional-service-package-version>
-export SERVICE_RELEASE_API_URL=https://api.github.com/repos/NVIDIA/NemoCUA/releases
+export NOCA_SERVICES_VERSION=<optional-service-package-version>
+export SERVICE_RELEASE_API_URL=https://api.github.com/repos/NVIDIA/NOCA/releases
 # AWS EC2 only:
 export AWS_ENV=1
-export NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI=s3://<your-bucket>/<prefix>
+export NOCA_SERVICE_PACKAGE_S3_BASE_URI=s3://<your-bucket>/<prefix>
 ```
 
 For a package you have uploaded to that location:
@@ -844,7 +873,7 @@ AWS_ENV=1 noca vm create --service-tag <version>
 
 CLI archives and checksums are published by the GitHub Actions release workflow; see [Release packaging](#release-packaging).
 
-`noca vm create` uses a reusable stopped Multipass instance named `nemocua-vm-base`. If that base exists and is stopped, the CLI clones it with `multipass clone nemocua-vm-base --name <generated-name>` and starts the clone. If the base does not exist, the CLI launches and fully provisions `nemocua-vm-base`, deploys the NOCA services package under the persistent `/opt/nemocua/services/<version>` directory, stops the completed base, then clones and starts the generated user-facing VM. The base is never added to the NOCA VM registry. A base in any state other than stopped is rejected so it cannot be cloned inconsistently. Successful creation reports separate `[PERF]` measurements for base creation, the `multipass clone` operation, and starting the cloned VM; a reused base reports a base-creation duration of `0s`.
+`noca vm create` uses a reusable stopped Multipass instance named `noca-vm-base`. If that base exists and is stopped, the CLI clones it with `multipass clone noca-vm-base --name <generated-name>` and starts the clone. If the base does not exist, the CLI launches and fully provisions `noca-vm-base`, deploys the NOCA services package under the persistent `/opt/noca/services/<version>` directory, stops the completed base, then clones and starts the generated user-facing VM. The base is never added to the NOCA VM registry. A base in any state other than stopped is rejected so it cannot be cloned inconsistently. Successful creation reports separate `[PERF]` measurements for base creation, the `multipass clone` operation, and starting the cloned VM; a reused base reports a base-creation duration of `0s`.
 
 Every clone receives newly generated SSH, VNC, and service-auth credentials before it is saved. Because the Linux service processes stop with the base, the CLI restarts them and verifies their authenticated health on the final clone. An incomplete newly launched base is removed if provisioning fails. Once the base has been successfully provisioned and stopped, it is preserved if the final clone or start operation fails so a later `vm create` can retry without reprovisioning.
 
@@ -891,7 +920,7 @@ After `noca vm create` or `noca vm add`, the CLI prints a ready-to-copy `noca sa
 
 A VM can be linked to only one sandbox at a time. If it is already in use, unlink the current sandbox before reusing that VM. This prevents 2 harnesses from acting on a machine at the same time.
 
-For dashboard-capable VMs, NOCA provisions a per-VM VNC password and stores it in `~/.nemocua/credentials.json`. The raw VNC service listens on the VM network interface. Multipass noVNC browser access is intended to go through the localhost tunnel; BYOVM noVNC access may use the VM-hosted URL directly when the network permits it.
+For dashboard-capable VMs, NOCA provisions a per-VM VNC password and stores it in `~/.noca/credentials.json`. The raw VNC service listens on the VM network interface. Multipass noVNC browser access is intended to go through the localhost tunnel; BYOVM noVNC access may use the VM-hosted URL directly when the network permits it.
 ## Requirements
 
 - Docker Engine, Docker Desktop, or Colima with a reachable absolute Unix `DOCKER_HOST`
@@ -904,8 +933,8 @@ For dashboard-capable VMs, NOCA provisions a per-VM VNC password and stores it i
 ### Build from source
 
 ```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA
+git clone https://github.com/NVIDIA/NOCA.git
+cd NOCA
 go build -o noca .
 ```
 
@@ -932,7 +961,7 @@ uv build --wheel
 ```
 
 From the repository root, build its container with
-`docker build -f agent/Dockerfile -t nemocua-agent:dev agent`.
+`docker build -f agent/Dockerfile -t noca-agent:dev agent`.
 See the [agent README](../../agent/README.md) for installation and a first run, and the [agent documentation](../../agent/docs/README.md) for configuration, architecture and feature guides.
 
 ### Services development
@@ -975,13 +1004,13 @@ go tool cover -func=test-results/coverage.out
 
 Run the Fern docs checks in `hosted_docs` with Node.js 22 or newer: `npm ci`, `npm run audit:ci`, and `npm run build`. These validate dependencies, configuration, MDX, and links without publishing.
 
-To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/nemocua`. Press Ctrl+C to stop the server. See [the Fern setup guide](../../hosted_docs/README.md) for shared NVIDIA theme access and hosting.
+To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/noca`. Press Ctrl+C to stop the server. See [the Fern setup guide](../../hosted_docs/README.md) for shared NVIDIA theme access and hosting.
 
 ### Release packaging
 
-Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](../../.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
+Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](../../.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `noca_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
 
-The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `noca-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NEMOCUA_INSTALL_VERSION` and `NEMOCUA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NEMOCUA_INSTALL_BASE_URL` and `NEMOCUA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Documentation uses Fern validation, preview, staging, and production workflows. See [the hosted-docs guide](../../hosted_docs/README.md#fern-automation) for Fern credentials, triggers, and production environment setup.
+The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `noca-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NOCA_INSTALL_VERSION` and `NOCA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NOCA_INSTALL_BASE_URL` and `NOCA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Documentation uses Fern validation, preview, staging, and production workflows. See [the hosted-docs guide](../../hosted_docs/README.md#fern-automation) for Fern credentials, triggers, and production environment setup.
 
 The release workflow also builds controller packages for Linux AMD64, Linux ARM64,
 Windows AMD64, and macOS ARM64. Controller-only releases use `services-v<version>`.
@@ -1047,7 +1076,7 @@ unsuccessfully unless all services are running and ready; a `degraded` state
 independently launched services first. Omit `--service-tag` to use configured
 version selection, including the usual `latest` lookup.
 
-Linux uses the existing host setup and `/opt/nemocua/services` package layout;
+Linux uses the existing host setup and `/opt/noca/services` package layout;
 non-root desktop users need sudo authorization (`sudo -v` before installation,
 or suitable passwordless sudo). Windows uses the existing Windows package and
 scheduled-task launcher with its normal desktop-session requirements. Windows
@@ -1062,11 +1091,11 @@ Build native Mac artifacts with the services repo's `scripts/build_executables.s
 and `scripts/package_macos.sh`. The controller build workflow runs these checks
 on the native macOS ARM64 runner before the release workflow signs the package manifest.
 For an unpublished build, copy
-`nemocua-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz` into
-`~/.nemocua/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
+`noca-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz` into
+`~/.noca/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
 An explicit cached tag avoids remote version lookup, but the cache must also contain its valid signed `.manifest.json` sidecar. Unsigned local builds are not accepted.
 
-Services install under `~/.nemocua/services/<version>` and run as the logged-in
+Services install under `~/.noca/services/<version>` and run as the logged-in
 desktop user's `launchd` jobs in `gui/<uid>`, without login/boot persistence.
 Chrome/Chromium and an unlocked Aqua session are required. The CLI prints a
 permission notice: grant **Screen Recording** and **Accessibility** in System
@@ -1078,7 +1107,7 @@ as `degraded`, allowing browser/terminal work and permission correction.
 Remote Macs also support the existing BYOVM command with `--kind byovm`, SSH
 credentials and Remote Login enabled for the desktop user. Both local and remote
 Mac lifecycle operations share the same lock and ownership checks. After a
-forced kill, inspect `~/.nemocua/services/.lifecycle-lock` before removing a
+forced kill, inspect `~/.noca/services/.lifecycle-lock` before removing a
 confirmed stale directory and retrying.
 
 ## Tech Stack
@@ -1128,9 +1157,9 @@ include ignored files. Transfers target the agent sandbox, not the linked deskto
 Skill uploads require a directory containing `SKILL.md` with YAML `name` and
 `description`; the name must match the directory. Scripts, references, assets, and
 ignored files are included. Symlinks and special files are rejected for skill bundles.
-The name `nemocua-runtime` is reserved for the built-in Codex skill and cannot be uploaded.
+The name `noca-runtime` is reserved for the built-in Codex skill and cannot be uploaded.
 Codex skills go to the writable `/app/.codex-home/skills/<name>` directory. Start a new Codex task to load uploaded skills.
-Native skills go to the installed `nemocua_agent.skill_library.SKILLS_DIR`, discovered
+Native skills go to the installed `noca_agent.skill_library.SKILLS_DIR`, discovered
 inside the sandbox, or the package-adjacent `skills/` folder when no loader exists.
 New CLI-built native images preserve bundled skills and link that
 adjacent directory to writable `/app/skills`; only this directory is made writable,
@@ -1156,8 +1185,8 @@ replacing an existing destination requires explicit approval.
 NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
 
 Automatic NVIDIA retrievals include [OpenShell releases](https://github.com/NVIDIA/OpenShell/releases),
-[NOCA agent images](https://github.com/NVIDIA/NemoCUA/pkgs/container/nemocua),
-and [NOCA services release archives](https://github.com/NVIDIA/NemoCUA/releases).
+[NOCA agent images](https://github.com/NVIDIA/NOCA/pkgs/container/noca),
+and [NOCA services release archives](https://github.com/NVIDIA/NOCA/releases).
 The agent image build uses `nvcr.io/nvidia/base/ubuntu:24.04` from NVIDIA's registry.
 Configured model providers, MCP servers, and remote services retain their own
 terms. See [agent container publishing evidence](../../agent/docs/container-publishing.md)

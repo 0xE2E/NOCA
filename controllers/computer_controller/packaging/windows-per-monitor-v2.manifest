@@ -7,7 +7,7 @@
   <assemblyIdentity
     version='1.0.0.0'
     processorArchitecture='*'
-    name='Nemocua.ComputerInteraction'
+    name='NOCA.ComputerInteraction'
     type='win32'
   />
   <asmv3:application>

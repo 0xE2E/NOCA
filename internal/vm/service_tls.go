@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 const (
@@ -60,7 +60,7 @@ func generateServiceTLSMaterial(host string, now time.Time) (*ServiceTLSMaterial
 	notBefore := now.Add(-serviceTLSClockSkewAllowance)
 	caTemplate := &x509.Certificate{
 		SerialNumber:          caSerial,
-		Subject:               pkix.Name{CommonName: "NeMoCUA VM Service CA"},
+		Subject:               pkix.Name{CommonName: "NOCA VM Service CA"},
 		NotBefore:             notBefore,
 		NotAfter:              now.Add(serviceTLSValidity + 24*time.Hour),
 		IsCA:                  true,

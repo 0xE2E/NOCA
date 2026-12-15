@@ -12,9 +12,9 @@ import (
 	"io"
 	"path/filepath"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/managedgateway"
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/managedgateway"
+	"github.com/NVIDIA/NOCA/internal/vm"
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
 	"os"

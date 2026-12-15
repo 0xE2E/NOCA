@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -148,7 +148,7 @@ func validateServerTransport(name string, server RegistryServer) error {
 	return nil
 }
 
-const SandboxRelaySocket = "/sandbox/.nemocua/mcp/relay/socket"
+const SandboxRelaySocket = "/sandbox/.noca/mcp/relay/socket"
 
 // HostExecution keeps authentication and host-local endpoints on the CLI host.
 // An explicit agent selection permits independently provisioned sandbox auth.

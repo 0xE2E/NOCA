@@ -20,7 +20,8 @@ import (
 const (
 	contentTypeHeader = "Content-Type"
 	jsonContentType   = "application/json"
-	probeModelID      = "nemocua/_probe"
+	// ProbeModelID is handled locally without contacting a model provider.
+	ProbeModelID = "noca/_probe"
 )
 
 // Proxy is an http.Handler that routes incoming inference requests to upstream
@@ -187,7 +188,7 @@ func (s *statusRecorder) Flush() {
 var probeResponse = map[string]any{
 	"id":     "probe",
 	"object": "chat.completion",
-	"model":  probeModelID,
+	"model":  ProbeModelID,
 	"choices": []any{
 		map[string]any{
 			"index": 0,
@@ -220,7 +221,7 @@ func (p *Proxy) handleCompletions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	modelVal := modelAliasFromRequest(r, payload)
-	if modelVal == probeModelID {
+	if modelVal == ProbeModelID {
 		p.handleProbe(w)
 		return
 	}
@@ -249,7 +250,7 @@ func (p *Proxy) handleInference(w http.ResponseWriter, r *http.Request) {
 	}
 
 	modelVal := modelAliasFromRequest(r, payload)
-	if modelVal == probeModelID {
+	if modelVal == ProbeModelID {
 		p.handleProbe(w)
 		return
 	}

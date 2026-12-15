@@ -14,7 +14,7 @@ Angle-bracket values are positional placeholders; bracketed arguments are option
 
 | Option | Meaning and default |
 | --- | --- |
-| `--config string` | config file (default ~/.nemocua/config.yaml) |
+| `--config string` | config file (default ~/.noca/config.yaml) |
 | `-o, --output string` | output format (text\|json) (default "text") |
 | `-v, --verbose` | verbose output |
 
@@ -80,7 +80,7 @@ Subcommands: `configure`, `delete`, `doctor`, `generations`, `inspect`, `migrate
 
 | Option | Meaning and default |
 | --- | --- |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 These protected-backend commands target Linux. References do not contain secret values. See [Credentials](/docs/docs/credentials) for backend and migration requirements.
 
@@ -93,7 +93,7 @@ noca credentials configure [flags]
 | Option | Meaning and default |
 | --- | --- |
 | `--backend string` | secret-service or systemd; existing stores cannot be silently switched (default "secret-service") |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials delete
 
@@ -106,7 +106,7 @@ noca credentials delete <reference> [flags]
 | Option | Meaning and default |
 | --- | --- |
 | `--force` | Explicitly retire despite local references; caller must first retire external and remote consumers |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 Verify consumers before retirement. `--force` bypasses local reference checks; external and remote consumers require separate verification.
 
@@ -118,7 +118,7 @@ noca credentials doctor [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials generations
 
@@ -130,7 +130,7 @@ noca credentials generations [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials inspect
 
@@ -141,7 +141,7 @@ noca credentials inspect [flags]
 | Option | Meaning and default |
 | --- | --- |
 | `--agent-config string` | Explicit agent TOML to inspect |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials migrate
 
@@ -155,7 +155,7 @@ noca credentials migrate [flags]
 | --- | --- |
 | `--agent-config string` | Explicit agent TOML to migrate; no arbitrary file discovery |
 | `--dry-run` | Inspect known credential sources without revealing values or changing files |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials prepare-gateway
 
@@ -168,7 +168,7 @@ noca credentials prepare-gateway [flags]
 | Option | Meaning and default |
 | --- | --- |
 | `--manifest string` | Owned gateway manifest path |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials put
 
@@ -182,7 +182,7 @@ noca credentials put [flags]
 | --- | --- |
 | `--family string` | Credential family (default "provider") |
 | `--resource string` | Stable resource ID |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials read
 
@@ -195,7 +195,7 @@ noca credentials read <reference> [flags]
 | Option | Meaning and default |
 | --- | --- |
 | `--raw` | Reveal raw secret bytes; intended for an explicit reveal or a trusted process pipe |
-| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 Requires `--raw` and explicitly reveals secret bytes to stdout.
 
@@ -382,7 +382,7 @@ noca mcp add <name> [-- <stdio arguments...>] [flags]
 | `--oauth-callback-port int` | Loopback callback port; 0 chooses an available port |
 | `--oauth-client-id string` | Approved pre-registered OAuth client ID; otherwise use dynamic registration |
 | `--oauth-scope stringArray` | OAuth scope to request; repeatable |
-| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--registry string` | Registry path (defaults to ~/.noca/mcp/servers.yaml) |
 | `--replace` | Replace an existing registration |
 | `--summary string` | Capability summary included in context, up to 600 characters |
 | `--url string` | Streamable HTTP URL (or an SSE URL ending in /sse) |
@@ -409,7 +409,7 @@ noca mcp check <name> [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--registry string` | Registry path (defaults to ~/.noca/mcp/servers.yaml) |
 | `--sandbox string` | Check on a native-agent sandbox using its synced registry |
 | `--timeout int` | Connection-check timeout in seconds, 1..300 (default 60) |
 
@@ -423,7 +423,7 @@ noca mcp list [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--registry string` | Registry path (defaults to ~/.noca/mcp/servers.yaml) |
 
 ### mcp login
 
@@ -439,7 +439,7 @@ noca mcp login <name> [flags]
 | `--callback-port int` | Loopback callback port; 0 chooses an available port |
 | `--client-id string` | OAuth client ID if the server requires a pre-registered client |
 | `--force` | Clear this registration's saved credentials before sign-in |
-| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--registry string` | Registry path (defaults to ~/.noca/mcp/servers.yaml) |
 | `--scope stringArray` | OAuth scope to request; repeatable |
 | `--timeout int` | Seconds to complete browser sign-in, 1..1000 (default 300) |
 
@@ -453,7 +453,7 @@ noca mcp logout <name> [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--registry string` | Registry path (defaults to ~/.noca/mcp/servers.yaml) |
 
 ### mcp relay
 
@@ -475,7 +475,7 @@ noca mcp remove <name> [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--registry string` | Registry path (defaults to ~/.noca/mcp/servers.yaml) |
 
 ## router
 
@@ -581,7 +581,7 @@ noca router route add [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--alias string` | Model alias (e.g. nemocua/planning) |
+| `--alias string` | Model alias (e.g. noca/planning) |
 | `--capability string` | Route capability (chat\|parser) (default "chat") |
 | `--model string` | Upstream model ID |
 | `--provider string` | Upstream provider name |

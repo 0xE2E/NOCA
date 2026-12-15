@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 )
 
 func RegistrationProtected(v Manifest) bool {

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
-$BrowserRoot = if ($env:NEMOCUA_BROWSER_ROOT) { $env:NEMOCUA_BROWSER_ROOT } else { "C:\nemocua-browsers" }
-$ChromiumUrl = if ($env:NEMOCUA_CHROMIUM_URL) { $env:NEMOCUA_CHROMIUM_URL } else { "https://download-chromium.appspot.com/dl/Win_x64?type=snapshots" }
+$BrowserRoot = if ($env:NOCA_BROWSER_ROOT) { $env:NOCA_BROWSER_ROOT } else { "C:\noca-browsers" }
+$ChromiumUrl = if ($env:NOCA_CHROMIUM_URL) { $env:NOCA_CHROMIUM_URL } else { "https://download-chromium.appspot.com/dl/Win_x64?type=snapshots" }
 
 $InstallRoot = Join-Path $BrowserRoot "chromium"
 $ChromeExe = Join-Path $InstallRoot "chrome-win\chrome.exe"

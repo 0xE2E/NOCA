@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 
 VERSION = 2
 MAX_FRAME = 16 * 1024 * 1024
-CALL_META = "nemocua.relay"
+CALL_META = "noca.relay"
 
 
 class RelayError(ValueError):

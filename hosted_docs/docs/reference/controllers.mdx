@@ -40,58 +40,58 @@ noca vm add --kind byovm --name desktop-1 --host '<target-address>' \
 The CLI stores CA copies at these paths:
 
 ```text
-Operator host:  ~/.nemocua/service-tls/<sha256-of-vm-id>/ca.pem
-Linux target:  /opt/nemocua/services/<version>/service-tls/ca.pem
-macOS target:  ~/.nemocua/services/<version>/service-tls/ca.pem
-Windows target: <TEMP>\nemocua-services\<version>\service-tls\ca.pem
-Linked sandbox: /app/config/nemocua-service-ca.pem
+Operator host:  ~/.noca/service-tls/<sha256-of-vm-id>/ca.pem
+Linux target:  /opt/noca/services/<version>/service-tls/ca.pem
+macOS target:  ~/.noca/services/<version>/service-tls/ca.pem
+Windows target: <TEMP>\noca-services\<version>\service-tls\ca.pem
+Linked sandbox: /app/config/noca-service-ca.pem
 ```
 
 Target paths use the provisioning account's home or TEMP directory. `<version>` is the installed package version; `noca vm services status <vm-id> --output json` reports the package directory in `active_stage`.
 
-On the operator host, select `vms[].id` from `vm list` and calculate its CA path below. This uses Python 3 and respects `NEMOCUA_CREDENTIAL_ROOT`, which overrides `~/.nemocua`. The hash uses the VM ID, not its address or display name.
+On the operator host, select `vms[].id` from `vm list` and calculate its CA path below. This uses Python 3 and respects `NOCA_CREDENTIAL_ROOT`, which overrides `~/.noca`. The hash uses the VM ID, not its address or display name.
 
 ```bash
 noca vm list --output json
-NEMOCUA_VM_ID='desktop-1'  # Replace with the selected vms[].id.
+NOCA_VM_ID='desktop-1'  # Replace with the selected vms[].id.
 
-NEMOCUA_CA_PEM="$(python3 - "$NEMOCUA_VM_ID" <<'PY'
+NOCA_CA_PEM="$(python3 - "$NOCA_VM_ID" <<'PY'
 import hashlib
 import os
 import sys
 from pathlib import Path
 
-root = Path(os.environ.get("NEMOCUA_CREDENTIAL_ROOT") or Path.home() / ".nemocua")
+root = Path(os.environ.get("NOCA_CREDENTIAL_ROOT") or Path.home() / ".noca")
 vm_hash = hashlib.sha256(sys.argv[1].encode("utf-8")).hexdigest()
 print(root / "service-tls" / vm_hash / "ca.pem")
 PY
 )"
-test -r "$NEMOCUA_CA_PEM" && printf 'CA certificate: %s\n' "$NEMOCUA_CA_PEM"
+test -r "$NOCA_CA_PEM" && printf 'CA certificate: %s\n' "$NOCA_CA_PEM"
 ```
 
-`noca sandbox link <sandbox-name> <vm-id>` copies this CA into the sandbox and configures its controller client. For curl inside that sandbox, use `--cacert /app/config/nemocua-service-ca.pem`.
+`noca sandbox link <sandbox-name> <vm-id>` copies this CA into the sandbox and configures its controller client. For curl inside that sandbox, use `--cacert /app/config/noca-service-ca.pem`.
 
 ### Request and artifact examples
 
 Run these on the operator host using the PEM path calculated above. `vm credentials` displays `SERVICE_AUTH_TOKEN`; the address comes from `vms[].address` in `vm list`.
 
 ```bash
-noca vm credentials "$NEMOCUA_VM_ID"
-NEMOCUA_TARGET_ADDRESS='<registered-target-address>'
-NEMOCUA_SERVICE_TOKEN='<SERVICE_AUTH_TOKEN>'
+noca vm credentials "$NOCA_VM_ID"
+NOCA_TARGET_ADDRESS='<registered-target-address>'
+NOCA_SERVICE_TOKEN='<SERVICE_AUTH_TOKEN>'
 
 # Check computer-controller readiness.
 curl --fail --show-error \
-  --cacert "$NEMOCUA_CA_PEM" \
-  -H "Authorization: Bearer $NEMOCUA_SERVICE_TOKEN" \
-  "https://${NEMOCUA_TARGET_ADDRESS}:8000/health/ready"
+  --cacert "$NOCA_CA_PEM" \
+  -H "Authorization: Bearer $NOCA_SERVICE_TOKEN" \
+  "https://${NOCA_TARGET_ADDRESS}:8000/health/ready"
 
 # Download a PNG artifact returned by a computer observation.
-NEMOCUA_ARTIFACT_ID='<artifact_id-from-observation>'
+NOCA_ARTIFACT_ID='<artifact_id-from-observation>'
 curl --fail --show-error \
-  --cacert "$NEMOCUA_CA_PEM" \
-  -H "Authorization: Bearer $NEMOCUA_SERVICE_TOKEN" \
-  "https://${NEMOCUA_TARGET_ADDRESS}:8000/artifacts/${NEMOCUA_ARTIFACT_ID}" \
+  --cacert "$NOCA_CA_PEM" \
+  -H "Authorization: Bearer $NOCA_SERVICE_TOKEN" \
+  "https://${NOCA_TARGET_ADDRESS}:8000/artifacts/${NOCA_ARTIFACT_ID}" \
   --output screenshot.png
 ```
 
@@ -108,6 +108,6 @@ These routes take no controller-defined body or parameters:
 | `GET /redoc` | `text/html`: ReDoc API viewer |
 | `GET /docs/oauth2-redirect` | `text/html`: Swagger UI's authorization redirect page |
 
-`NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS` defaults to disabled for computer and enabled for browser and terminal. When enabled, these routes require no bearer token, but **TLS verification still applies**. Operational endpoints always require a token.
+`NOCA_SERVICE_AUTH_PUBLIC_DOCS` defaults to disabled for computer and enabled for browser and terminal. When enabled, these routes require no bearer token, but **TLS verification still applies**. Operational endpoints always require a token.
 
 Hosted schemas describe the repository implementation. Browser and terminal references fill response-schema gaps from the handlers; they do not add runtime validation. Use a running controller's `/openapi.json` to inspect its deployed version.

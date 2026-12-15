@@ -38,7 +38,7 @@ func (i RemoteServiceInstaller) startServicesLocked(ctx context.Context, client 
 		return before, nil
 	}
 	if before.State == ServiceStateConflict {
-		return before, fmt.Errorf("refusing to start NeMoCUA services while required ports are owned by another executable")
+		return before, fmt.Errorf("refusing to start NOCA services while required ports are owned by another executable")
 	}
 	if err := i.preflightServiceStart(ctx, client, opts.Platform, stageDir); err != nil {
 		return before, err
@@ -68,11 +68,11 @@ func (i RemoteServiceInstaller) launchServicesLocked(ctx context.Context, client
 	}
 	output, err := i.runCommand()(ctx, client, startCommand)
 	if err != nil {
-		return ServiceLifecycleStatus{}, remoteServiceCommandError("start NeMoCUA services", stageDir, err, "launch", output)
+		return ServiceLifecycleStatus{}, remoteServiceCommandError("start NOCA services", stageDir, err, "launch", output)
 	}
 	output, err = i.runCommand()(ctx, client, verifyCommand)
 	if err != nil {
-		verifyErr := remoteServiceCommandError("verify started NeMoCUA services", stageDir, err, "verify", output)
+		verifyErr := remoteServiceCommandError("verify started NOCA services", stageDir, err, "verify", output)
 		return i.observeAfterServiceFailure(ctx, client, opts.Platform, stageDir, verifyErr)
 	}
 	if windowsTaskName != "" {
@@ -87,7 +87,7 @@ func (i RemoteServiceInstaller) launchServicesLocked(ctx context.Context, client
 		return ServiceLifecycleStatus{}, err
 	}
 	if after.State != ServiceStateRunning && (!isMacOSServicePlatform(opts.Platform) || after.State != ServiceStateDegraded) {
-		return after, fmt.Errorf("NeMoCUA services started but observed state is %s", after.State)
+		return after, fmt.Errorf("NOCA services started but observed state is %s", after.State)
 	}
 	return after, nil
 }
@@ -103,7 +103,7 @@ func (i RemoteServiceInstaller) stopServicesLocked(ctx context.Context, client s
 		return ServiceLifecycleStatus{}, err
 	}
 	if before.State == ServiceStateConflict {
-		return before, fmt.Errorf("refusing to stop NeMoCUA services because a required port is owned by another executable")
+		return before, fmt.Errorf("refusing to stop NOCA services because a required port is owned by another executable")
 	}
 	if err := i.stopServices(ctx, client, opts.Platform, stageDir); err != nil {
 		return before, err
@@ -113,7 +113,7 @@ func (i RemoteServiceInstaller) stopServicesLocked(ctx context.Context, client s
 		return ServiceLifecycleStatus{}, err
 	}
 	if after.State != ServiceStateStopped {
-		return after, fmt.Errorf("NeMoCUA services stop completed but observed state is %s", after.State)
+		return after, fmt.Errorf("NOCA services stop completed but observed state is %s", after.State)
 	}
 	return after, nil
 }
@@ -208,14 +208,14 @@ func (i RemoteServiceInstaller) stopServices(ctx context.Context, client sshClie
 func (i RemoteServiceInstaller) observeWindowsServices(ctx context.Context, client sshClient, stageDir string) (ServiceLifecycleStatus, error) {
 	output, err := i.runCommand()(ctx, client, windowsServiceObservationCommand(stageDir))
 	if err != nil {
-		return ServiceLifecycleStatus{}, remoteServiceCommandError("observe NeMoCUA services", stageDir, err, "status", output)
+		return ServiceLifecycleStatus{}, remoteServiceCommandError("observe NOCA services", stageDir, err, "status", output)
 	}
 	var status ServiceLifecycleStatus
 	if err := json.Unmarshal([]byte(strings.TrimSpace(output)), &status); err != nil {
-		return ServiceLifecycleStatus{}, fmt.Errorf("decode NeMoCUA service status: %w; output: %s", err, strings.TrimSpace(output))
+		return ServiceLifecycleStatus{}, fmt.Errorf("decode NOCA service status: %w; output: %s", err, strings.TrimSpace(output))
 	}
 	if status.State == "" || len(status.Services) != 3 {
-		return ServiceLifecycleStatus{}, fmt.Errorf("decode NeMoCUA service status: expected aggregate state and three services")
+		return ServiceLifecycleStatus{}, fmt.Errorf("decode NOCA service status: expected aggregate state and three services")
 	}
 	return status, nil
 }
@@ -223,10 +223,10 @@ func (i RemoteServiceInstaller) observeWindowsServices(ctx context.Context, clie
 func (i RemoteServiceInstaller) stopWindowsServices(ctx context.Context, client sshClient, stageDir string) error {
 	output, err := i.runCommand()(ctx, client, windowsServiceStopCommand(stageDir, windowsScheduledTaskName(stageVersion(stageDir))))
 	if err != nil {
-		return remoteServiceCommandError("stop NeMoCUA services", stageDir, err, "stop", output)
+		return remoteServiceCommandError("stop NOCA services", stageDir, err, "stop", output)
 	}
-	if !strings.Contains(output, "NEMOCUA_SERVICES_STOPPED=true") {
-		return fmt.Errorf("stop NeMoCUA services in %s: missing completion marker", stageDir)
+	if !strings.Contains(output, "NOCA_SERVICES_STOPPED=true") {
+		return fmt.Errorf("stop NOCA services in %s: missing completion marker", stageDir)
 	}
 	return nil
 }
@@ -234,7 +234,7 @@ func (i RemoteServiceInstaller) stopWindowsServices(ctx context.Context, client 
 func (i RemoteServiceInstaller) observeLinuxServices(ctx context.Context, client sshClient, stageDir string) (ServiceLifecycleStatus, error) {
 	output, err := i.runCommand()(ctx, client, linuxServiceObservationCommand(stageDir))
 	if err != nil {
-		return ServiceLifecycleStatus{}, remoteServiceCommandError("observe NeMoCUA services", stageDir, err, "status", output)
+		return ServiceLifecycleStatus{}, remoteServiceCommandError("observe NOCA services", stageDir, err, "status", output)
 	}
 	status, err := parseLinuxServiceObservation(output)
 	if err != nil {
@@ -246,10 +246,10 @@ func (i RemoteServiceInstaller) observeLinuxServices(ctx context.Context, client
 func (i RemoteServiceInstaller) stopLinuxServices(ctx context.Context, client sshClient, stageDir string) error {
 	output, err := i.runCommand()(ctx, client, linuxServiceStopCommand(stageDir))
 	if err != nil {
-		return remoteServiceCommandError("stop NeMoCUA services", stageDir, err, "stop", output)
+		return remoteServiceCommandError("stop NOCA services", stageDir, err, "stop", output)
 	}
-	if !strings.Contains(output, "NEMOCUA_SERVICES_STOPPED=true") {
-		return fmt.Errorf("stop NeMoCUA services in %s: missing completion marker", stageDir)
+	if !strings.Contains(output, "NOCA_SERVICES_STOPPED=true") {
+		return fmt.Errorf("stop NOCA services in %s: missing completion marker", stageDir)
 	}
 	return nil
 }
@@ -262,13 +262,13 @@ func parseLinuxServiceObservation(output string) (ServiceLifecycleStatus, error)
 			continue
 		}
 		switch parts[0] {
-		case "NEMOCUA_STATE":
+		case "NOCA_STATE":
 			if len(parts) != 3 {
-				return ServiceLifecycleStatus{}, fmt.Errorf("decode NeMoCUA Linux service status: malformed aggregate line %q", line)
+				return ServiceLifecycleStatus{}, fmt.Errorf("decode NOCA Linux service status: malformed aggregate line %q", line)
 			}
 			status.State = ServiceLifecycleState(parts[1])
 			status.Diagnostic = parts[2]
-		case "NEMOCUA_SERVICE":
+		case "NOCA_SERVICE":
 			service, err := parseLinuxServiceLine(parts, line)
 			if err != nil {
 				return ServiceLifecycleStatus{}, err
@@ -277,7 +277,7 @@ func parseLinuxServiceObservation(output string) (ServiceLifecycleStatus, error)
 		}
 	}
 	if status.State == "" || len(status.Services) != 3 {
-		return ServiceLifecycleStatus{}, fmt.Errorf("decode NeMoCUA Linux service status: expected aggregate state and three services; output: %s", strings.TrimSpace(output))
+		return ServiceLifecycleStatus{}, fmt.Errorf("decode NOCA Linux service status: expected aggregate state and three services; output: %s", strings.TrimSpace(output))
 	}
 	return status, nil
 }
@@ -286,7 +286,7 @@ func linuxServiceDefinitionsScript(stageDir string) string {
 	return fmt.Sprintf(`stage=%s
 token_file="$stage/service-auth-token"
 ca_file="$stage/service-tls/ca.pem"
-auth_token="${NEMOCUA_SERVICE_RUNTIME_TOKEN:-}"
+auth_token="${NOCA_SERVICE_RUNTIME_TOKEN:-}"
 if [ -z "$auth_token" ] && [ -s "$token_file" ]; then auth_token=$(tail -n 1 "$token_file" | tr -d '\r\n'); fi
 credential_curl() {
   escaped_auth=$(printf '%%s' "$auth_token" | sed 's/\\/\\\\/g;s/"/\\"/g')
@@ -307,7 +307,7 @@ func posixServiceObservationCommand(stageDir string, macOS bool) string {
 	script := fmt.Sprintf(`set -eu
 %s
 if ! command -v lsof >/dev/null 2>&1; then
-  echo "lsof is required to inspect NeMoCUA service listeners" >&2
+  echo "lsof is required to inspect NOCA service listeners" >&2
   exit 1
 fi
 
@@ -344,7 +344,7 @@ inspect_service() {
       if [ -z "$process_path" ] || [ "$process_path" != "$expected_path" ]; then owned=false; fi
     done
     if [ "$owned" = false ]; then
-      diagnostic="listener is not owned by the active NeMoCUA service stage"
+      diagnostic="listener is not owned by the active NOCA service stage"
       conflict_count=$((conflict_count+1))
     elif [ "$pid_count" -gt 1 ]; then
       diagnostic="multiple listener processes were found"
@@ -367,7 +367,7 @@ inspect_service() {
     elif [ "$ready" = false ]; then diagnostic="readiness check returned HTTP $ready_code"
     fi
   fi
-  service_lines="${service_lines}NEMOCUA_SERVICE\t${name}\t${port}\t${pid_value}\t${actual_path}\t${listening}\t${owned}\t${live}\t${ready}\t${diagnostic}
+  service_lines="${service_lines}NOCA_SERVICE\t${name}\t${port}\t${pid_value}\t${actual_path}\t${listening}\t${owned}\t${live}\t${ready}\t${diagnostic}
 "
 }
 
@@ -382,11 +382,11 @@ if [ "$conflict_count" -gt 0 ]; then
 elif [ "$listening_count" -eq 0 ]; then
   state=stopped
 elif [ "$owned_count" -ne 3 ] || [ "$live_count" -ne 3 ]; then
-  state=partial; diagnostic="only part of the NeMoCUA service bundle is live"
+  state=partial; diagnostic="only part of the NOCA service bundle is live"
 elif [ "$ready_count" -ne 3 ]; then
-  state=degraded; diagnostic="all NeMoCUA services are live but at least one is not ready"
+  state=degraded; diagnostic="all NOCA services are live but at least one is not ready"
 fi
-printf 'NEMOCUA_STATE\t%%s\t%%s\n' "$state" "$diagnostic"
+printf 'NOCA_STATE\t%%s\t%%s\n' "$state" "$diagnostic"
 printf '%%b' "$service_lines"
 `, linuxServiceDefinitionsScript(stageDir), processPath)
 	return shellCommandPrefix + shellQuote(posixControllerExecutableResolver+script)
@@ -396,7 +396,7 @@ func linuxServiceStopCommand(stageDir string) string {
 	script := fmt.Sprintf(`set -eu
 stage=%s
 if ! command -v lsof >/dev/null 2>&1; then
-  echo "lsof is required to inspect NeMoCUA service listeners" >&2
+  echo "lsof is required to inspect NOCA service listeners" >&2
   exit 1
 fi
 
@@ -418,7 +418,7 @@ assert_owned_listener() {
 assert_owned_listener 8000 computer-interaction-service
 assert_owned_listener 8001 browser-use-service
 assert_owned_listener 8002 terminal-use-service
-secure_unit="nemocua-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
+secure_unit="noca-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
 if [ -s "$stage/$secure_unit" ]; then sudo -n systemctl stop "$secure_unit"; fi
 
 owned_pids=""
@@ -473,7 +473,7 @@ while true; do
   fi
   sleep 0.1
 done
-printf 'NEMOCUA_SERVICES_STOPPED=true\n'
+printf 'NOCA_SERVICES_STOPPED=true\n'
 `, shellQuote(stageDir))
 	return shellCommandPrefix + shellQuote(posixControllerExecutableResolver+script)
 }
@@ -481,14 +481,14 @@ printf 'NEMOCUA_SERVICES_STOPPED=true\n'
 func linuxServiceLifecycleStartCommand(stageDir string) string {
 	script := fmt.Sprintf(`set -eu
 stage=%s
-secure_unit="nemocua-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
-if [ -s "$stage/$secure_unit" ]; then sudo -n systemctl start "$secure_unit"; printf 'NEMOCUA_SERVICES_LAUNCH_STARTED=true\n'; exit 0; fi
+secure_unit="noca-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
+if [ -s "$stage/$secure_unit" ]; then sudo -n systemctl start "$secure_unit"; printf 'NOCA_SERVICES_LAUNCH_STARTED=true\n'; exit 0; fi
 for required in run_executables.sh service-auth-token service-tls/server-cert.pem service-tls/server-key.pem service-tls/ca.pem; do
-  if [ ! -s "$stage/$required" ]; then echo "active NeMoCUA services stage is missing $required: $stage" >&2; exit 1; fi
+  if [ ! -s "$stage/$required" ]; then echo "active NOCA services stage is missing $required: $stage" >&2; exit 1; fi
 done
 cd "$stage"
-nohup env NEMOCUA_SERVICE_START_MODE=background NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NEMOCUA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NEMOCUA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/nemocua-services-lifecycle.log" 2>&1 < /dev/null &
-printf 'NEMOCUA_SERVICES_LAUNCH_STARTED=true\n'
+nohup env NOCA_SERVICE_START_MODE=background NOCA_SERVICE_AUTH_TOKEN_FILE="$stage/service-auth-token" NOCA_SERVICE_TLS_CERT_FILE="$stage/service-tls/server-cert.pem" NOCA_SERVICE_TLS_KEY_FILE="$stage/service-tls/server-key.pem" ./run_executables.sh > "$stage/noca-services-lifecycle.log" 2>&1 < /dev/null &
+printf 'NOCA_SERVICES_LAUNCH_STARTED=true\n'
 `, shellQuote(stageDir))
 	return shellCommandPrefix + shellQuote(script)
 }
@@ -496,7 +496,7 @@ printf 'NEMOCUA_SERVICES_LAUNCH_STARTED=true\n'
 func linuxServiceLifecycleVerifyCommand(stageDir string) string {
 	script := fmt.Sprintf(`set -eu
 %s
-if [ -z "$auth_token" ]; then echo "active NeMoCUA service auth token is empty" >&2; exit 1; fi
+if [ -z "$auth_token" ]; then echo "active NOCA service auth token is empty" >&2; exit 1; fi
 deadline=$(($(date +%%s)+%d))
 while true; do
   missing=""
@@ -508,8 +508,8 @@ while true; do
   done
   if [ -z "$missing" ]; then exit 0; fi
   if [ "$(date +%%s)" -ge "$deadline" ]; then
-    echo "NeMoCUA services did not pass authenticated health checks on ports:$missing" >&2
-    if [ -f "$stage/nemocua-services-lifecycle.log" ]; then tail -n 100 "$stage/nemocua-services-lifecycle.log" >&2 || true; fi
+    echo "NOCA services did not pass authenticated health checks on ports:$missing" >&2
+    if [ -f "$stage/noca-services-lifecycle.log" ]; then tail -n 100 "$stage/noca-services-lifecycle.log" >&2 || true; fi
     exit 1
   fi
   sleep 2
@@ -554,7 +554,7 @@ $tokenPath = Join-Path $stageDir 'service-auth-token'
 $caPath = Join-Path $stageDir 'service-tls\ca.pem'
 $authToken = if (Test-Path -LiteralPath $tokenPath -PathType Leaf) { (Get-Content -LiteralPath $tokenPath -Tail 1).Trim() } else { '' }
 
-function Test-NeMoCUAHealth {
+function Test-NOCAHealth {
     param([int]$Port, [string]$Path)
     if ([string]::IsNullOrWhiteSpace($authToken) -or -not (Test-Path -LiteralPath $caPath -PathType Leaf)) { return 0 }
     $code = & curl.exe --silent --show-error --output NUL --write-out '%%{http_code}' --max-time 5 --ssl-no-revoke --cacert $caPath -H ('Authorization: Bearer ' + $authToken) ('https://127.0.0.1:' + $Port + $Path)
@@ -584,11 +584,11 @@ foreach ($definition in $definitions) {
                 $owned = $false
             }
         }
-        if (-not $owned) { $diagnostic = 'listener is not owned by the active NeMoCUA service stage' }
+        if (-not $owned) { $diagnostic = 'listener is not owned by the active NOCA service stage' }
         elseif ($pids.Count -gt 1) { $diagnostic = 'multiple listener processes were found' }
     }
-    $liveCode = if ($owned) { Test-NeMoCUAHealth $definition.port $definition.live_path } else { 0 }
-    $readyCode = if ($owned) { Test-NeMoCUAHealth $definition.port $definition.ready_path } else { 0 }
+    $liveCode = if ($owned) { Test-NOCAHealth $definition.port $definition.live_path } else { 0 }
+    $readyCode = if ($owned) { Test-NOCAHealth $definition.port $definition.ready_path } else { 0 }
     $live = $liveCode -eq 200
     $ready = $readyCode -eq 200
     if ($owned -and -not $live) { $diagnostic = 'liveness check returned HTTP ' + $liveCode }
@@ -614,8 +614,8 @@ $readyCount = @($services | Where-Object { $_.ready }).Count
 $state = if ($conflicts -gt 0) { 'conflict' } elseif ($listeningCount -eq 0) { 'stopped' } elseif ($ownedCount -ne $definitions.Count -or $liveCount -ne $definitions.Count) { 'partial' } elseif ($readyCount -ne $definitions.Count) { 'degraded' } else { 'running' }
 $diagnostic = switch ($state) {
     'conflict' { 'one or more required ports are owned by another executable' }
-    'partial' { 'only part of the NeMoCUA service bundle is live' }
-    'degraded' { 'all NeMoCUA services are live but at least one is not ready' }
+    'partial' { 'only part of the NOCA service bundle is live' }
+    'degraded' { 'all NOCA services are live but at least one is not ready' }
     default { '' }
 }
 [ordered]@{ state = $state; services = $services; diagnostic = $diagnostic } | ConvertTo-Json -Depth 5 -Compress
@@ -675,10 +675,10 @@ if ($ownedPids.Count -gt 0) {
 foreach ($definition in $definitions) {
     $remainingListeners = @(Get-NetTCPConnection -LocalPort $definition.port -State Listen -ErrorAction SilentlyContinue)
     if ($remainingListeners.Count -gt 0) {
-        throw ('port ' + $definition.port + ' remains occupied after stopping owned NeMoCUA processes')
+        throw ('port ' + $definition.port + ' remains occupied after stopping owned NOCA processes')
     }
 }
-Write-Output 'NEMOCUA_SERVICES_STOPPED=true'
+Write-Output 'NOCA_SERVICES_STOPPED=true'
 `, windowsServiceDefinitionsScript(stageDir), powershellSingleQuote(taskName))
 	return encodedPowerShellCommand(script)
 }
@@ -688,7 +688,7 @@ Write-Output 'NEMOCUA_SERVICES_STOPPED=true'
 func (i RemoteServiceInstaller) preflightServiceStart(ctx context.Context, client sshClient, platform, stage string) error {
 	script := fmt.Sprintf(`set -eu
 stage=%s
-secure_unit="nemocua-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
+secure_unit="noca-services-$(printf '%%s' "$stage" | sha256sum | cut -c1-16).service"
 if [ -s "$stage/$secure_unit" ]; then test -s "$stage/service-tls/server-key.cred"; exit 0; fi
 for file in run_executables.sh computer-interaction-service browser-use-service terminal-use-service service-auth-token service-tls/ca.pem service-tls/server-cert.pem service-tls/server-key.pem; do
  file=$(controller_executable "$file")
@@ -718,7 +718,7 @@ foreach ($file in $files) {
 
 func parseLinuxServiceLine(parts []string, line string) (ServiceProcessStatus, error) {
 	if len(parts) != 10 {
-		return ServiceProcessStatus{}, fmt.Errorf("decode NeMoCUA Linux service status: malformed service line %q", line)
+		return ServiceProcessStatus{}, fmt.Errorf("decode NOCA Linux service status: malformed service line %q", line)
 	}
 	port, portErr := strconv.Atoi(parts[2])
 	pid, pidErr := strconv.Atoi(parts[3])
@@ -727,7 +727,7 @@ func parseLinuxServiceLine(parts []string, line string) (ServiceProcessStatus, e
 	live, liveErr := strconv.ParseBool(parts[7])
 	ready, readyErr := strconv.ParseBool(parts[8])
 	if portErr != nil || pidErr != nil || listeningErr != nil || ownedErr != nil || liveErr != nil || readyErr != nil {
-		return ServiceProcessStatus{}, fmt.Errorf("decode NeMoCUA Linux service status: invalid service values in %q", line)
+		return ServiceProcessStatus{}, fmt.Errorf("decode NOCA Linux service status: invalid service values in %q", line)
 	}
 	return ServiceProcessStatus{
 		Name: parts[1], Port: port, ProcessID: pid, ExecutablePath: parts[4],

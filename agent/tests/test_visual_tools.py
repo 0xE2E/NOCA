@@ -10,8 +10,8 @@ import unittest
 from PIL import Image
 from pydantic_ai import ModelRetry
 
-from nemocua_agent.executor import Observation
-from nemocua_agent.visual_tools import visual_tools
+from noca_agent.executor import Observation
+from noca_agent.visual_tools import visual_tools
 
 
 class VisualToolsTests(unittest.IsolatedAsyncioTestCase):

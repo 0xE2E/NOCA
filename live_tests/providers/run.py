@@ -22,7 +22,7 @@ from state_backup import BACKUP_NAME, StateBackup
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 KEYS = ("NVIDIA_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
-STATE_DIR_NAME = ".nemocua"
+STATE_DIR_NAME = ".noca"
 GATEWAY_MANIFEST = Path("openshell/gateway/manifest.yaml")
 
 

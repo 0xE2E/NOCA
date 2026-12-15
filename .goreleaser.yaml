@@ -12,9 +12,9 @@ builds:
     binary: noca
     ldflags:
       - -s -w
-      - -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Version={{.Version}}
-      - -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Commit={{.Commit}}
-      - -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Date={{.Date}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Version={{.Version}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Commit={{.Commit}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Date={{.Date}}
     goos:
       - linux
       - darwin

@@ -66,7 +66,7 @@ jobs:
       - name: Unit tests
         run: >-
           uv run --frozen --extra test python -m pytest tests -q -p no:cacheprovider
-          --cov=nemocua_agent --cov-report=term --cov-report=xml:coverage.xml
+          --cov=noca_agent --cov-report=term --cov-report=xml:coverage.xml
           --junitxml=report.xml
 
       - name: Build and test the installed wheel
@@ -78,7 +78,7 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/agent-installed/bin/python" \
             --require-hashes -r "$RUNNER_TEMP/agent-runtime.txt"
           uv pip install --python "$RUNNER_TEMP/agent-installed/bin/python" --no-deps dist/*.whl
-          NEMOCUA_TEST_INSTALLED=1 "$RUNNER_TEMP/agent-installed/bin/python" \
+          NOCA_TEST_INSTALLED=1 "$RUNNER_TEMP/agent-installed/bin/python" \
             -I -B -m unittest discover -s tests -p test_installed.py -v
 
       - name: Save test reports
@@ -117,6 +117,6 @@ jobs:
         uses: ./.github/actions/build-agent-image
         with:
           arch: ${{ matrix.arch }}
-          image: nemocua-agent:ci
+          image: noca-agent:ci
           revision: ${{ github.sha }}
           ngc-api-key: ${{ secrets.NGC_API_KEY }}

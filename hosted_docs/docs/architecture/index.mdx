@@ -196,13 +196,13 @@ Unlink failure aborts removal. If instance deletion or later cleanup fails, comp
 
 <Accordion title="Installation and releases" id="installation-and-releases">
 
-CLI releases build Linux and macOS archives for amd64 and arm64. Managed gateway support is narrower: the pinned OpenShell runtime supports Linux amd64/arm64 and macOS arm64. Publishing a stable or development CLI release through the CLI release workflow produces `nemocua_<version>_<os>_<arch>.tar.gz`, checksums, installer scripts, and the `noca-cli.tar.gz` guidance-skill archive. Binary metadata includes version, source commit, and build date; distributions include license and notice material.
+CLI releases build Linux and macOS archives for amd64 and arm64. Managed gateway support is narrower: the pinned OpenShell runtime supports Linux amd64/arm64 and macOS arm64. Publishing a stable or development CLI release through the CLI release workflow produces `noca_<version>_<os>_<arch>.tar.gz`, checksums, installer scripts, and the `noca-cli.tar.gz` guidance-skill archive. Binary metadata includes version, source commit, and build date; distributions include license and notice material.
 
-CLI and signed controller packages use [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Controller archive/manifest pairs can accompany CLI `v<version>` releases or controller-only `services-v<version>` releases; archives use the `nemocua-controllers-<platform>-v<version>` prefix. The controller source and native build scripts live under `controllers/` in this repository.
+CLI and signed controller packages use [NVIDIA/NOCA GitHub Releases](https://github.com/NVIDIA/NOCA/releases). Controller archive/manifest pairs can accompany CLI `v<version>` releases or controller-only `services-v<version>` releases; archives use the `noca-controllers-<platform>-v<version>` prefix. The controller source and native build scripts live under `controllers/` in this repository.
 
 CLI releases also qualify and publish signed native/Lite agent images for Linux AMD64 and ARM64, with image digests recorded in `agent-image.json`. Native/Lite agent images use `ghcr.io/nvidia/noca`; image signature verification is enabled by default. `--skip-image-verification` explicitly permits unsigned development images. The optional Codex image is pinned to `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`. Image selection, pull policy, and verification are separate controls.
 
-The CLI binary, deployed agent image, target controller package, and model configuration have independent versions and lifecycles. Installing another CLI release does not replace the runtime in an existing sandbox or redeploy target controllers. Pin installer versions with `NEMOCUA_INSTALL_VERSION` or `NEMOCUA_AGENT_SKILL_VERSION` when the latest repository release is not a CLI release.
+The CLI binary, deployed agent image, target controller package, and model configuration have independent versions and lifecycles. Installing another CLI release does not replace the runtime in an existing sandbox or redeploy target controllers. Pin installer versions with `NOCA_INSTALL_VERSION` or `NOCA_AGENT_SKILL_VERSION` when the latest repository release is not a CLI release.
 
 Image-registry, model-provider, controller, and MCP credentials are configured independently. See [Installation](/docs/quickstart/installation) for CLI archives and [Agent images](/docs/docs/managed#images) for image verification and pull policies.
 
@@ -305,6 +305,10 @@ The session and request history live in `lite.sqlite3`, separate from autonomous
 The local coding agent manages reasoning, action sequencing, and visual context. The Lite runtime persists requests and screenshot artifacts; the local coding agent uses those observations to choose the next action. Use a fresh computer observation and its `state_id` when required by the action contract. See [Lite mode](/docs/docs/managed#lite).
 
 ### Task control
+
+![NOCA native task flow showing start, status, feedback, resume and result commands](../../assets/img/noca-message-schema.png)
+
+When a task needs input, use `noca task feedback list` to find the request ID. Answer with `noca task respond`, then resume with `noca task start` using the same task ID and omitting `--query`.
 
 #### Concurrent launch prevention
 
@@ -502,13 +506,13 @@ When screenshot parsing is enabled, the native agent sends a computer screenshot
 
 Managed clients address a fixed host-router endpoint. Route aliases select the provider, upstream model, request handler, and timeout. Sandbox network policy permits the router connection; it does not configure the provider or establish model access.
 
-The host router exposes a fixed API base and resolves model aliases per request. The packaged agent expects `nemocua/planning` and `nemocua/general`; an unconfigured router has no provider records or routes. Create those mappings explicitly using model IDs available to the provider account.
+The host router exposes a fixed API base and resolves model aliases per request. The packaged agent expects `noca/planning` and `noca/general`; an unconfigured router has no provider records or routes. Create those mappings explicitly using model IDs available to the provider account.
 
 ```bash
 # Run in a shell where NVIDIA_API_KEY is already exported.
 noca router provider create --name nvidia-prod --type nvidia --from-existing
-noca router route add --alias nemocua/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
-noca router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
+noca router route add --alias noca/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
+noca router route add --alias noca/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 noca router start
 noca router probe <sandbox-id>
 ```
@@ -563,7 +567,7 @@ client = OpenAI(
     api_key="unused",
 )
 response = client.chat.completions.create(
-    model="nemocua/general",
+    model="noca/general",
     messages=[{"role": "user", "content": "Reply OK"}],
 )
 ```
@@ -572,18 +576,18 @@ An optional `X-Model-Id` header takes precedence over the body model. Model para
 
 #### Configuration example
 
-The CLI persists these provider/route fields in `~/.nemocua/router.yaml`. Replace model placeholders with IDs available to the configured account:
+The CLI persists these provider/route fields in `~/.noca/router.yaml`. Replace model placeholders with IDs available to the configured account:
 
 ```yaml
 listen: ":8090"
 public_url: http://host.openshell.internal:8090/v1
 routes:
-  nemocua/planning:
+  noca/planning:
     provider: nvidia-prod
     model: <available-model-id>
     capability: chat
     timeout: 60
-  nemocua/general:
+  noca/general:
     provider: nvidia-prod
     model: <available-vision-model-id>
     capability: chat
@@ -621,7 +625,7 @@ An omitted `public_url` uses the same fixed endpoint; it is not computed from an
 
 ### Local state
 
-The default host state root is `~/.nemocua/`. `--config` selects the CLI configuration file; it does not relocate every registry. `NEMOCUA_CREDENTIAL_ROOT` overrides paths resolved through the shared config/credential root; some runtime-managed paths remain under their explicit home directories.
+The default host state root is `~/.noca/`. `--config` selects the CLI configuration file; it does not relocate every registry. `NOCA_CREDENTIAL_ROOT` overrides paths resolved through the shared config/credential root; some runtime-managed paths remain under their explicit home directories.
 
 #### Host state
 
@@ -646,11 +650,11 @@ The default host state root is `~/.nemocua/`. `--config` selects the CLI configu
 | Sandbox path | Purpose |
 |---|---|
 | `/app/config/config.toml` | Runtime models, controllers, parser, and limits; linking updates controller settings and trust. |
-| `/sandbox/.nemocua/mcp/` | Synchronized MCP registry and protected relay socket. |
-| `/app/.nemocua_runs/tasks.sqlite3` | Autonomous tasks, plans, checkpoints, feedback, and audit events. |
-| `/app/.nemocua_runs/lite.sqlite3` | Lite sessions and request history. |
-| `/app/.nemocua_runs/` | Runtime-managed artifacts and per-task diagnostics, including `<task-id>/agent.log`. |
-| `/tmp/nemocua-agent-<uid>/` | Task-specific local command workspaces. These are temporary and do not replace durable task history. |
+| `/sandbox/.noca/mcp/` | Synchronized MCP registry and protected relay socket. |
+| `/app/.noca_runs/tasks.sqlite3` | Autonomous tasks, plans, checkpoints, feedback, and audit events. |
+| `/app/.noca_runs/lite.sqlite3` | Lite sessions and request history. |
+| `/app/.noca_runs/` | Runtime-managed artifacts and per-task diagnostics, including `<task-id>/agent.log`. |
+| `/tmp/noca-agent-<uid>/` | Task-specific local command workspaces. These are temporary and do not replace durable task history. |
 
 State has three independent lifetimes: host registries persist between CLI invocations, sandbox databases/artifacts remain until sandbox removal, and installed controllers/target files remain on the target. A host registry record contains metadata, not a backup of the other two stores. See [Diagnostics](/docs/docs/diagnostics#evidence-locations) for evidence locations.
 

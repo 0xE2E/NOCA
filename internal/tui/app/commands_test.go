@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

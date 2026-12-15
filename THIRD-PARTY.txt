@@ -1,7 +1,7 @@
 THIRD-PARTY NOTICES — NOCA agent container
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 NVIDIA-authored agent code: Apache-2.0. Third-party terms are retained below.
-Source and build recipe: https://github.com/NVIDIA/NemoCUA/tree/main/agent
+Source and build recipe: https://github.com/NVIDIA/NOCA/tree/main/agent
 This software is based in part on the work of the Independent JPEG Group.
 Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 FreeType is used under FTL; libzstd is used under its BSD-3-Clause option.

@@ -70,9 +70,9 @@ Linux controller startup checks for Chrome/Chromium and its dependencies; restar
 
 #### Windows
 
-Setup uses `BROWSER_EXECUTABLE_PATH` if it names an existing browser. Otherwise, setup downloads **Chromium for Windows x64** to `C:\nemocua-browsers\chromium\chrome-win\chrome.exe` when that dedicated copy is absent. An existing copy is reused.
+Setup uses `BROWSER_EXECUTABLE_PATH` if it names an existing browser. Otherwise, setup downloads **Chromium for Windows x64** to `C:\noca-browsers\chromium\chrome-win\chrome.exe` when that dedicated copy is absent. An existing copy is reused.
 
-`NEMOCUA_BROWSER_ROOT` changes the installation root; `NEMOCUA_CHROMIUM_URL` overrides the download URL.
+`NOCA_BROWSER_ROOT` changes the installation root; `NOCA_CHROMIUM_URL` overrides the download URL.
 
 #### macOS
 
@@ -94,7 +94,7 @@ Browser settings belong to the target controller environment. Setting them only 
 
 The CLI first requests release assets anonymously. If a private release returns HTTP 401, 403, or 404, it retries with `GH_TOKEN`, then `GITHUB_TOKEN`, then an available `gh auth` credential. Supply a token through your credential source when needed; installing GitHub CLI is optional. [Image registry authentication](/docs/docs/managed#image-registry-access) is separate.
 
-The CLI resolves signed controller packages from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), not from a package registry. Controller packages can use `services-v<version>` or CLI `v<version>` release tags. Archives are named `nemocua-controllers-<platform>-v<version>.tar.gz` for Linux/macOS or `.zip` for Windows, with a matching signed `.manifest.json`.
+The CLI resolves signed controller packages from [NVIDIA/NOCA Releases](https://github.com/NVIDIA/NOCA/releases), not from a package registry. Controller packages can use `services-v<version>` or CLI `v<version>` release tags. Archives are named `noca-controllers-<platform>-v<version>.tar.gz` for Linux/macOS or `.zip` for Windows, with a matching signed `.manifest.json`.
 
 Published package platforms are Linux amd64/arm64, Windows amd64, and macOS arm64. A release must contain the archive and manifest for the detected target platform. The CLI performs controller-package signature verification itself; this path does not require the Cosign executable used for native/Lite agent images.
 
@@ -116,7 +116,7 @@ Each archive must have its matching signed `.manifest.json` asset. The CLI verif
 noca vm create
 ```
 
-`vm create` provisions a local Ubuntu 24.04 Multipass VM with Xfce, TigerVNC, noVNC, Epiphany, and the Chrome/Chromium browser required by controllers. It deploys the signed controllers, stores generated SSH/VNC credentials, and starts a detached localhost noVNC tunnel. It clones the reusable `nemocua-vm-base` and regenerates SSH, desktop, and controller credentials for each clone. The base must be stopped before reuse; a running base is rejected.
+`vm create` provisions a local Ubuntu 24.04 Multipass VM with Xfce, TigerVNC, noVNC, Epiphany, and the Chrome/Chromium browser required by controllers. It deploys the signed controllers, stores generated SSH/VNC credentials, and starts a detached localhost noVNC tunnel. It clones the reusable `noca-vm-base` and regenerates SSH, desktop, and controller credentials for each clone. The base must be stopped before reuse; a running base is rejected.
 
 ```text
 created vm vm-... at 192.168.2.x

@@ -18,7 +18,10 @@ import (
 	"strings"
 )
 
-const managedServicePrefix = "com.nvidia.nemocua.openshell."
+const (
+	managedServicePrefix = "com.nvidia.noca.openshell."
+	linuxServicePrefix   = "noca-openshell-"
+)
 
 // ServiceState is a read-only observation from launchd, systemd, or the
 // standalone fallback. Ownership is established separately from these fields.
@@ -330,7 +333,7 @@ func (s systemStateInspector) systemdServices(ctx context.Context) ([]ServiceSta
 	var identities []string
 	for _, line := range strings.Split(string(out), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) > 0 && strings.HasPrefix(fields[0], "nemocua-openshell-") && strings.HasSuffix(fields[0], ".service") {
+		if len(fields) > 0 && strings.HasPrefix(fields[0], linuxServicePrefix) && strings.HasSuffix(fields[0], ".service") {
 			identities = append(identities, fields[0])
 		}
 	}
@@ -374,7 +377,7 @@ func installedSystemdServices(seen map[string]struct{}) []ServiceState {
 	var states []ServiceState
 	for _, entry := range entries {
 		identity := entry.Name()
-		if !strings.HasPrefix(identity, "nemocua-openshell-") || !strings.HasSuffix(identity, ".service") {
+		if !strings.HasPrefix(identity, linuxServicePrefix) || !strings.HasSuffix(identity, ".service") {
 			continue
 		}
 		if _, ok := seen[identity]; ok {

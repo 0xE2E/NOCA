@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 )
 
 func init() {

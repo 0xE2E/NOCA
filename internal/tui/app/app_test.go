@@ -5,8 +5,8 @@ package app
 
 import (
 	"context"
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/muesli/termenv"
 	"os"
@@ -221,13 +221,13 @@ func TestHeaderBrandRendersAboveBodyWithoutSandboxChip(t *testing.T) {
 	header := strings.Join(lines[:3], "\n")
 	footer := strings.Join(lines[len(lines)-2:], "\n")
 	if !strings.Contains(header, "NOCA CLI") {
-		t.Fatalf("header missing NeMoCUA brand:\n%s", header)
+		t.Fatalf("header missing NOCA brand:\n%s", header)
 	}
 	if strings.Contains(header, "sandbox:") || strings.Contains(header, "grace-pipeline-20260520132317") {
 		t.Fatalf("header should not render sandbox row:\n%s", header)
 	}
 	if strings.Contains(footer, "NOCA CLI") {
-		t.Fatalf("footer should not render NeMoCUA brand:\n%s", footer)
+		t.Fatalf("footer should not render NOCA brand:\n%s", footer)
 	}
 	if strings.Contains(footer, "sandbox: grace-pipeline-20260520132317") {
 		t.Fatalf("footer should not add a sandbox context row:\n%s", footer)
@@ -679,7 +679,7 @@ func TestSandboxInspectDoesNotMoveLowerLogPane(t *testing.T) {
 		Sandboxes: []state.Sandbox{{
 			ID:           "sbx-live",
 			Name:         "sbx-live",
-			Image:        "nemocua-ubuntu-24.04",
+			Image:        "noca-ubuntu-24.04",
 			Region:       "local",
 			Gateway:      "openshell",
 			State:        state.SandboxReady,
@@ -695,7 +695,7 @@ func TestSandboxInspectDoesNotMoveLowerLogPane(t *testing.T) {
 				Time:   now.Add(-8 * time.Second),
 				Level:  state.LogInfo,
 				Source: state.SourceSandboxMgr,
-				Msg:    "[progress] checking nvcr.io pull access for nvcr.io/nemocua:test",
+				Msg:    "[progress] checking nvcr.io pull access for nvcr.io/noca:test",
 				Fields: map[string]string{"sbx": "sbx-live"},
 			},
 			{
@@ -750,7 +750,7 @@ func TestInferenceLowerPaneMirrorsRecentRequestTelemetry(t *testing.T) {
 		AuthStatus: "ok",
 		Build:      "test",
 		Routes: []state.Route{{
-			Alias:      "nemocua/planning",
+			Alias:      "noca/planning",
 			ProviderID: state.ProviderNVIDIA,
 			Model:      "aws/anthropic/bedrock-claude-opus-4-6",
 		}},
@@ -758,7 +758,7 @@ func TestInferenceLowerPaneMirrorsRecentRequestTelemetry(t *testing.T) {
 			Time:   now.Add(-3 * time.Second),
 			Method: "POST",
 			Path:   "/chat/completions",
-			Alias:  "nemocua/planning",
+			Alias:  "noca/planning",
 			Model:  "aws/anthropic/bedrock-claude-opus-4-6",
 			LatMS:  3278,
 			Status: "2xx",
@@ -772,13 +772,13 @@ func TestInferenceLowerPaneMirrorsRecentRequestTelemetry(t *testing.T) {
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("4")})
 
 	view := stripANSI(model.View())
-	if !strings.Contains(view, "Logs · inference nemocua/planning") {
+	if !strings.Contains(view, "Logs · inference noca/planning") {
 		t.Fatalf("inference view missing route-scoped log pane:\n%s", limitLines(view, 60))
 	}
 	if strings.Contains(view, "no matching logs yet") {
 		t.Fatalf("inference lower log pane ignored recent request telemetry:\n%s", limitLines(view, 60))
 	}
-	if !strings.Contains(view, "POST /chat/completions") || !strings.Contains(view, "route=nemocua/planning") {
+	if !strings.Contains(view, "POST /chat/completions") || !strings.Contains(view, "route=noca/planning") {
 		t.Fatalf("inference lower log pane missing recent request details:\n%s", limitLines(view, 60))
 	}
 }
@@ -792,7 +792,7 @@ func TestLowerLogLineClampsLongOutputToOneTerminalRow(t *testing.T) {
 		Msg: strings.Repeat("2026-04-25 04:10:57.130 | WARNING | app.workflow.parallel_executor:stream_output:884 - ", 5) +
 			"Navigation attempt failed because browser startup timeout " + strings.Repeat("x", 400),
 		Fields: map[string]string{
-			"model": "nemocua/cua",
+			"model": "noca/cua",
 			"phase": "executing",
 			"sbx":   "cosmic-kernel-20260424222713",
 		},

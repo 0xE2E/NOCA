@@ -17,7 +17,7 @@ noca mcp list
 
 Choose either `--url` or `--command`. An SSE URL ends in `/sse`. Pass stdio arguments after `--`; `--cwd` sets the working directory on the selected execution host. The executable and dependencies must exist there. Supply a capability summary of at most 600 characters. Use `--replace` to replace a registration and `mcp remove <name>` to remove it.
 
-Registrations default to `~/.nemocua/mcp/servers.yaml`. Registry-oriented commands accept `--registry`; managed relay synchronization uses the default registry.
+Registrations default to `~/.noca/mcp/servers.yaml`. Registry-oriented commands accept `--registry`; managed relay synchronization uses the default registry.
 
 ## Execution location and credentials
 
@@ -73,7 +73,7 @@ flowchart LR
     Relay --> SFTP[Target SSH/SFTP for artifacts]
 ```
 
-A linked native sandbox receives a managed relay worker using launchd on macOS or a systemd user service on Linux. The host connects into the sandbox through OpenShell SSH and serves the protected socket at `/sandbox/.nemocua/mcp/relay/socket`.
+A linked native sandbox receives a managed relay worker using launchd on macOS or a systemd user service on Linux. The host connects into the sandbox through OpenShell SSH and serves the protected socket at `/sandbox/.noca/mcp/relay/socket`.
 
 ```bash
 noca mcp relay cua-1

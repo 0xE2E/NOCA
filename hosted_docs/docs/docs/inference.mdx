@@ -11,26 +11,26 @@ The packaged sandbox configuration requests these exact aliases:
 
 | Alias | Consumer and configuration | Request sent to the host router |
 | --- | --- | --- |
-| `nemocua/planning` | Native `models.planner.model`; task planning | `/v1/chat/completions` by default |
-| `nemocua/general` | Native `models.default.model`; fallback for `computer_use`, `browser_use`, `terminal_use`, and `vision` | `/v1/chat/completions` by default |
-| `nemocua/general` | Codex model, taken from the sandbox's default model configuration | `/v1/responses` |
-| `nemocua/parser` | Native/Lite `parser.model`, when `parser.enabled = true` | `/v1/completions` with an `image` field and a parser-capability route |
+| `noca/planning` | Native `models.planner.model`; task planning | `/v1/chat/completions` by default |
+| `noca/general` | Native `models.default.model`; fallback for `computer_use`, `browser_use`, `terminal_use`, and `vision` | `/v1/chat/completions` by default |
+| `noca/general` | Codex model, taken from the sandbox's default model configuration | `/v1/responses` |
+| `noca/parser` | Native/Lite `parser.model`, when `parser.enabled = true` | `/v1/completions` with an `image` field and a parser-capability route |
 
-Native model entries default to `api = "chat"`; an explicitly configured native `api = "responses"` uses the Responses API. Codex's packaged provider uses `wire_api = "responses"`. When native and Codex sandboxes share the default `nemocua/general` alias, its upstream must accept the request APIs used by both. A Chat Completions-only provider is insufficient for Codex.
+Native model entries default to `api = "chat"`; an explicitly configured native `api = "responses"` uses the Responses API. Codex's packaged provider uses `wire_api = "responses"`. When native and Codex sandboxes share the default `noca/general` alias, its upstream must accept the request APIs used by both. A Chat Completions-only provider is insufficient for Codex.
 
 These are router lookup names, not downloadable models or provider model IDs. Both reasoning aliases can resolve to the same upstream model. The router configuration is shared by sandboxes using this host router; updating an alias changes routing for subsequent requests from every consumer of that alias.
 
-Lite's direct computer, browser, and terminal requests use no reasoning-model route. Its caller supplies reasoning and action selection. Configure `nemocua/parser` only if enabling screenshot parsing.
+Lite's direct computer, browser, and terminal requests use no reasoning-model route. Its caller supplies reasoning and action selection. Configure `noca/parser` only if enabling screenshot parsing.
 
 ## Configure a provider and aliases
 
-For the following NVIDIA example, make `NVIDIA_API_KEY` available to the CLI process and use model IDs authorized for that account. Replace `<planning-model-id>` and `<vision-model-id>` with the provider's exact IDs. The model selected for `nemocua/general` must accept screenshot image input and the task's tool calls:
+For the following NVIDIA example, make `NVIDIA_API_KEY` available to the CLI process and use model IDs authorized for that account. Replace `<planning-model-id>` and `<vision-model-id>` with the provider's exact IDs. The model selected for `noca/general` must accept screenshot image input and the task's tool calls:
 
 ```bash
 noca router provider create --name nvidia-prod --type nvidia --from-existing
-noca router route add --alias nemocua/planning --provider nvidia-prod \
+noca router route add --alias noca/planning --provider nvidia-prod \
   --model '<planning-model-id>' --timeout 60
-noca router route add --alias nemocua/general --provider nvidia-prod \
+noca router route add --alias noca/general --provider nvidia-prod \
   --model '<vision-model-id>' --timeout 60
 noca router start
 ```
@@ -58,7 +58,7 @@ Choose one credential source when creating or updating a provider:
 | `--api-key-stdin` | Read one nonempty key line, at most 8192 bytes, into this CLI process |
 | `--api-key-ref REFERENCE` | Resolve a Linux saved credential on the host |
 
-Raw `--api-key` values are rejected. Environment-variable names and saved references can be persisted; raw provider keys are not saved in `~/.nemocua/router.yaml`.
+Raw `--api-key` values are rejected. Environment-variable names and saved references can be persisted; raw provider keys are not saved in `~/.noca/router.yaml`.
 
 ```bash
 noca router provider update nvidia-prod --api-key-stdin < /path/to/private-key-file
@@ -72,10 +72,10 @@ If a running owned router is restarted by the update, it inherits that process's
 noca router provider list
 noca router provider update nvidia-prod --base-url https://integrate.api.nvidia.com
 noca router route list
-noca router route update nemocua/general --model '<vision-model-id>' --timeout 90
+noca router route update noca/general --model '<vision-model-id>' --timeout 90
 ```
 
-A route maps an alias to a provider registration, upstream model ID, request-handler capability, and timeout. `router route add` defaults to `--capability chat` and `--timeout 60`. Use `chat` for both Chat Completions and Responses forwarding; use `parser` for `nemocua/parser`. Requests select the alias through `X-Model-Id` when present, otherwise through the request body's `model` field. The router replaces the alias with the configured upstream model.
+A route maps an alias to a provider registration, upstream model ID, request-handler capability, and timeout. `router route add` defaults to `--capability chat` and `--timeout 60`. Use `chat` for both Chat Completions and Responses forwarding; use `parser` for `noca/parser`. Requests select the alias through `X-Model-Id` when present, otherwise through the request body's `model` field. The router replaces the alias with the configured upstream model.
 
 | Request API | Forwarding behavior |
 | --- | --- |
@@ -98,7 +98,7 @@ Deploy Omniparser to an accessible inference endpoint and configure its route. F
 noca router provider create --name screen-parser --type nvcf \
   --base-url 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/<function-id>' \
   --from-existing
-noca router route add --alias nemocua/parser --provider screen-parser \
+noca router route add --alias noca/parser --provider screen-parser \
   --model omni-parser --capability parser --timeout 30
 noca sandbox edit cua-1 --parser
 ```
@@ -114,11 +114,11 @@ noca router status
 noca router probe cua-1
 ```
 
-Run the probe before the sandbox's first autonomous task and after gateway/router recovery or changes to managed router access. It starts the router if needed, repairs its managed sandbox-policy block and router URLs, and checks sandbox HTTP access through OpenShell. The request uses `X-Model-Id: nemocua/_probe` at `/v1/chat/completions`; the router returns a built-in response without calling a provider. No user-created `nemocua/_probe` route is needed.
+Run the probe before the sandbox's first autonomous task and after gateway/router recovery or changes to managed router access. It starts the router if needed, repairs its managed sandbox-policy block and router URLs, and checks sandbox HTTP access through OpenShell. The request uses `X-Model-Id: noca/_probe` at `/v1/chat/completions`; the router returns a built-in response without calling a provider. No user-created `noca/_probe` route is needed.
 
 A successful probe does not validate an upstream key, model, quota, parser deployment, Codex Responses compatibility, or target-controller health. After it succeeds, use a real model-backed task or parser request to exercise those dependencies.
 
-Router status and the TUI expose routes, recent requests, and available traffic/latency metrics. Process diagnostics are in `~/.nemocua/router.log`. A port conflict fails rather than selecting another port or terminating an unverified process. Use `router stop` and `router start` for lifecycle control.
+Router status and the TUI expose routes, recent requests, and available traffic/latency metrics. Process diagnostics are in `~/.noca/router.log`. A port conflict fails rather than selecting another port or terminating an unverified process. Use `router stop` and `router start` for lifecycle control.
 
 The router's `GET /health` endpoint reports HTTP 503 with `credential_unavailable` when it cannot obtain required credentials. A `credential_reload_pending` indication means a credential reload failed while the router retained its preceding working configuration. Correct the credential source and inspect status again; a running process alone does not establish that a new configuration took effect.
 

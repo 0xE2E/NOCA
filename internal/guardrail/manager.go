@@ -21,9 +21,9 @@ import (
 	"strings"
 	"time"
 
-	guardrailassets "github.com/NVIDIA/NemoCUA/examples/guardrails"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
+	guardrailassets "github.com/NVIDIA/NOCA/examples/guardrails"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/systemcmd"
 )
 
 var dockerExecutablePath = systemcmd.DockerPath
@@ -69,10 +69,10 @@ func (m Manager) credentialStore() *credentials.Store {
 }
 
 const (
-	imageName       = "nemocua/guardrails:0.24.1-py3.12"
-	containerName   = "nemocua-guardrail"
-	containerLabel  = "com.nemocua.component=guardrails"
-	containerPolicy = "/opt/nemocua/guardrails/policy"
+	imageName       = "noca/guardrails:0.24.1-py3.12"
+	containerName   = "noca-guardrail"
+	containerLabel  = "com.noca.component=guardrails"
+	containerPolicy = "/opt/noca/guardrails/policy"
 	containerPort   = "8000"
 )
 
@@ -288,7 +288,7 @@ type dockerContainer struct {
 }
 
 func (c dockerContainer) owned() bool {
-	return c.Name == "/"+containerName && c.Config.Image == imageName && c.Config.Labels["com.nemocua.component"] == "guardrails"
+	return c.Name == "/"+containerName && c.Config.Image == imageName && c.Config.Labels["com.noca.component"] == "guardrails"
 }
 
 func dockerOutput(ctx context.Context, extraEnv []string, args ...string) ([]byte, error) {
@@ -440,7 +440,7 @@ func (m Manager) checkExistingServer(ctx context.Context, cfg Config) (bool, err
 	}
 	if container != nil {
 		if !container.owned() {
-			return false, fmt.Errorf("container %s already exists and is not managed by NeMoCUA", containerName)
+			return false, fmt.Errorf("container %s already exists and is not managed by NOCA", containerName)
 		}
 		if container.State.Running {
 			if m.configServed(ctx, cfg) {
@@ -525,7 +525,7 @@ func (m Manager) Stop(ctx context.Context) (bool, error) {
 		return false, m.releaseRuntimeCredential()
 	}
 	if !container.owned() {
-		return false, fmt.Errorf("refusing to stop container %s: it is not managed by NeMoCUA", containerName)
+		return false, fmt.Errorf("refusing to stop container %s: it is not managed by NOCA", containerName)
 	}
 	if !container.State.Running {
 		return false, m.releaseRuntimeCredential()
@@ -572,10 +572,10 @@ func secureGuardrailArguments(args []string, file string) []string {
 			break
 		}
 	}
-	options := []string{"--mount", "type=bind,src=" + file + ",dst=/run/nemocua-api-key,readonly", "--entrypoint", "python"}
+	options := []string{"--mount", "type=bind,src=" + file + ",dst=/run/noca-api-key,readonly", "--entrypoint", "python"}
 	prefix := append([]string{}, args[:imageIndex]...)
 	prefix = append(prefix, options...)
-	wrapper := "import os,pathlib;os.environ['NVIDIA_API_KEY']=pathlib.Path('/run/nemocua-api-key').read_text();os.execvp('nemoguardrails',['nemoguardrails',*__import__('sys').argv[1:]])"
+	wrapper := "import os,pathlib;os.environ['NVIDIA_API_KEY']=pathlib.Path('/run/noca-api-key').read_text();os.execvp('nemoguardrails',['nemoguardrails',*__import__('sys').argv[1:]])"
 	prefix = append(prefix, imageName, "-c", wrapper)
 	args = append(prefix, args[imageIndex+1:]...)
 	return args

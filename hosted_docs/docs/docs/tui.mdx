@@ -43,7 +43,7 @@ noca router probe <sandbox>
 noca tui
 ```
 
-Before model-backed tasks, configure provider credentials and `nemocua/planning` plus `nemocua/general` for native execution, or a Responses-compatible `nemocua/general` for Codex. Use the CLI when a setup option is not exposed by the form.
+Before model-backed tasks, configure provider credentials and `noca/planning` plus `noca/general` for native execution, or a Responses-compatible `noca/general` for Codex. Use the CLI when a setup option is not exposed by the form.
 
 ### Run a task
 
@@ -97,7 +97,7 @@ The feed includes collected CLI, bridge, sandbox-manager, SSH, and inference mes
 
 Open Inference with `4`. Select a route to inspect its provider, model, capability, and available latency/traffic metrics. Use `Tab` to switch panes and the footer actions to edit providers or routes.
 
-Native tasks use `nemocua/planning` and `nemocua/general` with Chat Completions by default. Codex uses `nemocua/general` through `/v1/responses`. Optional native/Lite parsing uses `nemocua/parser` with `--capability parser`. A router probe validates sandbox-to-router access; a real task or parser request is required to validate the upstream deployment. See [Inference](/docs/docs/inference).
+Native tasks use `noca/planning` and `noca/general` with Chat Completions by default. Codex uses `noca/general` through `/v1/responses`. Optional native/Lite parsing uses `noca/parser` with `--capability parser`. A router probe validates sandbox-to-router access; a real task or parser request is required to validate the upstream deployment. See [Inference](/docs/docs/inference).
 
 ## Settings
 

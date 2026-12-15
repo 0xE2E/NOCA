@@ -9,8 +9,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 )
 
 type commandHandler string
@@ -380,14 +380,14 @@ var commandCatalog = []commandSpec{
 	),
 	formCommand("cli.router.route.remove", "Router route remove", "route remove", state.SourceInference,
 		nil,
-		formFields(req("Route alias", "alias", "nemocua/planning")),
+		formFields(req("Route alias", "alias", "noca/planning")),
 		formTitle("Router Route Remove"),
 		selectedRouteAlias(),
 		withHandler(handlerRouterRouteRemove),
 	),
 	formCommand("cli.router.route.test", "Router route test selected", "route test", state.SourceInference,
 		argv(lit("router"), lit("route"), lit("test"), field("alias")),
-		formFields(req("Route alias", "alias", "nemocua/planning")),
+		formFields(req("Route alias", "alias", "noca/planning")),
 		formTitle("Router Route Test"),
 		runLabel("router route test"),
 		selectedRouteAlias(),
@@ -475,7 +475,7 @@ var commandCatalog = []commandSpec{
 		argv(lit("sandbox"), lit("model"), field("target"), lit("--set"), field("set")),
 		formFields(
 			req("Sandbox", "target", sandboxIDPlaceholder),
-			req("Alias mapping", "set", "nemocua/cua=nvidia/model"),
+			req("Alias mapping", "set", "noca/cua=nvidia/model"),
 		),
 		formTitle("Sandbox Model Set"),
 		runLabel("sandbox model set"),

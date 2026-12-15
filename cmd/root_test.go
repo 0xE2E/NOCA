@@ -178,20 +178,51 @@ func TestDefaultAPIKeyEnv(t *testing.T) {
 	}
 }
 
-func TestInitConfigReadsNeMoCUAServicesVersionFromEnvironment(t *testing.T) {
+func TestInitConfigReadsNOCAHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	oldCfgFile := cfgFile
+	cfgFile = ""
+	viper.Reset()
+	t.Cleanup(func() { cfgFile = oldCfgFile; viper.Reset() })
+
+	dir := filepath.Join(home, ".noca")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("noca_services_version: 0.0.66\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	initConfig()
+	if got := viper.ConfigFileUsed(); got != path {
+		t.Fatalf("config file = %q, want %q", got, path)
+	}
+}
+
+func TestNOCAServicesVersionEnvironmentOverridesConfig(t *testing.T) {
 	oldCfgFile := cfgFile
 	cfgFile = filepath.Join(t.TempDir(), "config.yaml")
 	viper.Reset()
-	t.Setenv("NEMOCUA_SERVICES_VERSION", "0.0.77")
+	t.Setenv("NOCA_SERVICES_VERSION", "")
 	t.Cleanup(func() {
 		cfgFile = oldCfgFile
 		viper.Reset()
 	})
 
+	if err := os.WriteFile(cfgFile, []byte("noca_services_version: 0.0.66\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	initConfig()
-
-	if got := viper.GetString("nemocua_services_version"); got != "0.0.77" {
-		t.Fatalf("nemocua_services_version = %q, want 0.0.77", got)
+	cmd := &cobra.Command{}
+	cmd.Flags().String(serviceTagFlagName, "", "")
+	if got := vmServiceVersionFromFlagOrConfig(cmd); got != "0.0.66" {
+		t.Fatalf("configured service version = %q, want 0.0.66", got)
+	}
+	t.Setenv("NOCA_SERVICES_VERSION", "0.0.77")
+	if got := vmServiceVersionFromFlagOrConfig(cmd); got != "0.0.77" {
+		t.Fatalf("service version with environment override = %q, want 0.0.77", got)
 	}
 }
 
@@ -224,7 +255,7 @@ func TestInitConfigReadsGitHubReleaseAndBothS3EnvironmentNames(t *testing.T) {
 			viper.Reset()
 			t.Cleanup(func() { cfgFile = oldCfgFile; viper.Reset() })
 			t.Setenv("SERVICE_RELEASE_API_URL", "https://mirror.example/releases")
-			t.Setenv(servicePackageS3URIEnv, tc.current)
+			t.Setenv("NOCA_SERVICE_PACKAGE_S3_BASE_URI", tc.current)
 			t.Setenv("SERVICE_PACKAGE_S3_BASE_URI", tc.legacy)
 			initConfig()
 			if got := viper.GetString("service_release_api_url"); got != "https://mirror.example/releases" {
@@ -237,16 +268,16 @@ func TestInitConfigReadsGitHubReleaseAndBothS3EnvironmentNames(t *testing.T) {
 	}
 }
 
-func TestReadmeMentionsNeMoCUAServicesVersionForBYOVM(t *testing.T) {
+func TestReadmeMentionsNOCAServicesVersionForBYOVM(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "docs", "cli", "README.md"))
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
 	text := string(data)
 	for _, fragment := range []string{
-		"nemocua_services_version",
+		"noca_services_version",
 		"unset, `noca vm add` resolves the latest compatible published service release",
-		"~/.nemocua/cache/services/",
+		"~/.noca/cache/services/",
 		"starts the packaged service binaries directly",
 	} {
 		if !strings.Contains(text, fragment) {

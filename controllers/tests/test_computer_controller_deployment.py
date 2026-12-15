@@ -91,7 +91,7 @@ class DeploymentTests(unittest.TestCase):
             executable(root / "venv/bin/python", '''#!/bin/sh
 case "$*" in
   "-m computer_controller.run_server")
-    printf '%s\\n' "$PWD" "$COMPUTER_INTERACTION_PORT" "$NEMOCUA_SERVICE_AUTH_TOKEN_FILE" > "$LAUNCH_CALLS/computer"
+    printf '%s\\n' "$PWD" "$COMPUTER_INTERACTION_PORT" "$NOCA_SERVICE_AUTH_TOKEN_FILE" > "$LAUNCH_CALLS/computer"
     ;;
 esac
 ''')
@@ -102,9 +102,9 @@ esac
             result = subprocess.run(["bash", "start.sh"], cwd=root, capture_output=True, text=True, encoding="utf-8",
                                     env=dict(os.environ, PATH=f"{root / 'bin'}:{os.environ['PATH']}",
                                              LAUNCH_CALLS=str(calls), XAUTHORITY=str(authority),
-                                             NEMOCUA_START_MODE="background", COMPUTER_INTERACTION_PORT="9999",
-                                             NEMOCUA_SERVICE_AUTH_TOKEN_FILE=str(root / "token"),
-                                             NEMOCUA_SERVICE_TLS_CERT_FILE="test-cert", NEMOCUA_SERVICE_TLS_KEY_FILE="test-key"))
+                                             NOCA_START_MODE="background", COMPUTER_INTERACTION_PORT="9999",
+                                             NOCA_SERVICE_AUTH_TOKEN_FILE=str(root / "token"),
+                                             NOCA_SERVICE_TLS_CERT_FILE="test-cert", NOCA_SERVICE_TLS_KEY_FILE="test-key"))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual((calls / "computer").read_text(encoding="utf-8").splitlines(),
                              [str(root.resolve()), "8000", str(root / "token")])

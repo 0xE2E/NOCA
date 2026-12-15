@@ -57,7 +57,7 @@ The native agent's `run --approve-tools` (exposed by the host CLI as `noca task 
 
 ## Skills
 
-A skill is a folder with a `SKILL.md`: a short description plus Markdown instructions, with an optional Verification section that says how to check the result. **Planning** skills change how a task is split into steps; **execution** skills explain how to do something within a step. The planner sees the catalog and can assign skills to steps. Executors get their step's skills in their instructions and can load others from their profile's catalog on demand. The assessor receives the Verification sections of the skills the planner assigned to each step. Set `NEMOCUA_SKILLS_DIR` to use a skills directory outside the package in place of the bundled skills.
+A skill is a folder with a `SKILL.md`: a short description plus Markdown instructions, with an optional Verification section that says how to check the result. **Planning** skills change how a task is split into steps; **execution** skills explain how to do something within a step. The planner sees the catalog and can assign skills to steps. Executors get their step's skills in their instructions and can load others from their profile's catalog on demand. The assessor receives the Verification sections of the skills the planner assigned to each step. Set `NOCA_SKILLS_DIR` to use a skills directory outside the package in place of the bundled skills.
 
 ## Where to go next
 

@@ -3,7 +3,7 @@ package mcphost
 
 import (
 	"fmt"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"strings"
 	"sync"
 	"testing"

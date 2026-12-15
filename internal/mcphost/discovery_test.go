@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -175,7 +175,7 @@ func TestModernRelayTaskConsentExecutesWithoutPerCallApproval(t *testing.T) {
 		message := callMessage(value{"a": 42})
 		message["id"] = id
 		metadata := relay.CopyValue(meta)
-		metadata["nemocua.relay"] = value{"call_id": "logical-call"}
+		metadata["noca.relay"] = value{"call_id": "logical-call"}
 		relay.Object(message["params"])["_meta"] = metadata
 		peer.message(t, "rpc", value{"op": "rpc", "message": message})
 		if reply := peer.read(t, "rpc"); relay.Object(relay.Object(reply["message"])["result"]) == nil {

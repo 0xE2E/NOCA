@@ -9,10 +9,10 @@ import "os"
 // by absolute path instead of installed on PATH. Never pass this to a sandbox.
 func HostEnvironment() []string {
 	environment := os.Environ()
-	if os.Getenv("NEMOCUA_CREDENTIAL_COMMAND") == "" {
+	if os.Getenv("NOCA_CREDENTIAL_COMMAND") == "" {
 		if executable, err := os.Executable(); err == nil {
-			environment = append(environment, "NEMOCUA_CREDENTIAL_COMMAND="+executable)
+			environment = append(environment, "NOCA_CREDENTIAL_COMMAND="+executable)
 		}
 	}
-	return append(environment, "NEMOCUA_CREDENTIAL_ROOT="+DefaultRoot())
+	return append(environment, "NOCA_CREDENTIAL_ROOT="+DefaultRoot())
 }

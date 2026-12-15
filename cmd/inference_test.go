@@ -10,12 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/managedgateway"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/router"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/managedgateway"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/router"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
 )
 
 // seedRouterConfig points the config dir at a temp HOME and writes a router
@@ -25,7 +25,7 @@ func seedRouterConfig(t *testing.T, routes map[string]router.Route) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	cfgPath := filepath.Join(home, ".nemocua", "router.yaml")
+	cfgPath := filepath.Join(home, ".noca", "router.yaml")
 	cfg := router.Config{
 		Listen: ":8090",
 		Providers: map[string]router.Provider{
@@ -61,10 +61,10 @@ func runRouteUpdate(t *testing.T, oldAlias, alias, provider, model, capability, 
 
 func TestRouterRouteUpdateAppliesCapability(t *testing.T) {
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityChat, Timeout: 60},
+		"noca/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityChat, Timeout: 60},
 	})
 
-	if err := runRouteUpdate(t, "nemocua/planning", "nemocua/planning", "nvidia", "cua-vl-72b", router.CapabilityParser, "90"); err != nil {
+	if err := runRouteUpdate(t, "noca/planning", "noca/planning", "nvidia", "cua-vl-72b", router.CapabilityParser, "90"); err != nil {
 		t.Fatalf("route update RunE error = %v", err)
 	}
 
@@ -72,9 +72,9 @@ func TestRouterRouteUpdateAppliesCapability(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	route, ok := updated.Routes["nemocua/planning"]
+	route, ok := updated.Routes["noca/planning"]
 	if !ok {
-		t.Fatal("route nemocua/planning missing after update")
+		t.Fatal("route noca/planning missing after update")
 	}
 	if route.Capability != router.CapabilityParser {
 		t.Fatalf("route capability = %q, want %q", route.Capability, router.CapabilityParser)
@@ -86,11 +86,11 @@ func TestRouterRouteUpdateAppliesCapability(t *testing.T) {
 
 func TestRouterRouteUpdatePreservesUnspecifiedFields(t *testing.T) {
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityParser, Timeout: 60},
+		"noca/planning": {Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityParser, Timeout: 60},
 	})
 
 	// Change only --timeout; everything else should be preserved.
-	if err := runRouteUpdate(t, "nemocua/planning", "", "", "", "", "120"); err != nil {
+	if err := runRouteUpdate(t, "noca/planning", "", "", "", "", "120"); err != nil {
 		t.Fatalf("route update RunE error = %v", err)
 	}
 
@@ -98,9 +98,9 @@ func TestRouterRouteUpdatePreservesUnspecifiedFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	route, ok := updated.Routes["nemocua/planning"]
+	route, ok := updated.Routes["noca/planning"]
 	if !ok {
-		t.Fatal("route nemocua/planning missing after update")
+		t.Fatal("route noca/planning missing after update")
 	}
 	if route.Provider != "nvidia" || route.Model != "cua-vl-72b" || route.Capability != router.CapabilityParser {
 		t.Fatalf("unspecified fields changed: %+v", route)
@@ -113,10 +113,10 @@ func TestRouterRouteUpdatePreservesUnspecifiedFields(t *testing.T) {
 func TestRouterRouteUpdateInvalidProviderLeavesRouteIntact(t *testing.T) {
 	original := router.Route{Provider: "nvidia", Model: "cua-vl-72b", Capability: router.CapabilityChat, Timeout: 60}
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": original,
+		"noca/planning": original,
 	})
 
-	err := runRouteUpdate(t, "nemocua/planning", "nemocua/planning", "does-not-exist", "cua-vl-72b", router.CapabilityChat, "60")
+	err := runRouteUpdate(t, "noca/planning", "noca/planning", "does-not-exist", "cua-vl-72b", router.CapabilityChat, "60")
 	if err == nil {
 		t.Fatal("expected error updating route with non-existent provider, got nil")
 	}
@@ -125,9 +125,9 @@ func TestRouterRouteUpdateInvalidProviderLeavesRouteIntact(t *testing.T) {
 	if loadErr != nil {
 		t.Fatalf("LoadConfig() error = %v", loadErr)
 	}
-	route, ok := reloaded.Routes["nemocua/planning"]
+	route, ok := reloaded.Routes["noca/planning"]
 	if !ok {
-		t.Fatal("route nemocua/planning was removed after a failed update")
+		t.Fatal("route noca/planning was removed after a failed update")
 	}
 	if route != original {
 		t.Fatalf("route mutated after failed update: got %+v, want %+v", route, original)
@@ -138,11 +138,11 @@ func TestRouterRouteUpdateAliasCollisionIsRejected(t *testing.T) {
 	routeA := router.Route{Provider: "nvidia", Model: "model-a", Capability: router.CapabilityChat, Timeout: 60}
 	routeB := router.Route{Provider: "nvidia", Model: "model-b", Capability: router.CapabilityParser, Timeout: 90}
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/a": routeA,
-		"nemocua/b": routeB,
+		"noca/a": routeA,
+		"noca/b": routeB,
 	})
 
-	err := runRouteUpdate(t, "nemocua/a", "nemocua/b", "nvidia", "model-a", router.CapabilityChat, "60")
+	err := runRouteUpdate(t, "noca/a", "noca/b", "nvidia", "model-a", router.CapabilityChat, "60")
 	if err == nil {
 		t.Fatal("expected error renaming route onto an existing alias, got nil")
 	}
@@ -151,13 +151,13 @@ func TestRouterRouteUpdateAliasCollisionIsRejected(t *testing.T) {
 	if loadErr != nil {
 		t.Fatalf("LoadConfig() error = %v", loadErr)
 	}
-	gotA, okA := reloaded.Routes["nemocua/a"]
+	gotA, okA := reloaded.Routes["noca/a"]
 	if !okA || gotA != routeA {
-		t.Fatalf("route nemocua/a changed or removed after rejected rename: got %+v (present=%v), want %+v", gotA, okA, routeA)
+		t.Fatalf("route noca/a changed or removed after rejected rename: got %+v (present=%v), want %+v", gotA, okA, routeA)
 	}
-	gotB, okB := reloaded.Routes["nemocua/b"]
+	gotB, okB := reloaded.Routes["noca/b"]
 	if !okB || gotB != routeB {
-		t.Fatalf("route nemocua/b clobbered after rejected rename: got %+v (present=%v), want %+v", gotB, okB, routeB)
+		t.Fatalf("route noca/b clobbered after rejected rename: got %+v (present=%v), want %+v", gotB, okB, routeB)
 	}
 }
 
@@ -199,7 +199,7 @@ func TestRouterProbeUsesManagedSandboxScope(t *testing.T) {
 	if !ensured || !repaired || !urlsRepaired {
 		t.Fatal("router startup, sandbox policy repair, or client URL repair was skipped")
 	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other", "sandbox", "exec"}
+	wantPrefix := []string{"--gateway", "noca-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other", "sandbox", "exec"}
 	if len(fake.args) < len(wantPrefix) || strings.Join(fake.args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
 		t.Fatalf("probe args = %#v, want prefix %#v", fake.args, wantPrefix)
 	}
@@ -230,7 +230,7 @@ func TestRouterProbeRejectsBindingDriftBeforeStartingRouter(t *testing.T) {
 
 func TestNewSupervisorKeepsRouterAvailableWhenManagedGatewayIsMissing(t *testing.T) {
 	cfgPath := seedRouterConfig(t, map[string]router.Route{
-		"nemocua/planning": {Provider: "nvidia", Model: "model", Capability: router.CapabilityChat, Timeout: 60},
+		"noca/planning": {Provider: "nvidia", Model: "model", Capability: router.CapabilityChat, Timeout: 60},
 	})
 	cfg, err := router.LoadConfig(cfgPath)
 	if err != nil {

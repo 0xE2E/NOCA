@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-rem NeMoCUA Controllers Start Script
+rem NOCA Controllers Start Script
 rem This script starts all services using Python directly
 
 echo ======================================
-echo NeMoCUA Controllers Start Script
+echo NOCA Controllers Start Script
 echo ======================================
 echo.
 
@@ -23,26 +23,26 @@ if not exist "venv" (
     exit /b 1
 )
 
-if "%NEMOCUA_SERVICE_TLS_CERT_FILE%"=="" (
-    echo ERROR: NEMOCUA_SERVICE_TLS_CERT_FILE and NEMOCUA_SERVICE_TLS_KEY_FILE are required.
+if "%NOCA_SERVICE_TLS_CERT_FILE%"=="" (
+    echo ERROR: NOCA_SERVICE_TLS_CERT_FILE and NOCA_SERVICE_TLS_KEY_FILE are required.
     exit /b 1
 )
-if "%NEMOCUA_SERVICE_TLS_KEY_FILE%"=="" (
-    echo ERROR: NEMOCUA_SERVICE_TLS_CERT_FILE and NEMOCUA_SERVICE_TLS_KEY_FILE are required.
+if "%NOCA_SERVICE_TLS_KEY_FILE%"=="" (
+    echo ERROR: NOCA_SERVICE_TLS_CERT_FILE and NOCA_SERVICE_TLS_KEY_FILE are required.
     exit /b 1
 )
 
-if "%NEMOCUA_BROWSER_ROOT%"=="" set "NEMOCUA_BROWSER_ROOT=C:\nemocua-browsers"
-if "%NEMOCUA_CHROMIUM_URL%"=="" set "NEMOCUA_CHROMIUM_URL=https://download-chromium.appspot.com/dl/Win_x64?type=snapshots"
-set "NEMOCUA_CHROMIUM_INSTALLER=%SCRIPT_DIR%install-nemocua-chromium.ps1"
-if "%BROWSER_USER_DATA_DIR%"=="" set "BROWSER_USER_DATA_DIR=%NEMOCUA_BROWSER_ROOT%\profile\default"
+if "%NOCA_BROWSER_ROOT%"=="" set "NOCA_BROWSER_ROOT=C:\noca-browsers"
+if "%NOCA_CHROMIUM_URL%"=="" set "NOCA_CHROMIUM_URL=https://download-chromium.appspot.com/dl/Win_x64?type=snapshots"
+set "NOCA_CHROMIUM_INSTALLER=%SCRIPT_DIR%install-noca-chromium.ps1"
+if "%BROWSER_USER_DATA_DIR%"=="" set "BROWSER_USER_DATA_DIR=%NOCA_BROWSER_ROOT%\profile\default"
 
 if defined BROWSER_EXECUTABLE_PATH if exist "%BROWSER_EXECUTABLE_PATH%" goto browser_ready
-set "BROWSER_EXECUTABLE_PATH=%NEMOCUA_BROWSER_ROOT%\chromium\chrome-win\chrome.exe"
+set "BROWSER_EXECUTABLE_PATH=%NOCA_BROWSER_ROOT%\chromium\chrome-win\chrome.exe"
 
-if exist "%NEMOCUA_CHROMIUM_INSTALLER%" (
+if exist "%NOCA_CHROMIUM_INSTALLER%" (
     echo Provisioning Chromium for browser service...
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%NEMOCUA_CHROMIUM_INSTALLER%"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%NOCA_CHROMIUM_INSTALLER%"
     if !errorlevel! neq 0 (
         echo ERROR: Chromium provisioning failed.
         exit /b 1
@@ -72,7 +72,7 @@ echo Starting Computer Interaction on port 8000...
 set "COMPUTER_INTERACTION_HIDE_CONSOLE=1"
 set "COMPUTER_INTERACTION_RELOAD=0"
 set "COMPUTER_INTERACTION_PORT=8000"
-if "%NEMOCUA_SERVICE_AUTH_TOKEN_FILE%"=="" set "NEMOCUA_SERVICE_AUTH_TOKEN_FILE=%SCRIPT_DIR%service-auth-token"
+if "%NOCA_SERVICE_AUTH_TOKEN_FILE%"=="" set "NOCA_SERVICE_AUTH_TOKEN_FILE=%SCRIPT_DIR%service-auth-token"
 start "Computer Interaction" /MIN /D "%SCRIPT_DIR%" "%SCRIPT_DIR%venv\Scripts\python.exe" -m computer_controller.run_server
 
 rem Start Terminal Controller

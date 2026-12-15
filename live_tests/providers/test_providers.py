@@ -129,8 +129,8 @@ class ProviderTests(unittest.TestCase):
 
     def test_manifest_cli_scalar_is_bounded_to_one_line(self):
         for value, expected in (('/opt/openshell', '/opt/openshell'),
-                                ('/Users/Test User/.nemocua/openshell', '/Users/Test User/.nemocua/openshell'),
-                                ("/Users/O'Neil/.nemocua/openshell", "/Users/O'Neil/.nemocua/openshell"),
+                                ('/Users/Test User/.noca/openshell', '/Users/Test User/.noca/openshell'),
+                                ("/Users/O'Neil/.noca/openshell", "/Users/O'Neil/.noca/openshell"),
                                 ('/Users/dev#1/openshell', '/Users/dev#1/openshell'),
                                 ("'/Users/O''Neil/openshell'", "/Users/O'Neil/openshell"),
                                 ("'/Users/Test #1/openshell'", '/Users/Test #1/openshell'),
@@ -206,7 +206,7 @@ class ProviderTests(unittest.TestCase):
     def test_cleanup_failure_retains_backup_and_gateway_until_recovery(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
-            state = home / '.nemocua'
+            state = home / '.noca'
             state.mkdir(mode=0o700)
             router = state / 'router.yaml'
             router.write_text('original config')
@@ -243,7 +243,7 @@ class ProviderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             def failed_provider(*args):
-                (home / '.nemocua' / run.BACKUP_NAME).mkdir(parents=True)
+                (home / '.noca' / run.BACKUP_NAME).mkdir(parents=True)
                 raise RuntimeError('cleanup failed')
             argv = ['run.py', 'anthropic', 'nvidia', '--vm', 'local', '--cli', '/fake/noca',
                     '--output', str(home / 'output')]
@@ -329,7 +329,7 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(any(cmd[1:4] == ['router', 'provider', 'create'] for cmd in commands))
         self.assertTrue(any(cmd[1:4] == ['router', 'route', 'add'] for cmd in commands))
         self.assertIn('--approve-tools', start)
-        self.assertFalse(any('nemocua_agent' in cmd for cmd in commands))
+        self.assertFalse(any('noca_agent' in cmd for cmd in commands))
         destroy_index = next(i for i, cmd in enumerate(commands) if cmd[-3:] == ['gateway', 'destroy', '--yes'])
         self.assertEqual(commands[destroy_index - 1][-2:], ['router', 'stop'])
         self.assertEqual(destroy_index, len(commands) - 1)

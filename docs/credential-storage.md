@@ -27,7 +27,7 @@ Create/unlock the default collection through the desktop's own controls. NOCA ne
 
 For an explicitly managed headless account, select `--backend systemd`. Root uses the system host key. Unprivileged use requires a systemd version and configuration supporting user credentials. `doctor` performs an actual encryption/decryption round trip and fails when unsupported. Backend selection cannot silently switch. A metadata backup alone cannot recover OS-encrypted secrets on another machine.
 
-The default metadata root is `~/.nemocua`. `--root` and `NEMOCUA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `noca` command, or the absolute `NEMOCUA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
+The default metadata root is `~/.noca`. `--root` and `NOCA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `noca` command, or the absolute `NOCA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
 
 ## Saved sources
 
@@ -93,7 +93,7 @@ A native sandbox receives only its service token, without the host reference, ba
 
 Secure Linux deployment requires a signed package with `credential-contract.json` version 1, SHA-256 token verification, and runtime TLS support. It uses noninteractive sudo, encrypts TLS keys over stdin, and installs a uniquely named systemd unit with `LoadCredentialEncrypted`. Authentication files contain token hashes. Lifecycle health checks receive the bearer token privately from the host store.
 
-The secure launcher uses `NEMOCUA_SECURE_CREDENTIALS=1`, `NEMOCUA_SERVICE_CREDENTIAL_FORMAT=sha256-v1`, and `NEMOCUA_SERVICE_*` authentication/TLS paths. Matching services must use these environment-variable names.
+The secure launcher uses `NOCA_SECURE_CREDENTIALS=1`, `NOCA_SERVICE_CREDENTIAL_FORMAT=sha256-v1`, and `NOCA_SERVICE_*` authentication/TLS paths. Matching services must use these environment-variable names.
 
 These are requirements enforced by the CLI installer. The current controller package builder does not emit `credential-contract.json`, and its middleware reads literal tokens rather than SHA-256 verifier files. Those packages fail secure Linux installation preflight. See [controller package compatibility](../controllers/docs/deployment.md#secure-linux-package-compatibility). Host credential conversion does not establish cleanup of remote installation copies or change Windows persistence.
 

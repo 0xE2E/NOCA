@@ -37,8 +37,8 @@ ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
 ENV OPENSHELL=true
 ENV HOME=/sandbox
-ENV NEMOCUA_SKILLS_DIR=/app/skills
-ENV NEMOCUA_AGENT_STATE_DIR=/app/.nemocua_runs
+ENV NOCA_SKILLS_DIR=/app/skills
+ENV NOCA_AGENT_STATE_DIR=/app/.noca_runs
 
 RUN mkdir -p /sandbox /app/config /app/workspace \
     && if ! getent group sandbox >/dev/null; then groupadd sandbox; fi \
@@ -63,14 +63,14 @@ RUN if [ -s /tmp/codex_config.toml ]; then \
 # Runtime code and login startup files are immutable to workload processes.
 # Keep data/configuration directories writable without making /app or HOME
 # writable: a peer must not inject Python modules or a login-shell startup file.
-RUN mkdir -p /app/.nemocua_runs /app/.codex /sandbox/.nemocua /sandbox/logs /sandbox/workspace \
+RUN mkdir -p /app/.noca_runs /app/.codex /sandbox/.noca /sandbox/logs /sandbox/workspace \
     && chown root:root /app /sandbox /sandbox/.bashrc /sandbox/.profile \
     && chmod 755 /app /sandbox \
     && chmod 644 /sandbox/.bashrc /sandbox/.profile \
     && chown root:sandbox /app/runtime.env \
     && chmod 640 /app/runtime.env \
-    && chown -R sandbox:sandbox /app/config /app/workspace /app/.nemocua_runs /app/.codex \
-        /sandbox/.nemocua /sandbox/logs /sandbox/workspace
+    && chown -R sandbox:sandbox /app/config /app/workspace /app/.noca_runs /app/.codex \
+        /sandbox/.noca /sandbox/logs /sandbox/workspace
 
 USER sandbox
 

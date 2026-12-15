@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 var isVMCreateTTY = func(w io.Writer) bool {

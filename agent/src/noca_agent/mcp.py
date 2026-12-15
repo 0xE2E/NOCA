@@ -158,7 +158,7 @@ def connection_error(server: str, error: Exception) -> MCPConnectionError | MCPE
             return MCPConnectionError(server, item.code)
         from mcp.shared.exceptions import MCPError
         if isinstance(item, MCPError) and isinstance(item.error.data, dict):
-            code = item.error.data.get("nemocua_mcp_code")
+            code = item.error.data.get("noca_mcp_code")
             variable = item.error.data.get("variable")
             if code in {"mcp_environment_missing", "mcp_environment_invalid"} and isinstance(variable, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", variable):
                 return MCPEnvironmentError(variable, code)

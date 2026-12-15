@@ -9,9 +9,9 @@ from pydantic_ai import Tool
 from pydantic import ValidationError
 from pydantic_ai.profiles.openai import OpenAIJsonSchemaTransformer
 
-from nemocua_agent.interaction import ComputerInteraction
-from nemocua_agent.planner import Plan, Assessment
-from nemocua_agent.tool_schemas import TaggedUnionJsonSchemaTransformer
+from noca_agent.interaction import ComputerInteraction
+from noca_agent.planner import Plan, Assessment
+from noca_agent.tool_schemas import TaggedUnionJsonSchemaTransformer
 
 
 class TaggedUnionSchemaTests(unittest.TestCase):

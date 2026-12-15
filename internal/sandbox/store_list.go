@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 func (m *Manager) sandboxListBaseline() ([]Record, map[string]struct{}, error) {
@@ -61,7 +61,7 @@ func recoveredSandboxRecord(live liveSandbox, installationID, gatewayName, gatew
 		Mode:              "managed",
 		CreatedAt:         now,
 		UpdatedAt:         now,
-		NeMoCUAVersion:    compat.NeMoCUAVersion,
+		NOCAVersion:       compat.NOCAVersion,
 		OpenShellVersion:  compat.OpenShellVersion,
 		HostPlatform:      platformForCompat(compat),
 		State:             live.State,

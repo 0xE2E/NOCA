@@ -25,9 +25,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/buildinfo"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 //go:embed compatibility.json
@@ -59,7 +59,7 @@ type manifest struct {
 }
 
 type Compatibility struct {
-	NeMoCUAVersion      string           `json:"nemocua_version"`
+	NOCAVersion         string           `json:"noca_version"`
 	OpenShellVersion    string           `json:"openshell_version"`
 	ChecksumsURL        string           `json:"checksums_url"`
 	SandboxPackage      string           `json:"sandbox_package"`
@@ -694,7 +694,7 @@ func loadCompatibility() (Compatibility, error) {
 		return Compatibility{}, fmt.Errorf("sandbox assets: %w", err)
 	}
 	return Compatibility{
-		NeMoCUAVersion: buildinfo.Version, OpenShellVersion: data.OpenShellVersion,
+		NOCAVersion: buildinfo.Version, OpenShellVersion: data.OpenShellVersion,
 		ChecksumsURL: data.ChecksumsURL, SandboxPackage: data.SandboxPackage, Assets: data.Assets,
 		GatewayChecksumsURL: data.GatewayChecksumsURL, SandboxChecksumsURL: data.SandboxChecksumsURL,
 		GatewayAssets: data.GatewayAssets, SandboxAssets: data.SandboxAssets,
@@ -721,7 +721,7 @@ func assetForHost(compat Compatibility) (Asset, error) {
 	asset, ok := compat.Assets[key]
 	if !ok {
 		return Asset{}, fmt.Errorf(
-			"OpenShell %s is not supported on host platform %s; NeMoCUA sandbox management is unavailable on this platform",
+			"OpenShell %s is not supported on host platform %s; NOCA sandbox management is unavailable on this platform",
 			compat.OpenShellVersion,
 			key,
 		)
@@ -1000,7 +1000,7 @@ func (r *Runtime) buildSandboxImage(ctx context.Context, packagePath string, env
 	if err != nil {
 		return "", fmt.Errorf("hash sandbox build context: %w", err)
 	}
-	image := "localhost/nemocua/agent:" + hash
+	image := "localhost/noca/agent:" + hash
 	cmd := exec.CommandContext(ctx, "docker", "build", "--tag", image, "--file", filepath.Join(packagePath, "Dockerfile"), packagePath)
 	cmd.Env = os.Environ()
 	for key, value := range env {

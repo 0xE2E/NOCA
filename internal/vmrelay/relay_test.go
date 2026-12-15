@@ -6,8 +6,8 @@ package vmrelay
 import (
 	"context"
 	"encoding/json"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
-	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
+	"github.com/NVIDIA/NOCA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/vmtransfer"
 	"os"
 	"path/filepath"
 	"testing"

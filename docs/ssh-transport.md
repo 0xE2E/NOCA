@@ -2,7 +2,7 @@
 
 CLI provisioning, connectivity checks, and desktop tunnels use encrypted SSH
 connections through `golang.org/x/crypto/ssh`. Every connection verifies the
-server's host key using `~/.nemocua/known_hosts` (mode `0600`). By default, an
+server's host key using `~/.noca/known_hosts` (mode `0600`). By default, an
 unknown key is trusted on first use (TOFU); a changed key is rejected.
 
 ## Managed Multipass VMs
@@ -17,7 +17,7 @@ MACs hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com
 ```
 
 These settings are written alongside the existing password-authentication
-settings in `/etc/ssh/sshd_config.d/00-nemocua-password-auth.conf`. The CLI runs
+settings in `/etc/ssh/sshd_config.d/00-noca-password-auth.conf`. The CLI runs
 `sshd -t` before restarting SSH. The permitted ciphers provide authenticated
 encryption (AEAD), so they do not negotiate a separate MAC. The MAC allowlist
 is an explicit server setting, not a separate integrity layer for AEAD.

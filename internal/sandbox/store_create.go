@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 type managedSandboxCreation struct {
@@ -227,7 +227,7 @@ func (c *managedSandboxCreation) creationIntentRecord(installationID, gatewayNam
 		Mode:               "managed",
 		CreatedAt:          c.now,
 		UpdatedAt:          c.now,
-		NeMoCUAVersion:     c.compat.NeMoCUAVersion,
+		NOCAVersion:        c.compat.NOCAVersion,
 		OpenShellVersion:   c.compat.OpenShellVersion,
 		SandboxPackage:     c.pkg.Name,
 		SandboxPackageHash: c.pkg.Hash,

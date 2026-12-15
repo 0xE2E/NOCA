@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/NVIDIA/NOCA/internal/config"
 )
 
 type Service struct {
@@ -27,7 +29,7 @@ type Service struct {
 
 func (s Service) Label() string {
 	sum := sha256.Sum256([]byte(s.Target + "\x00" + s.Instance))
-	return fmt.Sprintf("com.nvidia.nemocua.relay.%x", sum[:16])
+	return fmt.Sprintf("com.nvidia.noca.relay.%x", sum[:16])
 }
 func (s Service) command(ctx context.Context, name string, args ...string) error {
 	if s.Run != nil {
@@ -76,7 +78,7 @@ func (s Service) unit() string {
 	for i := range args {
 		args[i] = unitQuote(args[i])
 	}
-	return "[Unit]\nDescription=NeMoCUA sandbox relay\nStartLimitIntervalSec=0\n[Service]\nExecStart=" + strings.Join(args, " ") + "\nRestart=always\nRestartSec=5\n[Install]\nWantedBy=default.target\n"
+	return "[Unit]\nDescription=NOCA sandbox relay\nStartLimitIntervalSec=0\n[Service]\nExecStart=" + strings.Join(args, " ") + "\nRestart=always\nRestartSec=5\n[Install]\nWantedBy=default.target\n"
 }
 func (s Service) Ensure(ctx context.Context) error {
 	return s.ensure(ctx, false)
@@ -169,7 +171,7 @@ func (s Service) removeLinux(ctx context.Context, path string) error {
 }
 
 func (s Service) logPath() string {
-	return filepath.Join(s.Home, ".nemocua", "relay", s.Label()+".log")
+	return filepath.Join(s.Home, config.DirName, "relay", s.Label()+".log")
 }
 func (s Service) writeDefinition(path, content string) error {
 	if err := os.MkdirAll(filepath.Dir(s.logPath()), 0700); err != nil {

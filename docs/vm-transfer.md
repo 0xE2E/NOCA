@@ -10,7 +10,7 @@ Linking starts a host relay automatically, managed by launchd on macOS or the sy
 
 Adding, removing, or replacing a host MCP registration does not restart relay workers. Run `noca sandbox mcp sync <target>` to apply the configuration and restart only that sandbox's managed relay. This can interrupt that sandbox's active MCP calls and transfers; other sandbox workers stay running. Foreground relays must be restarted manually.
 
-Relay startup and reconnection are asynchronous. A disconnected operation can fail; recovery never automatically resends an uncertain tool call or publishes a transfer again. On macOS, worker diagnostics are in `~/.nemocua/relay/`; on Linux use the systemd user journal.
+Relay startup and reconnection are asynchronous. A disconnected operation can fail; recovery never automatically resends an uncertain tool call or publishes a transfer again. On macOS, worker diagnostics are in `~/.noca/relay/`; on Linux use the systemd user journal.
 
 Upload an input and start a task:
 
@@ -35,7 +35,7 @@ The agent tool accepts:
 - `upload` sends an agent task artifact or a registered sandbox upload to the linked VM.
 - `download` reads from the same task's VM transfer folder into its local artifact workspace.
 - Files and complete folders are supported, including empty directories. Folder replacement never merges trees.
-- VM paths are relative to `<SSH home>/.nemocua-transfers/<task-scope>/`. The result reports the full SFTP destination path. Windows OpenSSH may report `/C:/Users/...`; use `C:/Users/...` when opening that file in a Windows application. Absolute VM paths and parent traversal are rejected.
+- VM paths are relative to `<SSH home>/.noca-transfers/<task-scope>/`. The result reports the full SFTP destination path. Windows OpenSSH may report `/C:/Users/...`; use `C:/Users/...` when opening that file in a Windows application. Absolute VM paths and parent traversal are rejected.
 - Upload grants are bound to the sandbox instance. Re-upload inputs after recreating a sandbox. Use an explicit absolute sandbox destination.
 - Transfer limits are 1 GiB and 10,000 entries. Symlinks and special files are rejected; upload hard links are also rejected. Names must be portable to Windows.
 

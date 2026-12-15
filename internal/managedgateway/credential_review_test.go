@@ -7,28 +7,28 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/credentials"
 	"strings"
 	"testing"
 )
 
-func TestCredentialPreStartUsesPersistedNeMoCUAExecutable(t *testing.T) {
+func TestCredentialPreStartUsesPersistedNOCAExecutable(t *testing.T) {
 	manifest := testOwnedManifest(t, "linux")
 	credentialStorageEnabled = func(string) bool { return true }
-	manager := Manager{GOOS: "linux", executablePath: func() (string, error) { return "/opt/NeMo CUA/noca", nil }}
+	manager := Manager{GOOS: "linux", executablePath: func() (string, error) { return "/opt/NOCA Tools/noca", nil }}
 	planned, data, err := manager.renderServiceDefinition(manifest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected, err := quoteSystemdValue("/opt/NeMo CUA/noca", true)
+	expected, err := quoteSystemdValue("/opt/NOCA Tools/noca", true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(data), "ExecStartPre="+expected+" credentials prepare-gateway") {
 		t.Fatal("wrong credential executable", string(data))
 	}
-	if planned.CredentialCLIPath != "/opt/NeMo CUA/noca" {
+	if planned.CredentialCLIPath != "/opt/NOCA Tools/noca" {
 		t.Fatal("executable was not persisted")
 	}
 	root, _ := quoteSystemdValue(credentials.DefaultRoot(), true)

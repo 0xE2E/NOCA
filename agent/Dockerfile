@@ -6,9 +6,9 @@ RUN apt-get -o Acquire::Retries=0 update \
     && apt-get -o Acquire::Retries=0 install -y --no-install-recommends --only-upgrade \
         apt=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 \
     && rm -rf /var/lib/apt/lists/*
-RUN mkdir -p /opt/nemocua \
+RUN mkdir -p /opt/noca \
     && dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
-        > /opt/nemocua/base-packages.tsv
+        > /opt/noca/base-packages.tsv
 
 FROM base AS build
 RUN apt-get update \
@@ -28,13 +28,13 @@ RUN python -m pip install --no-cache-dir uv==0.12.7 \
 
 # Export the exact application wheel installed below for local qualification.
 FROM scratch AS wheel
-COPY --from=build /wheels/nemocua_agent-*.whl /
+COPY --from=build /wheels/noca_agent-*.whl /
 
 FROM base AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     LANG=C.UTF-8 \
-    NEMOCUA_AGENT_STATE_DIR=/var/lib/nemocua \
+    NOCA_AGENT_STATE_DIR=/var/lib/noca \
     SHELL=/bin/bash
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -49,19 +49,19 @@ RUN apt-get update \
     && ln -s /usr/bin/python3.12 /usr/local/bin/python3.12 \
     && groupadd --gid 10001 agent \
     && useradd --uid 10001 --gid agent --create-home --shell /bin/bash agent \
-    && install -d -o agent -g agent -m 700 /var/lib/nemocua
+    && install -d -o agent -g agent -m 700 /var/lib/noca
 COPY --from=build /wheels /wheels
 # Ubuntu marks its Python environment as externally managed. Install the locked
 # application wheels into /usr/local; leave APT-managed files under /usr intact.
 RUN python3 -m pip install --break-system-packages --no-cache-dir --no-index \
-        --find-links=/wheels /wheels/nemocua_agent-*.whl \
+        --find-links=/wheels /wheels/noca_agent-*.whl \
     && rm -rf /wheels
-COPY compliance/ /opt/nemocua/build-inputs/compliance/
-COPY third_party/ /opt/nemocua/build-inputs/third_party/
-COPY scripts/prepare-publishing.py /opt/nemocua/build-inputs/scripts/prepare-publishing.py
-COPY scripts/check-publishing.py /opt/nemocua/build-inputs/scripts/check-publishing.py
-COPY LICENSE NOTICE README.md /opt/nemocua/
-RUN python3 /opt/nemocua/build-inputs/scripts/prepare-publishing.py capture
+COPY compliance/ /opt/noca/build-inputs/compliance/
+COPY third_party/ /opt/noca/build-inputs/third_party/
+COPY scripts/prepare-publishing.py /opt/noca/build-inputs/scripts/prepare-publishing.py
+COPY scripts/check-publishing.py /opt/noca/build-inputs/scripts/check-publishing.py
+COPY LICENSE NOTICE README.md /opt/noca/
+RUN python3 /opt/noca/build-inputs/scripts/prepare-publishing.py capture
 USER agent
 WORKDIR /home/agent
 ENTRYPOINT ["noca-agent"]
@@ -74,15 +74,15 @@ USER root
 RUN python3 -c 'from pathlib import Path; p=Path("/etc/apt/sources.list.d/ubuntu.sources"); p.write_text(p.read_text().replace("Types: deb\n", "Types: deb deb-src\n"))' \
     && apt-get update \
     && apt-get install -y --no-install-recommends dpkg-dev
-RUN --mount=type=cache,target=/var/cache/nemocua-sources,sharing=locked \
-    python3 /opt/nemocua/build-inputs/scripts/prepare-publishing.py collect
+RUN --mount=type=cache,target=/var/cache/noca-sources,sharing=locked \
+    python3 /opt/noca/build-inputs/scripts/prepare-publishing.py collect
 
 FROM scratch AS publishing-artifacts
-COPY --from=source-bundle /opt/nemocua/open-source/ /
+COPY --from=source-bundle /opt/noca/open-source/ /
 
 FROM runtime AS final
-COPY --from=source-bundle /opt/nemocua/open-source/ /opt/nemocua/open-source/
+COPY --from=source-bundle /opt/noca/open-source/ /opt/noca/open-source/
 USER root
-RUN ln -s /opt/nemocua/open-source/THIRD-PARTY.txt /THIRD-PARTY.txt
+RUN ln -s /opt/noca/open-source/THIRD-PARTY.txt /THIRD-PARTY.txt
 USER agent
-RUN python3 /opt/nemocua/build-inputs/scripts/check-publishing.py --bundle-dir /opt/nemocua/open-source
+RUN python3 /opt/noca/build-inputs/scripts/check-publishing.py --bundle-dir /opt/noca/open-source

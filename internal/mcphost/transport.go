@@ -16,9 +16,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/credentials"
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/credentials"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -269,7 +269,7 @@ func Check(ctx context.Context, registry, name string, options ConnectOptions) (
 		return nil, err
 	}
 	defer cleanup()
-	client := mcp.NewClient(&mcp.Implementation{Name: "NeMoCUA", Version: "1"}, &mcp.ClientOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	client := mcp.NewClient(&mcp.Implementation{Name: "NOCA", Version: "1"}, &mcp.ClientOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
 		return nil, safeConnectionError(err)

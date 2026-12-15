@@ -27,10 +27,10 @@ import (
 // Explicit opt-in. Deploys a uniquely named signed synthetic package on free
 // local ports 8000-8002, then removes only that deployment and its systemd unit.
 func TestLiveSecureCredentialDeployment(t *testing.T) {
-	if os.Getenv("NEMOCUA_CREDENTIAL_RUNTIME_LIVE") != "1" || runtime.GOOS != "linux" {
+	if os.Getenv("NOCA_CREDENTIAL_RUNTIME_LIVE") != "1" || runtime.GOOS != "linux" {
 		t.Skip("explicit Linux runtime qualification required")
 	}
-	fixture := os.Getenv("NEMOCUA_CREDENTIAL_SERVICE_FIXTURE")
+	fixture := os.Getenv("NOCA_CREDENTIAL_SERVICE_FIXTURE")
 	if fixture == "" {
 		t.Fatal("synthetic service fixture binary required")
 	}
@@ -124,7 +124,7 @@ func cleanupLiveCredentialDeployment(t *testing.T, stage, unit, version string) 
 func liveCredentialFixturePackage(t *testing.T, binary []byte, version string) ServicePackageRef {
 	t.Helper()
 	runner := "#!/bin/bash\nset -eu\ncd \"$(dirname \"$0\")\"\npids=\"\"\ntrap 'kill $pids 2>/dev/null || true; wait || true; exit 0' TERM INT EXIT\nfor exe in computer-interaction-service browser-use-service terminal-use-service; do ./$exe & pids=\"$pids $!\"; done\nwait\n"
-	files := map[string]string{"run_executables.sh": runner, "nemocua-host-setup.sh": "#!/bin/sh\nexit 0\n", "credential-contract.json": `{"version":1,"token_format":"sha256-v1","runtime_tls":true}`}
+	files := map[string]string{"run_executables.sh": runner, "noca-host-setup.sh": "#!/bin/sh\nexit 0\n", "credential-contract.json": `{"version":1,"token_format":"sha256-v1","runtime_tls":true}`}
 	for _, name := range []string{"computer-interaction-service", "browser-use-service", "terminal-use-service"} {
 		files[name] = string(binary)
 	}

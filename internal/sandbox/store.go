@@ -21,9 +21,9 @@ import (
 	"github.com/gofrs/flock"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
-	"github.com/NVIDIA/NemoCUA/internal/tui"
+	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/tui"
 )
 
 type Record struct {
@@ -32,7 +32,7 @@ type Record struct {
 	Mode               string                 `yaml:"mode"`
 	CreatedAt          time.Time              `yaml:"created_at"`
 	UpdatedAt          time.Time              `yaml:"updated_at"`
-	NeMoCUAVersion     string                 `yaml:"nemocua_version"`
+	NOCAVersion        string                 `yaml:"noca_version"`
 	OpenShellVersion   string                 `yaml:"openshell_version"`
 	SandboxPackage     string                 `yaml:"sandbox_package"`
 	SandboxPackageHash string                 `yaml:"sandbox_package_hash"`
@@ -66,7 +66,7 @@ func (r Record) ManagedGatewayWorkspace(name, endpoint string) (string, error) {
 		return "", fmt.Errorf("sandbox %q has an incomplete gateway binding", r.ID)
 	}
 	if recordedName != "" && (recordedName != strings.TrimSpace(name) || recordedEndpoint != strings.TrimSpace(endpoint)) {
-		return "", fmt.Errorf("sandbox %q gateway binding does not match the NeMoCUA-managed gateway", r.ID)
+		return "", fmt.Errorf("sandbox %q gateway binding does not match the NOCA-managed gateway", r.ID)
 	}
 	workspace := strings.TrimSpace(r.Workspace)
 	if workspace == "" {

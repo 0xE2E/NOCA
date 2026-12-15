@@ -5,8 +5,8 @@ package app
 
 import (
 	"fmt"
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
-	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/ui"
 	tea "github.com/charmbracelet/bubbletea"
 	"strings"
 	"time"
@@ -15,7 +15,7 @@ import (
 // Package sandboxes renders the Sandboxes tab: managed sandbox list, a
 // VM-first assignment editor, and a detail panel beneath the editor row.
 // A multi-step provision form overlays the whole tab when opened.
-const managedSandboxPackageName = "nemocua-ubuntu-24.04"
+const managedSandboxPackageName = "noca-ubuntu-24.04"
 
 // sandboxesRuntimeAPI is the subset of *state.Runtime the Sandboxes tab needs.
 // It combines the sandbox lifecycle API with the binding-editor API.

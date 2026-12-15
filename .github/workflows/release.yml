@@ -57,7 +57,7 @@ jobs:
         uses: ./.github/actions/build-agent-image
         with:
           arch: ${{ matrix.arch }}
-          image: nemocua-agent:release
+          image: noca-agent:release
           revision: ${{ github.sha }}
           version: ${{ github.event.release.tag_name }}
           ngc-api-key: ${{ secrets.NGC_API_KEY }}
@@ -73,7 +73,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           image="$AGENT_IMAGE_REPOSITORY:build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH"
-          docker tag nemocua-agent:release "$image"
+          docker tag noca-agent:release "$image"
           docker push "$image"
           python agent/scripts/release-image.py record --image "$image" --architecture "$ARCH" \
             --tag "$RELEASE_TAG" --revision "$GITHUB_SHA" \
@@ -139,7 +139,7 @@ jobs:
           commit="$(git rev-parse HEAD)"
           build_date="${RELEASE_CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
           archive="noca_${version}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz"
-          ldflags="-s -w -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Version=${version} -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Commit=${commit} -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Date=${build_date}"
+          ldflags="-s -w -X github.com/NVIDIA/NOCA/internal/buildinfo.Version=${version} -X github.com/NVIDIA/NOCA/internal/buildinfo.Commit=${commit} -X github.com/NVIDIA/NOCA/internal/buildinfo.Date=${build_date}"
 
           mkdir -p dist package
           CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \

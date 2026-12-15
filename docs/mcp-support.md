@@ -19,7 +19,7 @@ noca mcp remove docs
 noca sandbox mcp sync <target>
 ```
 
-Registrations are saved in `~/.nemocua/mcp/servers.yaml` with `0600` permissions.
+Registrations are saved in `~/.noca/mcp/servers.yaml` with `0600` permissions.
 The add/list/remove commands accept `--registry <path>` for an alternate registry.
 Use `mcp add --replace` to update a registration. Adding a server does not contact
 it or start an executable. `list` displays name, transport and summary without

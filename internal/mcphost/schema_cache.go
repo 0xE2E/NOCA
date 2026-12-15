@@ -6,7 +6,7 @@ import (
 	"crypto/sha256"
 	"sync"
 
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 

@@ -8,16 +8,19 @@ import (
 	"path/filepath"
 )
 
-// Dir returns the noca config directory (~/.nemocua).
+// DirName is the default directory under the operator's home.
+const DirName = ".noca"
+
+// Dir returns the noca config directory (~/.noca).
 func Dir() string {
-	if root := os.Getenv("NEMOCUA_CREDENTIAL_ROOT"); root != "" {
+	if root := os.Getenv("NOCA_CREDENTIAL_ROOT"); root != "" {
 		return root
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".nemocua")
+	return filepath.Join(home, DirName)
 }
 
-// FilePath returns the full path to a config file inside ~/.nemocua/.
+// FilePath returns the full path to a config file inside ~/.noca/.
 func FilePath(name string) string {
 	return filepath.Join(Dir(), name)
 }
@@ -30,13 +33,13 @@ func EnsureDir(path string) (string, error) {
 	return path, nil
 }
 
-// CacheDir returns the local NeMoCUA cache root.
+// CacheDir returns the local NOCA cache root.
 func CacheDir() string {
 	return FilePath("cache")
 }
 
 // ServicePackagesCacheDir returns the local cache directory for downloaded
-// NeMoCUA service archives.
+// NOCA service archives.
 func ServicePackagesCacheDir() string {
 	return filepath.Join(CacheDir(), "services")
 }
@@ -68,7 +71,7 @@ func OpenShellRootDir() string { return filepath.Join(Dir(), "openshell") }
 // resource-specific directories those operations may remove.
 func OperationsDir() string { return filepath.Join(Dir(), "operations") }
 
-// OpenShellGatewayDir contains the one gateway managed by NeMoCUA.
+// OpenShellGatewayDir contains the one gateway managed by NOCA.
 func OpenShellGatewayDir() string { return filepath.Join(OpenShellRootDir(), "gateway") }
 
 func OpenShellGatewayManifestPath() string {

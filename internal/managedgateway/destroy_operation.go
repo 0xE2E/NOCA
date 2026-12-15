@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/operationjournal"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/operationjournal"
 )
 
 const (

@@ -11,7 +11,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/openshell"
 )
 
 type inputRunner interface {
@@ -31,7 +31,7 @@ func SetSecureNativeServices(ctx context.Context, runner CommandRunner, sandboxI
 	if err != nil {
 		return errors.New("secure sandbox credential delivery failed; compatible agent and stdin transport required")
 	}
-	if !strings.Contains(result.Stdout, "NEMOCUA_RUNTIME_CREDENTIAL_READY") {
+	if !strings.Contains(result.Stdout, "NOCA_RUNTIME_CREDENTIAL_READY") {
 		return errors.New("secure sandbox credential delivery was not acknowledged")
 	}
 	return nil
@@ -40,11 +40,11 @@ func SetSecureNativeServices(ctx context.Context, runner CommandRunner, sandboxI
 func SecureNativeServicesScript(publicJSON string) string {
 	return fmt.Sprintf(`import os,sys,json,stat,tempfile,re,tomllib
 from pathlib import Path
-from nemocua_agent.config import ServiceSettings
-from nemocua_agent.credentials import read_runtime_file
+from noca_agent.config import ServiceSettings
+from noca_agent.credentials import read_runtime_file
 assert 'auth_token_file' in ServiceSettings.model_fields, 'credential_delivery_unsupported'
 p=json.loads(%q)
-root=Path('/dev/shm')/('nemocua-credentials-'+str(os.getuid()))
+root=Path('/dev/shm')/('noca-credentials-'+str(os.getuid()))
 assert not root.is_symlink()
 root.mkdir(mode=0o700,exist_ok=True)
 assert root.stat().st_uid==os.getuid()
@@ -103,6 +103,6 @@ except BaseException:
 finally:
  if os.path.exists(tmp): os.unlink(tmp)
  if keytmp and os.path.exists(keytmp):os.unlink(keytmp)
-print('NEMOCUA_RUNTIME_CREDENTIAL_READY')
+print('NOCA_RUNTIME_CREDENTIAL_READY')
 `, publicJSON)
 }

@@ -51,7 +51,7 @@ class FakeLinuxSSHSetup:
         self.impl.ssh_client = object()
         self.impl.config = config
         self.impl.config_file = "test"
-        self.impl.target_dir = config.get("TARGET_DIR", "/opt/nemocua-services")
+        self.impl.target_dir = config.get("TARGET_DIR", "/opt/noca-services")
         self.impl.service_ports = config.get("SERVICE_PORTS", "8000,8001,8002").split(
             ","
         )
@@ -84,14 +84,14 @@ class FakeLinuxSSHSetup:
         if "apt-get install -y python3.12-venv" in command:
             self.venv_installed = True
             return True, "", ""
-        if "__NEMOCUA_NO_XAUTHORITY__" in command and "env -u XAUTHORITY" in command:
+        if "__NOCA_NO_XAUTHORITY__" in command and "env -u XAUTHORITY" in command:
             if self.no_xauthority:
-                return True, "__NEMOCUA_NO_XAUTHORITY__\n", ""
+                return True, "__NOCA_NO_XAUTHORITY__\n", ""
             return True, "", "Authorization required"
         if "from Xlib import display" in command:
-            if "NEMOCUA_XAUTH_OUT" in command:
+            if "NOCA_XAUTH_OUT" in command:
                 if self.sudo_xauthority:
-                    return True, "/home/ubuntu/.nemocua-xauthority\n", ""
+                    return True, "/home/ubuntu/.noca-xauthority\n", ""
                 return False, "", "Authorization required"
             if self.xauthority:
                 return True, f"{self.xauthority}\n", ""
@@ -156,7 +156,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             }
         )
 
@@ -176,7 +176,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             }
         )
 
@@ -188,7 +188,7 @@ class ExistingVNCTests(unittest.TestCase):
             setup.interactive_commands,
         )
         self.assertIn("export TERMINAL_USE_RELOAD=0", setup.interactive_commands)
-        self.assertIn("export NEMOCUA_START_MODE=background", setup.interactive_commands)
+        self.assertIn("export NOCA_START_MODE=background", setup.interactive_commands)
         self.assertNotIn("./start.sh", setup.interactive_commands)
         self.assertTrue(
             any("nohup bash -lc" in command for command in setup.interactive_commands)
@@ -217,7 +217,7 @@ class ExistingVNCTests(unittest.TestCase):
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
                 "VNC_DISPLAY": ":1",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority="/tmp/display-one.Xauthority",
         )
@@ -234,7 +234,7 @@ class ExistingVNCTests(unittest.TestCase):
         setup = FakeLinuxSSHSetup(
             {
                 "VNC_PORT": "5901",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             }
         )
 
@@ -247,7 +247,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             ports_ready=False,
         )
@@ -259,7 +259,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority=None,
         )
@@ -274,7 +274,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority=None,
             sudo_xauthority="/run/user/128/gdm/Xauthority",
@@ -285,13 +285,13 @@ class ExistingVNCTests(unittest.TestCase):
         sudo_probe_calls = [
             options
             for options in setup.command_options
-            if "NEMOCUA_XAUTH_OUT" in options["command"]
+            if "NOCA_XAUTH_OUT" in options["command"]
         ]
         self.assertTrue(sudo_probe_calls)
         self.assertTrue(all(call["use_sudo"] is True for call in sudo_probe_calls))
         self.assertIn("${VNC_XAUTHORITY:-}", sudo_probe_calls[0]["command"])
         self.assertIn(
-            "export XAUTHORITY=/home/ubuntu/.nemocua-xauthority",
+            "export XAUTHORITY=/home/ubuntu/.noca-xauthority",
             setup.interactive_commands,
         )
 
@@ -300,7 +300,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority=None,
             no_xauthority=True,
@@ -310,7 +310,7 @@ class ExistingVNCTests(unittest.TestCase):
 
         self.assertIn("unset XAUTHORITY", setup.interactive_commands)
         self.assertNotIn(
-            "export XAUTHORITY=__NEMOCUA_NO_XAUTHORITY__",
+            "export XAUTHORITY=__NOCA_NO_XAUTHORITY__",
             setup.interactive_commands,
         )
 
@@ -319,7 +319,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority=None,
         )
@@ -329,14 +329,14 @@ class ExistingVNCTests(unittest.TestCase):
         executed = "\n".join(setup.commands)
         self.assertIn(".mutter-Xwaylandauth.*", executed)
         self.assertIn("*waylandauth*", executed)
-        self.assertIn("nemocua-xauth: candidate failed", executed)
+        self.assertIn("noca-xauth: candidate failed", executed)
 
     def test_existing_vnc_mode_sudo_searches_proc_env_and_localhome_candidates(self):
         setup = FakeLinuxSSHSetup(
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority=None,
         )
@@ -346,7 +346,7 @@ class ExistingVNCTests(unittest.TestCase):
         sudo_probe_calls = [
             options
             for options in setup.command_options
-            if "NEMOCUA_XAUTH_OUT" in options["command"]
+            if "NOCA_XAUTH_OUT" in options["command"]
         ]
         self.assertTrue(sudo_probe_calls)
         sudo_command = sudo_probe_calls[0]["command"]
@@ -362,7 +362,7 @@ class ExistingVNCTests(unittest.TestCase):
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
                 "VNC_XAUTHORITY": "/tmp/valid.Xauthority",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             },
             xauthority="/tmp/valid.Xauthority",
         )
@@ -381,7 +381,7 @@ class ExistingVNCTests(unittest.TestCase):
             {
                 "VNC_MODE": "existing",
                 "VNC_PORT": "5900",
-                "TARGET_DIR": "/opt/nemocua-services",
+                "TARGET_DIR": "/opt/noca-services",
             }
         )
 

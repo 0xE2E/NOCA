@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package tui exposes the NeMoCUA operator TUI entry point.
+// Package tui exposes the NOCA operator TUI entry point.
 package tui
 
 import (
@@ -14,8 +14,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/NVIDIA/NemoCUA/internal/tui/app"
-	"github.com/NVIDIA/NemoCUA/internal/tui/state"
+	"github.com/NVIDIA/NOCA/internal/tui/app"
+	"github.com/NVIDIA/NOCA/internal/tui/state"
 )
 
 type Options struct {
@@ -23,7 +23,7 @@ type Options struct {
 	BaseArgs []string
 }
 
-// Run launches the NeMoCUA operator TUI. When no backend is supplied, the TUI
+// Run launches the NOCA operator TUI. When no backend is supplied, the TUI
 // starts with an empty state shell and reports live operations as unavailable.
 func Run(ctx context.Context, opts Options) error {
 	ctx, cancel := context.WithCancel(ctx)

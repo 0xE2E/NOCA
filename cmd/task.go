@@ -15,12 +15,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/harnesscli"
-	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
-	"github.com/NVIDIA/NemoCUA/internal/router"
-	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/harnesscli"
+	"github.com/NVIDIA/NOCA/internal/mcpbroker"
+	"github.com/NVIDIA/NOCA/internal/router"
+	"github.com/NVIDIA/NOCA/internal/sandbox"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
 )
 
 var taskCmd = &cobra.Command{

@@ -15,10 +15,10 @@ import (
 )
 
 func TestLiveNativeCredentialDelivery(t *testing.T) {
-	if runtime.GOOS != "linux" || os.Getenv("NEMOCUA_CREDENTIAL_CONSUMERS_LIVE") != "1" {
+	if runtime.GOOS != "linux" || os.Getenv("NOCA_CREDENTIAL_CONSUMERS_LIVE") != "1" {
 		t.Skip("isolated Linux container with installed agent required")
 	}
-	python := os.Getenv("NEMOCUA_CREDENTIAL_TEST_PYTHON")
+	python := os.Getenv("NOCA_CREDENTIAL_TEST_PYTHON")
 	if python == "" {
 		python = "python3"
 	}
@@ -31,7 +31,7 @@ func TestLiveNativeCredentialDelivery(t *testing.T) {
 		command := exec.Command(python, "-c", SecureNativeServicesScript(string(public)))
 		command.Stdin = strings.NewReader(token)
 		output, err := command.CombinedOutput()
-		if err != nil || !bytes.Contains(output, []byte("NEMOCUA_RUNTIME_CREDENTIAL_READY")) {
+		if err != nil || !bytes.Contains(output, []byte("NOCA_RUNTIME_CREDENTIAL_READY")) {
 			t.Fatalf("native delivery failed: %v, %s", err, output)
 		}
 	}
@@ -43,7 +43,7 @@ func TestLiveNativeCredentialDelivery(t *testing.T) {
 	if bytes.Contains(text, []byte("synthetic")) || !bytes.Contains(text, []byte("auth_token_file")) {
 		t.Fatal("sandbox TOML contains a literal or lacks runtime source")
 	}
-	check := exec.Command(python, "-c", "from pathlib import Path;from nemocua_agent.config import load_settings;s=load_settings(Path(__import__('sys').argv[1]));assert s.services.auth_token.get_secret_value()=='synthetic-native-runtime-token';assert 'synthetic-native-runtime-token' not in s.model_dump_json()", path)
+	check := exec.Command(python, "-c", "from pathlib import Path;from noca_agent.config import load_settings;s=load_settings(Path(__import__('sys').argv[1]));assert s.services.auth_token.get_secret_value()=='synthetic-native-runtime-token';assert 'synthetic-native-runtime-token' not in s.model_dump_json()", path)
 	if output, err := check.CombinedOutput(); err != nil {
 		t.Fatalf("agent runtime consumption failed: %v, %s", err, output)
 	}

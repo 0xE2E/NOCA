@@ -332,7 +332,7 @@ async def host_relay(settings, ssh_config, ssh_host, socket_path, names, target,
         raise ValueError("Unregistered relay server")
     store = AuthorizationStore(settings.mcp.registry_file)
     epoch = store.relay_start(target, instance, names)
-    remote = ["/usr/local/bin/python3", "-I", "-m", "nemocua_agent.mcp_relay", "listen", "--socket", str(socket_path)]
+    remote = ["/usr/local/bin/python3", "-I", "-m", "noca_agent.mcp_relay", "listen", "--socket", str(socket_path)]
     for name in names:
         remote.extend(("--server", name))
     try:
@@ -484,7 +484,7 @@ async def sandbox_listener(socket_path, names):
 
 
 def rpc_error(request_id, code, variable=None):
-    data = {"nemocua_mcp_code": code}
+    data = {"noca_mcp_code": code}
     if variable:
         data["variable"] = variable
     return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32000, "message": code, "data": data}}

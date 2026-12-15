@@ -97,7 +97,7 @@ func TestProxy_HealthEndpoint(t *testing.T) {
 
 func TestProxy_ProbeAlias(t *testing.T) {
 	proxy := newTestProxy(emptyConfig())
-	w := postJSON(proxy, "/v1/chat/completions", `{"model":"nemocua/_probe","messages":[]}`)
+	w := postJSON(proxy, "/v1/chat/completions", `{"model":"noca/_probe","messages":[]}`)
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", w.Code)
@@ -108,8 +108,8 @@ func TestProxy_ProbeAlias(t *testing.T) {
 	if body["id"] != "probe" {
 		t.Errorf("expected id=probe, got %v", body["id"])
 	}
-	if body["model"] != "nemocua/_probe" {
-		t.Errorf("expected model=nemocua/_probe, got %v", body["model"])
+	if body["model"] != "noca/_probe" {
+		t.Errorf("expected model=noca/_probe, got %v", body["model"])
 	}
 
 	choices, ok := body["choices"].([]any)
@@ -162,7 +162,7 @@ func TestProxy_RecordsTelemetryAndServesMetrics(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/planning": {Provider: "p1", Model: "gpt-x", Timeout: 30},
+			"noca/planning": {Provider: "p1", Model: "gpt-x", Timeout: 30},
 		},
 		Providers: map[string]Provider{
 			"p1": {Type: "openai", BaseURL: upstream.URL, APIKeyEnv: "TEST_API_KEY"},
@@ -170,7 +170,7 @@ func TestProxy_RecordsTelemetryAndServesMetrics(t *testing.T) {
 	}
 	proxy := newTestProxy(cfg)
 
-	if w := postJSON(proxy, "/v1/chat/completions", `{"model":"nemocua/planning","messages":[{"role":"user","content":"hi"}]}`); w.Code != http.StatusOK {
+	if w := postJSON(proxy, "/v1/chat/completions", `{"model":"noca/planning","messages":[{"role":"user","content":"hi"}]}`); w.Code != http.StatusOK {
 		t.Fatalf("inference status = %d", w.Code)
 	}
 
@@ -188,10 +188,10 @@ func TestProxy_RecordsTelemetryAndServesMetrics(t *testing.T) {
 	if len(snap.Recent) != 1 {
 		t.Fatalf("recent = %d, want 1", len(snap.Recent))
 	}
-	if snap.Recent[0].Alias != "nemocua/planning" || snap.Recent[0].Model != "gpt-x" || snap.Recent[0].Status != "ok" {
+	if snap.Recent[0].Alias != "noca/planning" || snap.Recent[0].Model != "gpt-x" || snap.Recent[0].Status != "ok" {
 		t.Errorf("recent[0] = %#v", snap.Recent[0])
 	}
-	if len(snap.RouteMetrics["nemocua/planning"]) == 0 {
+	if len(snap.RouteMetrics["noca/planning"]) == 0 {
 		t.Errorf("route_metrics missing planning series: %#v", snap.RouteMetrics)
 	}
 	if _, ok := snap.ProviderStats["p1"]; !ok {
@@ -280,7 +280,7 @@ func TestProxy_ResponsesRoutesToResponsesUpstream(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/general": {Provider: "p", Model: "upstream-responses-model", Timeout: 60},
+			"noca/general": {Provider: "p", Model: "upstream-responses-model", Timeout: 60},
 		},
 		Providers: map[string]Provider{
 			"p": {Type: "openai", BaseURL: upstream.URL, APIKeyEnv: "RESPONSES_KEY"},
@@ -288,7 +288,7 @@ func TestProxy_ResponsesRoutesToResponsesUpstream(t *testing.T) {
 	}
 	proxy := newTestProxy(cfg)
 
-	w := postJSON(proxy, "/v1/responses", `{"model":"nemocua/general","input":"hi","instructions":"be brief"}`)
+	w := postJSON(proxy, "/v1/responses", `{"model":"noca/general","input":"hi","instructions":"be brief"}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: body=%s", w.Code, w.Body.String())
 	}
@@ -386,7 +386,7 @@ func TestProxy_ConfigReload(t *testing.T) {
 	}
 }
 
-func TestProxy_XNeMoCUAModelHeader(t *testing.T) {
+func TestProxy_XNOCAModelHeader(t *testing.T) {
 	// The X-Model-Id header should override the body model field.
 	// This lets sandbox code specify the real alias even when OpenShell
 	// rewrites the body model to a fixed value.
@@ -406,8 +406,8 @@ func TestProxy_XNeMoCUAModelHeader(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/reasoning": {Provider: "p", Model: "claude-opus", Timeout: 60},
-			"nemocua/general":   {Provider: "p", Model: "nemotron", Timeout: 60},
+			"noca/reasoning": {Provider: "p", Model: "claude-opus", Timeout: 60},
+			"noca/general":      {Provider: "p", Model: "nemotron", Timeout: 60},
 		},
 		Providers: map[string]Provider{
 			"p": {Type: "openai", BaseURL: upstream.URL, APIKeyEnv: "HDR_KEY"},
@@ -415,26 +415,26 @@ func TestProxy_XNeMoCUAModelHeader(t *testing.T) {
 	}
 	proxy := newTestProxy(cfg)
 
-	// Body says "nemocua/general" but header says "nemocua/reasoning".
+	// Body says "noca/general" but header says "noca/reasoning".
 	// Router should use the header and route to claude-opus.
 	req := httptest.NewRequest("POST", "/v1/chat/completions",
-		strings.NewReader(`{"model":"nemocua/general","messages":[{"role":"user","content":"hi"}]}`))
+		strings.NewReader(`{"model":"noca/general","messages":[{"role":"user","content":"hi"}]}`))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Model-Id", "nemocua/reasoning")
+	req.Header.Set("X-Model-Id", "noca/reasoning")
 	w := httptest.NewRecorder()
 	proxy.ServeHTTP(w, req)
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
 	}
-	// The upstream should receive "claude-opus" (from nemocua/reasoning route),
-	// not "nemotron" (from nemocua/general route).
+	// The upstream should receive "claude-opus" (from noca/reasoning route),
+	// not "nemotron" (from noca/general route).
 	if gotModel != "claude-opus" {
 		t.Errorf("upstream got model %q, want %q (routed via X-Model-Id header)", gotModel, "claude-opus")
 	}
 }
 
-func TestProxy_XNeMoCUAModelHeader_FallbackToBody(t *testing.T) {
+func TestProxy_XNOCAModelHeader_FallbackToBody(t *testing.T) {
 	// Without the header, body model field is used as usual.
 	var gotModel string
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -452,7 +452,7 @@ func TestProxy_XNeMoCUAModelHeader_FallbackToBody(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/general": {Provider: "p", Model: "nemotron", Timeout: 60},
+			"noca/general": {Provider: "p", Model: "nemotron", Timeout: 60},
 		},
 		Providers: map[string]Provider{
 			"p": {Type: "openai", BaseURL: upstream.URL, APIKeyEnv: "FB_KEY"},
@@ -461,7 +461,7 @@ func TestProxy_XNeMoCUAModelHeader_FallbackToBody(t *testing.T) {
 	proxy := newTestProxy(cfg)
 
 	// No X-Model-Id header — should use body model.
-	w := postJSON(proxy, "/v1/chat/completions", `{"model":"nemocua/general","messages":[{"role":"user","content":"hi"}]}`)
+	w := postJSON(proxy, "/v1/chat/completions", `{"model":"noca/general","messages":[{"role":"user","content":"hi"}]}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
 	}
@@ -535,7 +535,7 @@ func TestProxy_ParserRoutePostsToProviderBaseURL(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/parser": {
+			"noca/parser": {
 				Provider:   "nvcf-parser",
 				Model:      "omni-parser",
 				Capability: CapabilityParser,
@@ -548,7 +548,7 @@ func TestProxy_ParserRoutePostsToProviderBaseURL(t *testing.T) {
 	}
 	proxy := newTestProxy(cfg)
 
-	w := postJSON(proxy, "/v1/completions", `{"model":"nemocua/parser","image":"base64-image"}`)
+	w := postJSON(proxy, "/v1/completions", `{"model":"noca/parser","image":"base64-image"}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
 	}
@@ -570,7 +570,7 @@ func TestProxy_InferenceRejectsParserCapability(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/parser": {
+			"noca/parser": {
 				Provider:   "p",
 				Model:      "omni-parser",
 				Capability: CapabilityParser,
@@ -583,7 +583,7 @@ func TestProxy_InferenceRejectsParserCapability(t *testing.T) {
 	}
 	proxy := newTestProxy(cfg)
 
-	w := postJSON(proxy, "/v1/chat/completions", `{"model":"nemocua/parser","messages":[]}`)
+	w := postJSON(proxy, "/v1/chat/completions", `{"model":"noca/parser","messages":[]}`)
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", w.Code, w.Body.String())
 	}
@@ -598,7 +598,7 @@ func TestProxy_ParserRequiresImage(t *testing.T) {
 	cfg := Config{
 		Listen: ":8090",
 		Routes: map[string]Route{
-			"nemocua/parser": {
+			"noca/parser": {
 				Provider:   "p",
 				Model:      "omni-parser",
 				Capability: CapabilityParser,
@@ -610,7 +610,7 @@ func TestProxy_ParserRequiresImage(t *testing.T) {
 		},
 	}
 	proxy := newTestProxy(cfg)
-	w := postJSON(proxy, "/v1/completions", `{"model":"nemocua/parser"}`)
+	w := postJSON(proxy, "/v1/completions", `{"model":"noca/parser"}`)
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", w.Code)
 	}

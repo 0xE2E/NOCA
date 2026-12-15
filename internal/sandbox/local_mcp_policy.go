@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NOCA/internal/localmcp"
 	"go.yaml.in/yaml/v3"
 )
 

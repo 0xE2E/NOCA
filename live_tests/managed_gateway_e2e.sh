@@ -9,16 +9,16 @@ IFS=$'\n\t'
 # Read live_tests/README.md before running.
 
 REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-NEMOCUA_DIR="${HOME}/.nemocua"
-MANIFEST="${NEMOCUA_DIR}/openshell/gateway/manifest.yaml"
-SANDBOX_REGISTRY="${NEMOCUA_DIR}/sandboxes.yaml"
-INSTALLATION_ID="${NEMOCUA_DIR}/installation-id"
-INSTALLATION_LOCK="${NEMOCUA_DIR}/.installation-id.lock"
-ROUTER_CONFIG="${NEMOCUA_DIR}/router.yaml"
-ROUTER_PID="${NEMOCUA_DIR}/router.pid"
-ROUTER_LOG="${NEMOCUA_DIR}/router.log"
+NOCA_DIR="${HOME}/.noca"
+MANIFEST="${NOCA_DIR}/openshell/gateway/manifest.yaml"
+SANDBOX_REGISTRY="${NOCA_DIR}/sandboxes.yaml"
+INSTALLATION_ID="${NOCA_DIR}/installation-id"
+INSTALLATION_LOCK="${NOCA_DIR}/.installation-id.lock"
+ROUTER_CONFIG="${NOCA_DIR}/router.yaml"
+ROUTER_PID="${NOCA_DIR}/router.pid"
+ROUTER_LOG="${NOCA_DIR}/router.log"
 ROUTER_PORT=8090
-MCP_REGISTRY="${NEMOCUA_DIR}/mcp/servers.yaml"
+MCP_REGISTRY="${NOCA_DIR}/mcp/servers.yaml"
 RUN_CODE_TESTS="${RUN_CODE_TESTS:-1}"
 RUN_TUI_LOG_SMOKE="${RUN_TUI_LOG_SMOKE:-0}"
 
@@ -79,7 +79,7 @@ assert_decoy_active() {
         die "active gateway changed: got ${active:-<none>}, want ${DECOY}"
 }
 
-# These hostile defaults prove that command-line scope injected by NeMoCUA
+# These hostile defaults prove that command-line scope injected by NOCA
 # wins over both the arbitrary active registration and OpenShell environment.
 scoped_cli() {
     OPENSHELL_GATEWAY="${DECOY}" \
@@ -110,7 +110,7 @@ assert_manifest_binary_hash() {
         die "manifest CLI hash drift: actual=${actual}, recorded=${recorded}"
 }
 
-TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/nemocua-e2e.XXXXXX")"
+TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/noca-e2e.XXXXXX")"
 CLI="${TMP_ROOT}/noca"
 
 ROUTER_CONFIG_EXISTED=0
@@ -128,7 +128,7 @@ ORIGINAL_ACTIVE=""
 OS_BIN=""
 GW=""
 EP=""
-DECOY="nemocua-e2e-decoy-$$"
+DECOY="noca-e2e-decoy-$$"
 
 cleanup() {
     local rc=$?
@@ -171,8 +171,8 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-[[ "${NEMOCUA_E2E_DESTROY_ALL:-}" == "YES" ]] ||
-    die "set NEMOCUA_E2E_DESTROY_ALL=YES to acknowledge destructive cleanup"
+[[ "${NOCA_E2E_DESTROY_ALL:-}" == "YES" ]] ||
+    die "set NOCA_E2E_DESTROY_ALL=YES to acknowledge destructive cleanup"
 
 for command in go jq docker curl python3 awk grep sed; do
     require_command "${command}"
@@ -222,8 +222,8 @@ fi
 STATE_BACKED_UP=1
 
 PRE_OS_BIN=""
-if [[ -d "${NEMOCUA_DIR}/openshell/v0.1.4" ]]; then
-    PRE_OS_BIN="$(find "${NEMOCUA_DIR}/openshell/v0.1.4" -name openshell -perm -111 -print 2>/dev/null | sed -n '1p')"
+if [[ -d "${NOCA_DIR}/openshell/v0.1.4" ]]; then
+    PRE_OS_BIN="$(find "${NOCA_DIR}/openshell/v0.1.4" -name openshell -perm -111 -print 2>/dev/null | sed -n '1p')"
 fi
 [[ -n "${PRE_OS_BIN}" ]] || PRE_OS_BIN="$(command -v openshell || true)"
 if [[ -n "${PRE_OS_BIN}" && -x "${PRE_OS_BIN}" ]]; then
@@ -260,7 +260,7 @@ jq -e --arg gw "${GW}" --arg ep "${EP}" '
     .ownership == "owned" and .lifecycle == "running" and
     ((.version | ltrimstr("v")) == "0.1.4")
 ' "${TMP_ROOT}/gateway-start.json" >/dev/null || die "gateway start contract failed"
-[[ "${GW}" == nemocua-* ]] || die "unexpected gateway name: ${GW}"
+[[ "${GW}" == noca-* ]] || die "unexpected gateway name: ${GW}"
 [[ "$(manifest_value ownership)" == "owned" ]] || die "manifest ownership is not owned"
 [[ "$(manifest_value name)" == "${GW}" ]] || die "manifest name mismatch"
 [[ "$(manifest_value endpoint)" == "${EP}" ]] || die "manifest endpoint mismatch"
@@ -326,8 +326,8 @@ jq -e --arg sb "${SB}" --arg oid "${OBJECT_ID}" --arg installation "${INSTALLATI
     (.sandbox // .) as $s |
     $s.name == $sb and $s.id == $oid and $s.workspace == "default" and
     (($s.phase | ascii_downcase) == "ready") and
-    $s.labels["nemocua.nvidia.com/managed-by"] == "nemocua-cli" and
-    $s.labels["nemocua.nvidia.com/installation-id"] == $installation
+    $s.labels["noca.nvidia.com/managed-by"] == "noca-cli" and
+    $s.labels["noca.nvidia.com/installation-id"] == $installation
 ' "${TMP_ROOT}/live-sandbox.json" >/dev/null || die "live ownership identity mismatch"
 
 log "Exercise record-scoped sandbox consumers"
@@ -351,7 +351,7 @@ if [[ "${RUN_TUI_LOG_SMOKE}" == "1" ]]; then
     log "Smoke-test the interactive managed log viewer"
     "${OS_BIN}" --gateway "${GW}" --gateway-endpoint "${EP}" --workspace default \
         sandbox exec --name "${SB}" --no-tty --timeout 15 -- sh -lc \
-        'mkdir -p /sandbox/logs && printf "nemocua-e2e-log\n" >> /sandbox/logs/run_with_harness.log'
+        'mkdir -p /sandbox/logs && printf "noca-e2e-log\n" >> /sandbox/logs/run_with_harness.log'
     E2E_CLI="${CLI}" E2E_SB="${SB}" \
     OPENSHELL_GATEWAY="${DECOY}" OPENSHELL_GATEWAY_ENDPOINT="http://127.0.0.1:9" \
     OPENSHELL_WORKSPACE="intentionally-wrong-workspace" expect <<'EXPECT_SCRIPT'
@@ -369,7 +369,7 @@ else
 fi
 
 log "Create a deterministic temporary router configuration"
-mkdir -p "${NEMOCUA_DIR}"
+mkdir -p "${NOCA_DIR}"
 cat >"${ROUTER_CONFIG}" <<EOF_ROUTER
 listen: ":${ROUTER_PORT}"
 public_url: "http://host.openshell.internal:${ROUTER_PORT}/v1"
@@ -435,8 +435,8 @@ jq -e --arg gw "${GW}" '.gateway == $gw and .destroyed == true' "${TMP_ROOT}/gat
 GATEWAY_DESTROYED=1
 
 [[ ! -e "${MANIFEST}" ]] || die "manifest remains after destroy"
-[[ ! -d "${NEMOCUA_DIR}/openshell/gateway" ]] || die "gateway state remains after destroy"
-[[ -d "${NEMOCUA_DIR}/openshell/v0.1.4" ]] || die "pinned cache was not retained"
+[[ ! -d "${NOCA_DIR}/openshell/gateway" ]] || die "gateway state remains after destroy"
+[[ -d "${NOCA_DIR}/openshell/v0.1.4" ]] || die "pinned cache was not retained"
 if [[ -s "${SANDBOX_REGISTRY}" ]] && grep -Eq '^[[:space:]]*-[[:space:]]+id:' "${SANDBOX_REGISTRY}"; then
     die "sandbox registry was not cleared"
 fi

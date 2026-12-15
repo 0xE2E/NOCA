@@ -1,4 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""NemoCUA agent. Importing this package performs no initialization."""
+from noca_agent.cli import main
+
+raise SystemExit(main())

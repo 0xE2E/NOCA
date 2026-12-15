@@ -5,8 +5,8 @@ package cmd
 
 import (
 	"context"
-	"github.com/NVIDIA/NemoCUA/internal/mcphost"
-	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NOCA/internal/mcphost"
+	"github.com/NVIDIA/NOCA/internal/relay"
 	"path/filepath"
 	"strings"
 	"testing"

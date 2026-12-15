@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# NeMoCUA Controllers Executable Runner
+# NOCA Controllers Executable Runner
 set -e
 
 if [[ "$(uname -s)" == Darwin ]]; then
@@ -8,7 +8,7 @@ if [[ "$(uname -s)" == Darwin ]]; then
 fi
 
 echo "======================================"
-echo "NeMoCUA Controllers Executable Runner"
+echo "NOCA Controllers Executable Runner"
 echo "======================================"
 echo ""
 
@@ -73,14 +73,14 @@ for env_file in .env config.env config.env.linux; do
     fi
 done
 
-if [ "${NEMOCUA_SECURE_CREDENTIALS:-0}" = 1 ]; then
+if [ "${NOCA_SECURE_CREDENTIALS:-0}" = 1 ]; then
     : "${CREDENTIALS_DIRECTORY:?secure service credentials are missing}"
-    export NEMOCUA_SERVICE_CREDENTIAL_FORMAT=sha256-v1
-    export NEMOCUA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/nemocua-tls-key"
-    test -r "$NEMOCUA_SERVICE_TLS_KEY_FILE" || exit 1
+    export NOCA_SERVICE_CREDENTIAL_FORMAT=sha256-v1
+    export NOCA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/noca-tls-key"
+    test -r "$NOCA_SERVICE_TLS_KEY_FILE" || exit 1
 fi
 
-HOST_SETUP_HINT="Run: sudo -E ./nemocua-host-setup.sh"
+HOST_SETUP_HINT="Run: sudo -E ./noca-host-setup.sh"
 
 find_screenshot_tool() {
     for tool in scrot import xfce4-screenshooter gnome-screenshot maim; do
@@ -265,8 +265,8 @@ if [[ "$OSTYPE" == "linux-gnu"* ]]; then
         exit 1
     fi
 
-    export NEMOCUA_BROWSER_ROOT="${NEMOCUA_BROWSER_ROOT:-$HOME/.nemocua-browsers}"
-    export BROWSER_USER_DATA_DIR="${BROWSER_USER_DATA_DIR:-$NEMOCUA_BROWSER_ROOT/profile/default}"
+    export NOCA_BROWSER_ROOT="${NOCA_BROWSER_ROOT:-$HOME/.noca-browsers}"
+    export BROWSER_USER_DATA_DIR="${BROWSER_USER_DATA_DIR:-$NOCA_BROWSER_ROOT/profile/default}"
     export BROWSER_CDP_LAUNCHER="$CHROME_LAUNCHER"
 
     mkdir -p "$SCRIPT_DIR/logs"
@@ -348,15 +348,15 @@ echo "✓ Temp directories configured"
 
 # Create logs directory if it doesn't exist
 mkdir -p "$SCRIPT_DIR/logs"
-export NEMOCUA_SERVICE_AUTH_TOKEN_FILE="${NEMOCUA_SERVICE_AUTH_TOKEN_FILE:-$SCRIPT_DIR/service-auth-token}"
-export NEMOCUA_SERVICE_TLS_CERT_FILE="${NEMOCUA_SERVICE_TLS_CERT_FILE:-}"
-export NEMOCUA_SERVICE_TLS_KEY_FILE="${NEMOCUA_SERVICE_TLS_KEY_FILE:-}"
+export NOCA_SERVICE_AUTH_TOKEN_FILE="${NOCA_SERVICE_AUTH_TOKEN_FILE:-$SCRIPT_DIR/service-auth-token}"
+export NOCA_SERVICE_TLS_CERT_FILE="${NOCA_SERVICE_TLS_CERT_FILE:-}"
+export NOCA_SERVICE_TLS_KEY_FILE="${NOCA_SERVICE_TLS_KEY_FILE:-}"
 SERVICE_TLS_SCHEME="https"
-if [ -z "$NEMOCUA_SERVICE_TLS_CERT_FILE" ] || [ -z "$NEMOCUA_SERVICE_TLS_KEY_FILE" ]; then
-    echo "ERROR: NEMOCUA_SERVICE_TLS_CERT_FILE and NEMOCUA_SERVICE_TLS_KEY_FILE are required." >&2
+if [ -z "$NOCA_SERVICE_TLS_CERT_FILE" ] || [ -z "$NOCA_SERVICE_TLS_KEY_FILE" ]; then
+    echo "ERROR: NOCA_SERVICE_TLS_CERT_FILE and NOCA_SERVICE_TLS_KEY_FILE are required." >&2
     exit 1
 fi
-START_MODE="${NEMOCUA_EXECUTABLE_START_MODE:-${NEMOCUA_START_MODE:-background}}"
+START_MODE="${NOCA_EXECUTABLE_START_MODE:-${NOCA_START_MODE:-background}}"
 export COMPUTER_INTERACTION_PORT=8000
 
 echo "Starting services..."
@@ -385,7 +385,7 @@ terminate_pid() {
     kill -KILL "$pid" 2>/dev/null || true
 }
 
-process_matches_nemocua_service() {
+process_matches_noca_service() {
     local pid=$1
     local executable_path=$2
     local executable_name
@@ -425,10 +425,10 @@ stop_existing_service() {
 
     if command -v lsof >/dev/null 2>&1; then
         for pid in $(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true); do
-            if process_matches_nemocua_service "$pid" "$executable_path"; then
+            if process_matches_noca_service "$pid" "$executable_path"; then
                 terminate_pid "$pid" "$service_name on port $port"
             else
-                echo "❌ Port $port is already used by a non-Nemocua process (PID: $pid)"
+                echo "❌ Port $port is already used by a non-NOCA process (PID: $pid)"
                 ps -p "$pid" -o pid=,args= 2>/dev/null || true
                 exit 1
             fi
@@ -448,7 +448,7 @@ start_service() {
 
     if [ "$START_MODE" = "background" ]; then
         echo "Running $service_name in background..."
-        nohup env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$NEMOCUA_SERVICE_AUTH_TOKEN_FILE" "$executable_path" > "$SCRIPT_DIR/logs/${service_key}.log" 2>&1 &
+        nohup env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NOCA_SERVICE_AUTH_TOKEN_FILE="$NOCA_SERVICE_AUTH_TOKEN_FILE" "$executable_path" > "$SCRIPT_DIR/logs/${service_key}.log" 2>&1 &
         echo $! > "$SCRIPT_DIR/logs/${service_key}.pid"
         echo "  Started $service_name in background (PID: $(cat "$SCRIPT_DIR/logs/${service_key}.pid"))"
         echo "  Log: $SCRIPT_DIR/logs/${service_key}.log"
@@ -458,11 +458,11 @@ start_service() {
     # Use xterm if available, otherwise run in background
     if command -v xterm &> /dev/null; then
         # Start xterm in background with explicit DISPLAY and XAUTHORITY
-        env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$NEMOCUA_SERVICE_AUTH_TOKEN_FILE" \
+        env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NOCA_SERVICE_AUTH_TOKEN_FILE="$NOCA_SERVICE_AUTH_TOKEN_FILE" \
             xterm -title "$service_name" -geometry 120x30 -e env \
             DISPLAY="$DISPLAY" \
             XAUTHORITY="$XAUTHORITY" \
-            NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$NEMOCUA_SERVICE_AUTH_TOKEN_FILE" \
+            NOCA_SERVICE_AUTH_TOKEN_FILE="$NOCA_SERVICE_AUTH_TOKEN_FILE" \
             "$executable_path" &
         
         # Use xdotool to minimize the window if available
@@ -481,7 +481,7 @@ start_service() {
     else
         # Fallback: run in background without terminal with explicit DISPLAY and XAUTHORITY
         echo "No xterm found, running $service_name in background..."
-        nohup env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NEMOCUA_SERVICE_AUTH_TOKEN_FILE="$NEMOCUA_SERVICE_AUTH_TOKEN_FILE" "$executable_path" > "$SCRIPT_DIR/logs/${service_key}.log" 2>&1 &
+        nohup env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" NOCA_SERVICE_AUTH_TOKEN_FILE="$NOCA_SERVICE_AUTH_TOKEN_FILE" "$executable_path" > "$SCRIPT_DIR/logs/${service_key}.log" 2>&1 &
         echo $! > "$SCRIPT_DIR/logs/${service_key}.pid"
     fi
 }

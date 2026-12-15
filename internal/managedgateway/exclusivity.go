@@ -162,7 +162,7 @@ func lifecycleObservationIssue(v Manifest, actual string) string {
 }
 
 // Prepare verifies that every process using
-// the managed database belongs to the one recorded NeMoCUA gateway. It may be
+// the managed database belongs to the one recorded NOCA gateway. It may be
 // called repeatedly under the caller's gateway mutation lock.
 func (m *Manager) Prepare(ctx context.Context, v *Manifest) error {
 	m.defaults()

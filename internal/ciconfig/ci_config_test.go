@@ -13,7 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -58,7 +59,7 @@ type releaseTarget struct {
 	Runner string `yaml:"runner"`
 }
 
-const repositoryURL = "https://github.com/NVIDIA/NemoCUA"
+const repositoryURL = "https://github.com/NVIDIA/NOCA"
 
 func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 	workflow := readActionsWorkflow(t, "ci.yml")
@@ -132,12 +133,30 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 		t.Fatalf("release targets = %#v, want %#v", targets, expected)
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "build"), []string{
-		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH",
-		"buildinfo.Version", "buildinfo.Commit", "buildinfo.Date", "noca_",
+		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH", "noca_",
 		"cp LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md",
 		"noca LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
 		"THIRD_PARTY_NPM_DEPENDENCIES.csv", "cp -R third_party", "tar -C package -czf",
 	})
+}
+
+func TestReleaseLinkerFlagsMatchGoModule(t *testing.T) {
+	module := strings.TrimPrefix(repositoryURL, "https://")
+	directive := regexp.MustCompile(`(?m)^module\s+` + regexp.QuoteMeta(module) + `\s*$`)
+	if !directive.MatchString(readRepositoryFile(t, "go.mod")) {
+		t.Errorf("go.mod must declare module %s", module)
+	}
+	for name, script := range map[string]string{
+		"release.yml":      actionsJobScript(t, readActionsWorkflow(t, "release.yml"), "build"),
+		".goreleaser.yaml": readRepositoryFile(t, ".goreleaser.yaml"),
+	} {
+		for _, field := range []string{"Version", "Commit", "Date"} {
+			flag := "-X " + module + "/internal/buildinfo." + field + "="
+			if !strings.Contains(script, flag) {
+				t.Errorf("%s missing linker flag %q", name, flag)
+			}
+		}
+	}
 }
 
 func TestGitHubReleaseChecksOnlyNativeMacOSBinary(t *testing.T) {
@@ -192,7 +211,7 @@ func TestGitHubReleaseQualifiesBothNativeAgentImages(t *testing.T) {
 		t.Fatalf("native agent targets = %#v", got)
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "agent"), []string{
-		"docker tag nemocua-agent:release", "docker push", "release-image.py record", "--revision",
+		"docker tag noca-agent:release", "docker push", "release-image.py record", "--revision",
 	})
 }
 
@@ -251,8 +270,8 @@ func TestAgentCIAndReleasesShareContainerQualification(t *testing.T) {
 	}
 	assertWorkflowFragments(t, string(content), []string{
 		"pull: true", "no-cache-filters: build,runtime,source-bundle", "load: true", "target: wheel",
-		"test_container.py", "check-publishing.py", "--bundle-dir /opt/nemocua/open-source",
-		"NEMOCUA_TEST_INSTALLED=1", "test_release_image.py",
+		"test_container.py", "check-publishing.py", "--bundle-dir /opt/noca/open-source",
+		"NOCA_TEST_INSTALLED=1", "test_release_image.py",
 		"python scripts/check-publishing.py",
 	})
 	sourceCheck := strings.Index(string(content), "python -m unittest discover -s tests -p test_publishing.py -v")
@@ -441,13 +460,15 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			"git clone https://github.com/NVIDIA/NOCA.git", "go build -o noca .",
+			`git clone https://github.com/NVIDIA/NOCA.git --branch "$NOCA_TAG"`, "go build -o noca .",
+			`noca vm create --service-tag "$NOCA_TAG"`, `noca vm add --service-tag "$NOCA_TAG"`,
+			`--base-tag "$NOCA_TAG" --pull-policy always`,
 			"DOCKER_HOST", "noca gateway start", "noca router provider create",
 			"noca sandbox create", "noca task start", "noca task result",
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
 			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
-			"NEMOCUA_INSTALL_VERSION", "NEMOCUA_INSTALL_DIR", "~/.local/bin",
+			"NOCA_INSTALL_VERSION", "NOCA_INSTALL_DIR", "~/.local/bin",
 			"SHA-256", "checksums.txt", "noca version",
 			"/docs/quickstart/requirements#operator-host",
 			"noca agent-skill install", "/docs/docs/artifacts-and-skills#release-installer",
@@ -467,6 +488,33 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 	}
 }
 
+func TestDocumentedRoutesMatchSandboxDefaults(t *testing.T) {
+	files, err := sandboxpkg.EmbeddedFiles(sandboxpkg.PackageConfig{AgentRuntime: sandboxpkg.RuntimeNative})
+	if err != nil {
+		t.Fatal(err)
+	}
+	type route struct{ Model string }
+	var config struct {
+		Models struct{ Planner, Default route }
+		Parser route
+	}
+	if err := toml.Unmarshal([]byte(files["config.toml"]), &config); err != nil {
+		t.Fatal(err)
+	}
+
+	quickstart := readRepositoryFile(t, "hosted_docs/docs/quickstart/index.mdx")
+	inference := readRepositoryFile(t, "hosted_docs/docs/docs/inference.mdx")
+	for _, alias := range []string{config.Models.Planner.Model, config.Models.Default.Model, config.Parser.Model} {
+		command := "noca router route add --alias " + alias + " "
+		if !strings.Contains(inference, command) {
+			t.Errorf("inference guide must register the sandbox route %q", alias)
+		}
+		if alias != config.Parser.Model && !strings.Contains(quickstart, command) {
+			t.Errorf("quickstart must register the sandbox route %q", alias)
+		}
+	}
+}
+
 func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 	for path, fragments := range map[string][]string{
 		"README.md": {
@@ -475,7 +523,10 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 		},
 		"docs/cli/README.md": {
 			"services-v<version>",
-			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
+			"noca_<version>_<os>_<arch>.tar.gz",
+			repositoryURL + "/releases/download/$NOCA_TAG/install.sh",
+			repositoryURL + "/releases/download/$NOCA_TAG/install-agent-skill.sh",
+			sandboxpkg.CodexSandboxBaseImage,
 		},
 		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
 		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/noca:latest", "Cosign", "signature"},
@@ -508,7 +559,7 @@ func TestInstallerScriptUsesGitHubReleaseArtifacts(t *testing.T) {
 		"/releases/download/${tag}",
 		"checksums.txt",
 		"sha256sum -c",
-		"NEMOCUA_INSTALL_BASE_URL",
+		"NOCA_INSTALL_BASE_URL",
 		repositoryURL,
 	} {
 		if !strings.Contains(script, want) {
@@ -526,9 +577,9 @@ func TestAgentSkillInstallerScriptDocumentsPublishedSkill(t *testing.T) {
 	script := string(content)
 	for _, want := range []string{
 		"$skill_name.tar.gz",
-		"NEMOCUA_AGENT_SKILL_BASE_URL",
+		"NOCA_AGENT_SKILL_BASE_URL",
 		repositoryURL,
-		"NEMOCUA_AGENT_SKILL_VERSION",
+		"NOCA_AGENT_SKILL_VERSION",
 		"/releases/latest/download",
 		"/releases/download/${tag}",
 		"checksums.txt",
@@ -557,7 +608,7 @@ func TestArtifactsAndSkillsPageDocumentsLocalAgentSkillInstallFlow(t *testing.T)
 		"~/.agents/skills/noca-cli",
 		"noca agent-skill uninstall",
 		"curl -fsSL " + repositoryURL + "/releases/latest/download/install-agent-skill.sh | sh",
-		"NEMOCUA_AGENT_SKILL_VERSION", "noca-cli.tar.gz", "checksums.txt", "SHA-256",
+		"NOCA_AGENT_SKILL_VERSION", "noca-cli.tar.gz", "checksums.txt", "SHA-256",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("%s missing %q", path, want)
