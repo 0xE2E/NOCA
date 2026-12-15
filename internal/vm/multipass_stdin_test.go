@@ -61,6 +61,23 @@ func TestMultipassCredentialStdinRequiresSupportingRunner(t *testing.T) {
 	}
 }
 
+func TestMultipassPrivateFailureSuppressesAllDiagnostics(t *testing.T) {
+	const secret = "synthetic-secret-that-must-stay-private"
+	for _, tc := range []struct{ output, want string }{
+		{"NOCA_DESKTOP_STAGE=packages\n" + secret, "credential setup"},
+		{"NOCA_DESKTOP_STAGE=packages\nNOCA_DESKTOP_STAGE=chromium\n" + secret, "credential setup"},
+		{"NOCA_DESKTOP_STAGE=service_startup\nNOCA_DESKTOP_STAGE=" + secret, "credential setup"},
+		{"NOCA_DESKTOP_STAGE=" + secret, "credential setup"},
+	} {
+		runner := &stdinCommandRunner{err: commandError{Output: tc.output, Err: errors.New("failed: " + secret)}}
+		client := &MultipassClient{Runner: runner}
+		err := client.ExecWithStdin(context.Background(), "vm-test", secret, "bash", "-s")
+		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), secret) {
+			t.Fatalf("unsafe or missing diagnostic: %v", err)
+		}
+	}
+}
+
 func TestMultipassCredentialScriptSubprocessDoesNotExposeInput(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("subprocess fixture uses a POSIX shell")

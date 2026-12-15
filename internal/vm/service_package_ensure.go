@@ -53,6 +53,12 @@ func (w *servicePackageEnsureWorkflow) initialize(ctx context.Context) error {
 	if w.version == "" {
 		w.version = strings.TrimSpace(w.manager.Version)
 	}
+	if strings.HasPrefix(w.version, "controllers-") || strings.HasPrefix(strings.TrimPrefix(w.version, "v"), "dev-") {
+		if !isRequestedDevelopmentServiceVersion(w.version) {
+			return fmt.Errorf("invalid development controller tag %q; expected controllers-dev-<major>.<minor>.<patch>", w.version)
+		}
+		w.version = normalizeDevelopmentServiceVersion(w.version)
+	}
 	if strings.TrimSpace(w.manager.CacheDir) == "" {
 		return fmt.Errorf("service package cache dir is required")
 	}
@@ -196,6 +202,9 @@ func (w *servicePackageEnsureWorkflow) publishVerifiedPair(archivePath, manifest
 }
 
 func (w *servicePackageEnsureWorkflow) downloadPair(ctx context.Context, archivePath, manifestPath string) error {
+	if isDevelopmentServiceVersion(w.version) {
+		return w.downloadDevelopmentPair(ctx, archivePath, manifestPath)
+	}
 	if w.manager.AWS {
 		servicePackageProgress(w.progress, "Downloading NOCA services package from S3: %s", w.fileName)
 		if err := w.manager.downloadS3Archive(ctx, w.fileName, archivePath); err != nil {

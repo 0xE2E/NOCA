@@ -24,12 +24,15 @@ else:
 TARGETS = ("linux-x86_64", "linux-arm64", "windows", "macos-arm64")
 SELECTIONS = ("all", "linux-amd64", "linux-arm64", "windows", "macos-arm64")
 TAG = re.compile(r"(?:services-)?v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\Z")
+DEV_TAG = re.compile(r"controllers-dev-[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\Z")
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def version(tag):
+    if DEV_TAG.fullmatch(tag):
+        return tag.removeprefix("controllers-")
     if not TAG.fullmatch(tag):
-        raise ValueError("Expected a v<version> or services-v<version> release tag")
+        raise ValueError("Expected v<version>, services-v<version>, or controllers-dev-<version>")
     return tag.removeprefix("services-").removeprefix("v")
 
 

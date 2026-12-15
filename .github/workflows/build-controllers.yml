@@ -18,7 +18,7 @@ on:
         type: string
         default: all
       release_tag:
-        description: Release tag to check out and use for archive versions
+        description: Package tag for archive versions; sources use the caller commit
         type: string
         default: ''
 
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.sha }}
       - name: Select native targets and archive version
         id: plan
         env:
@@ -50,6 +50,13 @@ jobs:
         run: |
           tag="${RELEASE_TAG:-v0.0.0-dev-v${GITHUB_RUN_ID}}"
           python3 controllers/scripts/controller_release.py plan --platform "$PLATFORM" --tag "$tag"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$(git rev-parse HEAD)" ]]; then
+              echo "Package tag $RELEASE_TAG does not match the workflow commit" >&2
+              exit 1
+            fi
+          fi
 
   linux:
     needs: prepare
@@ -68,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.sha }}
       - name: Trust the checkout in the build container
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Build patched native runtime and controllers
@@ -111,7 +118,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -170,7 +177,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.sha }}
       - name: Build patched native runtime and controllers
         env:
           NOCA_PACKAGE_TAG: ${{ needs.prepare.outputs.tag }}

@@ -31,5 +31,6 @@ venv/bin/python -m unittest discover -s tests -p 'test*.py' -v
 venv/bin/python -m unittest discover -s computer_controller/tests -p 'test*.py' -v
 venv/bin/python -m computer_controller.scripts.generate_openapi --check
 bash scripts/build_executables.sh
-export NOCA_PACKAGE_TAG="${NOCA_PACKAGE_TAG#services-}"
+NOCA_PACKAGE_TAG="$(venv/bin/python -c 'import sys; from scripts.controller_release import version; print("v" + version(sys.argv[1]))' "$NOCA_PACKAGE_TAG")"
+export NOCA_PACKAGE_TAG
 bash scripts/package_macos.sh

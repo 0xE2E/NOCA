@@ -60,6 +60,18 @@ class ControllerReleaseTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertEqual(release.archive_name(target, 'v1.2.3'), name)
 
+    def test_development_tag_contract_matches_cli(self):
+        for tag in ('controllers-dev-1.2.3', 'controllers-dev-1.2.3-rc.1'):
+            version = tag.removeprefix('controllers-')
+            self.assertEqual(release.version(tag), version)
+            for target in release.TARGETS:
+                extension = '.zip' if target == 'windows' else '.tar.gz'
+                self.assertEqual(release.archive_name(target, tag),
+                                 f'noca-controllers-{target}-v{version}{extension}')
+        for tag in ('controllers-dev-bad', 'controllers-dev-1.2', 'controllers-dev-1.2.3-..'):
+            with self.assertRaises(ValueError):
+                release.version(tag)
+
     def test_all_and_individual_selections_cover_exactly_the_requested_native_targets(self):
         expected = {
             'all': {'linux-x86_64', 'linux-arm64', 'windows', 'macos-arm64'},
