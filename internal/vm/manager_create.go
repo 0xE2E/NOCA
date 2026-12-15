@@ -124,7 +124,12 @@ func (w *vmCreateWorkflow) initialize(ctx context.Context) error {
 		w.id = w.finalID
 		w.progress(CreateProgressDetail, CreateProgressStageCheckMultipass, fmt.Sprintf("found stopped Multipass base VM %s", defaultMultipassBaseName))
 	case isMissingMultipassInstanceError(err):
-		w.progress(CreateProgressDetail, CreateProgressStageCheckMultipass, fmt.Sprintf("Multipass base VM %s was not found; provisioning it now", defaultMultipassBaseName))
+		if w.standaloneDevelopmentVM() {
+			w.id = w.finalID
+			w.progress(CreateProgressDetail, CreateProgressStageCheckMultipass, "No Multipass base found; provisioning a standalone development VM")
+		} else {
+			w.progress(CreateProgressDetail, CreateProgressStageCheckMultipass, fmt.Sprintf("Multipass base VM %s was not found; provisioning it now", defaultMultipassBaseName))
+		}
 	default:
 		return fmt.Errorf("check Multipass base VM %q: %w", defaultMultipassBaseName, err)
 	}
@@ -211,7 +216,11 @@ func (w *vmCreateWorkflow) provisionBase(ctx context.Context) error {
 	w.cloudInitCleanup = cleanup
 	w.progress(CreateProgressDetail, CreateProgressStagePrepareCloudInit, fmt.Sprintf("cloud-init temp file: %s", cloudInitPath))
 
-	w.progress(CreateProgressStart, CreateProgressStageLaunchVM, fmt.Sprintf("launching Multipass base VM %s (this can take several minutes on first boot)", w.id))
+	launchLabel := "base VM"
+	if w.standaloneDevelopmentVM() {
+		launchLabel = "development VM"
+	}
+	w.progress(CreateProgressStart, CreateProgressStageLaunchVM, fmt.Sprintf("launching Multipass %s %s (this can take several minutes on first boot)", launchLabel, w.id))
 	w.launchStarted = true
 	if err := w.manager.Multipass.Launch(ctx, LaunchOptions{
 		Name:          w.id,
@@ -233,24 +242,46 @@ func (w *vmCreateWorkflow) provisionBase(ctx context.Context) error {
 
 func (w *vmCreateWorkflow) provisionDesktop(ctx context.Context) error {
 	w.progress(CreateProgressStart, CreateProgressStageProvisionGuest, fmt.Sprintf("provisioning desktop and tools inside %s (this can take several minutes)", w.id))
-	script, err := BuildDesktopInstallScript(DesktopInstallOptions{
-		Username:    w.username,
-		HomeDir:     fmt.Sprintf("/home/%s", w.username),
-		VNCPassword: w.vncPassword,
-	})
+	opts := DesktopInstallOptions{Username: w.username, HomeDir: fmt.Sprintf("/home/%s", w.username)}
+	script, err := BuildDesktopInstallScript(opts)
 	if err != nil {
 		return err
 	}
-	if err := w.manager.Multipass.ExecWithStdin(ctx, w.id, buildPasswordlessSudoProvisionCommand(script), "bash", "-s"); err != nil {
+	if err := w.runPublicDesktopScript(ctx, w.id, script); err != nil {
+		return fmt.Errorf("desktop provisioning in %q: %w", w.id, err)
+	}
+	if err := w.installVNCPassword(ctx, w.id); err != nil {
 		return err
+	}
+	if err := w.runPublicDesktopScript(ctx, w.id, desktopStartScript); err != nil {
+		return fmt.Errorf("desktop startup in %q: %w", w.id, err)
 	}
 	w.progress(CreateProgressFinish, CreateProgressStageProvisionGuest, fmt.Sprintf("provisioned desktop and tools inside %s", w.id))
 	return nil
 }
 
+func (w *vmCreateWorkflow) runPublicDesktopScript(ctx context.Context, id, script string) error {
+	report := func(line string) { w.progress(CreateProgressDetail, CreateProgressStageProvisionGuest, line) }
+	output, err := w.manager.Multipass.ExecProvisionScript(ctx, id, script)
+	return reportDesktopProvision(ctx, output, err, report)
+}
+
+func (w *vmCreateWorkflow) installVNCPassword(ctx context.Context, id string) error {
+	opts := DesktopInstallOptions{Username: w.username, HomeDir: fmt.Sprintf("/home/%s", w.username)}
+	if err := w.manager.Multipass.ExecWithStdin(ctx, id, desktopCredentialScript(opts, w.vncPassword), "sudo", "-n", "bash", "-s"); err != nil {
+		return fmt.Errorf("VNC password setup in %q failed: %w", id, err)
+	}
+	return nil
+}
+
 func (w *vmCreateWorkflow) configureVNCPassword(ctx context.Context, id string) error {
-	homeDir := fmt.Sprintf("/home/%s", w.username)
-	return w.manager.Multipass.ExecWithStdin(ctx, id, guestVNCPasswordSetupCommand(w.username, homeDir, w.vncPassword), "bash", "-s")
+	if err := w.installVNCPassword(ctx, id); err != nil {
+		return err
+	}
+	if err := w.runPublicDesktopScript(ctx, id, desktopRestartScript); err != nil {
+		return fmt.Errorf("VNC restart in %q: %w", id, err)
+	}
+	return nil
 }
 
 func (w *vmCreateWorkflow) configureGuestAccess(ctx context.Context, id string) error {
@@ -303,6 +334,10 @@ func (w *vmCreateWorkflow) prepareServiceDeployment(ctx context.Context) error {
 }
 
 func (w *vmCreateWorkflow) deployServices(ctx context.Context) (string, bool, error) {
+	if isRequestedDevelopmentServiceVersion(w.requestedServicesVersion) {
+		version, err := w.installServices(ctx)
+		return version, false, err
+	}
 	active, err := w.refreshExistingServices(ctx)
 	if err != nil {
 		return "", false, err
@@ -398,7 +433,7 @@ func (w *vmCreateWorkflow) installServices(ctx context.Context) (string, error) 
 }
 
 func (w *vmCreateWorkflow) completeBaseCreation() {
-	if w.baseExists || w.baseCreationComplete {
+	if w.baseExists || w.baseCreationComplete || w.standaloneDevelopmentVM() {
 		return
 	}
 	w.baseCreationDuration = w.performanceNow().Sub(w.baseCreationStarted)
@@ -406,7 +441,7 @@ func (w *vmCreateWorkflow) completeBaseCreation() {
 }
 
 func (w *vmCreateWorkflow) finalizeBaseClone(ctx context.Context) error {
-	if w.baseExists {
+	if w.baseExists || w.standaloneDevelopmentVM() {
 		return nil
 	}
 	w.progress(CreateProgressStart, CreateProgressStageCloneVM, fmt.Sprintf("stopping completed Multipass base VM %s", defaultMultipassBaseName))
@@ -437,7 +472,7 @@ func (w *vmCreateWorkflow) finalizeBaseClone(ctx context.Context) error {
 }
 
 func (w *vmCreateWorkflow) refreshServicesOnNewClone(ctx context.Context) error {
-	if w.baseExists {
+	if w.baseExists || w.standaloneDevelopmentVM() {
 		return nil
 	}
 	refresher, ok := w.manager.ServiceInstaller.(ServiceAuthRefresher)
@@ -516,7 +551,14 @@ func (w *vmCreateWorkflow) saveRecord(record Record) error {
 	return w.manager.Store.Upsert(record)
 }
 
+func (w *vmCreateWorkflow) standaloneDevelopmentVM() bool {
+	return !w.baseExists && isRequestedDevelopmentServiceVersion(w.requestedServicesVersion)
+}
+
 func (w *vmCreateWorkflow) reportPerformance() {
+	if w.standaloneDevelopmentVM() {
+		return
+	}
 	if w.baseExists {
 		w.progress(CreateProgressStatistic, CreateProgressStagePrepareCloudInit, fmt.Sprintf("base VM creation: 0s (reused stopped %s)", defaultMultipassBaseName))
 	} else {

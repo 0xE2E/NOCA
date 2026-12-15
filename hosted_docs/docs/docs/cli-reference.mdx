@@ -1150,7 +1150,7 @@ Subcommands: `local`.
 | `--os string` | Target OS (e.g. ubuntu-24.04, windows); default ubuntu-24.04 |
 | `--password-stdin` | Read SSH password from stdin (required in non-interactive mode) |
 | `--port int` | SSH port (default 22) |
-| `--service-tag string` | NOCA services package tag (e.g. v0.0.6); overrides configured version |
+| `--service-tag string` | Controller package tag (v0.0.6 from Releases or controllers-dev-1.2.3 from Actions); overrides configured version |
 | `--user string` | SSH username (required in non-interactive mode) |
 
 With no flags, opens interactive setup. Unattended registration requires name, user, password stdin, and host (BYOVM) or instance (Multipass). Multipass registration provisions desktop access only; BYOVM deploys controllers.
@@ -1181,7 +1181,7 @@ noca vm create [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--service-tag string` | NOCA services package tag (e.g. v0.0.6); overrides configured version |
+| `--service-tag string` | Controller package tag (v0.0.6 from Releases or controllers-dev-1.2.3 from Actions); overrides configured version |
 
 ### vm credentials
 

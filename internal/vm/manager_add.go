@@ -189,6 +189,9 @@ func (w *vmAddWorkflow) validateServiceDependencies() error {
 }
 
 func (w *vmAddWorkflow) refreshActiveServices(ctx context.Context, connection SSHConnectionInfo, platform, serviceAuthToken string, serviceTLS *ServiceTLSMaterial) (bool, bool, error) {
+	if isRequestedDevelopmentServiceVersion(w.requestedServicesVersion) {
+		return false, false, nil
+	}
 	if w.manager.ServiceStatusChecker == nil {
 		return false, false, nil
 	}
@@ -346,6 +349,8 @@ func (w *vmAddWorkflow) addDesktopVM(ctx context.Context) (Record, error) {
 		Password:     w.opts.Password,
 		OS:           w.opts.OS,
 		InstanceName: w.opts.InstanceName,
+		Verbose:      w.opts.Verbose,
+		Progress:     w.opts.Progress,
 	})
 	if err != nil {
 		return Record{}, err

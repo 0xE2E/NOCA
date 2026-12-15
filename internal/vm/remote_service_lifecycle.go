@@ -624,24 +624,35 @@ $diagnostic = switch ($state) {
 }
 
 func windowsServiceStopCommand(stageDir, taskName string) string {
+	return windowsStopCommand([]string{stageDir}, []string{taskName})
+}
+
+func windowsServiceStopStagesCommand(stages []string) string {
+	var tasks []string
+	for _, stage := range stages {
+		tasks = append(tasks, windowsScheduledTaskName(stageVersion(stage)))
+	}
+	return windowsStopCommand(stages, tasks)
+}
+
+func windowsStopCommand(stages, tasks []string) string {
+	var definitions strings.Builder
+	definitions.WriteString("$expectedPaths = @{}\n")
+	for _, stage := range stages {
+		definitions.WriteString(windowsServiceDefinitionsScript(stage))
+		definitions.WriteString(`
+foreach ($definition in $definitions) {
+ $expectedPaths[[System.IO.Path]::GetFullPath((Join-Path $stageDir $definition.executable)).ToLowerInvariant()] = $true
+}
+`)
+	}
+	var names []string
+	for _, task := range tasks {
+		names = append(names, powershellSingleQuote(task))
+	}
 	script := fmt.Sprintf(`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 %s
-$taskName = %s
-$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if ($null -ne $task -and $task.State -eq 'Running') {
-    Stop-ScheduledTask -TaskName $taskName -ErrorAction Stop
-}
-if ($null -ne $task) {
-    Disable-ScheduledTask -TaskName $taskName -ErrorAction Stop | Out-Null
-    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Stop
-}
-
-$expectedPaths = @{}
-foreach ($definition in $definitions) {
-    $expectedPaths[[System.IO.Path]::GetFullPath((Join-Path $stageDir $definition.executable)).ToLowerInvariant()] = $true
-}
-
 foreach ($definition in $definitions) {
     $listeners = @(Get-NetTCPConnection -LocalPort $definition.port -State Listen -ErrorAction SilentlyContinue)
     foreach ($listener in $listeners) {
@@ -652,6 +663,16 @@ foreach ($definition in $definitions) {
             throw ('refusing to stop foreign listener on port ' + $definition.port + ': pid=' + $listener.OwningProcess + ', path=' + $actualPath)
         }
     }
+}
+
+# Validate every listener against both stages before changing scheduled tasks.
+foreach ($taskName in @(%s)) {
+ $task = Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.TaskName -eq $taskName -and $_.TaskPath -eq '\' }
+ if ($null -ne $task) {
+  Disable-ScheduledTask -TaskName $taskName -TaskPath '\' -ErrorAction Stop | Out-Null
+  Stop-ScheduledTask -TaskName $taskName -TaskPath '\' -ErrorAction Stop
+  Unregister-ScheduledTask -TaskName $taskName -TaskPath '\' -Confirm:$false -ErrorAction Stop
+ }
 }
 
 $ownedProcesses = @(Get-CimInstance Win32_Process | Where-Object {
@@ -672,14 +693,23 @@ if ($ownedPids.Count -gt 0) {
     }
 }
 
-foreach ($definition in $definitions) {
-    $remainingListeners = @(Get-NetTCPConnection -LocalPort $definition.port -State Listen -ErrorAction SilentlyContinue)
-    if ($remainingListeners.Count -gt 0) {
-        throw ('port ' + $definition.port + ' remains occupied after stopping owned NOCA processes')
-    }
-}
+# Wait for all owned executable processes (including detached workers) to exit
+# before the installer can overwrite their binaries or DLLs.
+$deadline = (Get-Date).AddSeconds(5)
+do {
+ $remaining = @(Get-CimInstance Win32_Process | Where-Object {
+  $candidate = [string]$_.ExecutablePath
+  -not [string]::IsNullOrWhiteSpace($candidate) -and $expectedPaths.ContainsKey([System.IO.Path]::GetFullPath($candidate).ToLowerInvariant())
+ })
+ $listeners = @(foreach ($definition in $definitions) {
+  Get-NetTCPConnection -LocalPort $definition.port -State Listen -ErrorAction SilentlyContinue
+ })
+ if ($remaining.Count -eq 0 -and $listeners.Count -eq 0) { break }
+ if ((Get-Date) -ge $deadline) { throw 'controller processes or listeners remain after stop' }
+ Start-Sleep -Milliseconds 100
+} while ($true)
 Write-Output 'NOCA_SERVICES_STOPPED=true'
-`, windowsServiceDefinitionsScript(stageDir), powershellSingleQuote(taskName))
+`, definitions.String(), strings.Join(names, ","))
 	return encodedPowerShellCommand(script)
 }
 

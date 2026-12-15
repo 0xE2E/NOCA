@@ -12,7 +12,7 @@
   "browser_controller/core/config.py": "274e06f829796ea17cce15d983a9f81b630fa2fbfc82f5b9a44cc4980f5c098c",
   "browser_controller/core/lifespan.py": "afaf7fd84a691d2511de8569dc1bdce108e8ba69981b2b7f2cc581a55e11905a",
   "browser_controller/core/runtime.py": "9800093eec36c95822542ac6e37f66c9ea04ae27d970039ed6b2bc37b1f92d23",
-  "browser_controller/launch-persistent-chromium.sh": "5d50cdae2067fd4fb10eb2a6f6ab184cd02fd7e6816d9e5afe01cda1268efc90",
+  "browser_controller/launch-persistent-chromium.sh": "ac20895542afa73e809cd5099f661668f869c0c2f99910838b96055a9e65b270",
   "browser_controller/launcher.py": "7884b858d8f1570680b267607cb42e03a283318444d47ee144566664c3a57ec9",
   "browser_controller/main.py": "15736482b24c9b9d98f54e327a19c7667b15247020ee3d4930b4b4f5889623d1",
   "browser_controller/models/__init__.py": "618d425cce07d0dda02b0cd8ce57aefc610f3b6a9701c77bd4cf14353a674c90",

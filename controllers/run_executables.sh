@@ -160,6 +160,92 @@ verify_linux_runtime_prerequisites() {
 
 verify_linux_runtime_prerequisites
 
+# Return the identity of a reachable session bus owned by this user.
+linux_desktop_bus_id() {
+    local address="$1" reply owner kind identity
+    # Discovery must never connect to a remote or automatically created bus.
+    case "$address" in unix:*) ;; *) return 1 ;; esac
+    [[ "$address" != *';'* ]] || return 1
+    reply=$(dbus-send --bus="$address" --print-reply=literal --reply-timeout=2000 \
+        --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.GetConnectionUnixUser string:org.freedesktop.DBus 2>/dev/null) || return 1
+    read -r kind owner <<< "$reply"
+    [[ "$kind" = uint32 && "$owner" = "$UID" ]] || return 1
+    reply=$(dbus-send --bus="$address" --print-reply=literal --reply-timeout=2000 \
+        --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.GetId 2>/dev/null) || return 1
+    identity=${reply//[[:space:]]/}
+    [[ "$identity" =~ ^[0-9a-f]{32}$ ]] || return 1
+    printf '%s\n' "$identity"
+}
+
+configure_linux_session_bus() {
+    [[ "$OSTYPE" == linux-gnu* ]] || return 0
+    if ! command -v dbus-send >/dev/null 2>&1; then
+        echo 'ERROR: dbus-send is required to connect controllers to the desktop session.' >&2
+        return 1
+    fi
+    local identity selected_id="" selected_address="" directory entry display address seen name
+    local priority selected_priority=0 ambiguous=false
+    local checked_addresses=()
+    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        if ! linux_desktop_bus_id "$DBUS_SESSION_BUS_ADDRESS" >/dev/null; then
+            echo 'ERROR: configured DBUS_SESSION_BUS_ADDRESS is not a reachable session bus owned by this user.' >&2
+            return 1
+        fi
+        export DBUS_SESSION_BUS_ADDRESS
+        return 0
+    fi
+    # Read only this user's processes, and select the bus for the chosen X
+    # display. This also supports Xfce's private dbus-launch session bus.
+    for directory in /proc/[0-9]*; do
+        [ -O "$directory" ] && [ -r "$directory/environ" ] || continue
+        display="" address=""
+        while IFS= read -r -d '' entry; do
+            case "$entry" in
+                DISPLAY=*) display=${entry#*=} ;;
+                DBUS_SESSION_BUS_ADDRESS=*) address=${entry#*=} ;;
+            esac
+        done 2>/dev/null < "$directory/environ" || continue
+        [ -n "$display" ] && [ -n "$address" ] || continue
+        # Treat the common :N and :N.0 spellings as the same display.
+        [[ "${display%.0}" = "${DISPLAY%.0}" ]] || continue
+        # A desktop session manager is authoritative. Applications such as
+        # Chromium can use a different bus despite sharing the same display.
+        IFS= read -r name 2>/dev/null < "$directory/comm" || continue
+        priority=1
+        case "$name" in
+            gnome-session*|gnome-shell|xfce4-session|startplasma*|plasmashell|mate-session|cinnamon-sessio*|lxsession|lxqt-session)
+                priority=2 ;;
+        esac
+        [ "$priority" -ge "$selected_priority" ] || continue
+        if [ "$priority" -gt "$selected_priority" ]; then
+            selected_priority=$priority selected_id="" selected_address="" ambiguous=false
+        fi
+        seen=false
+        for entry in "${checked_addresses[@]:-}"; do
+            if [ "$entry" = "$priority:$address" ]; then seen=true; break; fi
+        done
+        [ "$seen" = true ] && continue
+        checked_addresses+=("$priority:$address")
+        identity=$(linux_desktop_bus_id "$address") || continue
+        if [ -n "$selected_id" ] && [ "$selected_id" != "$identity" ]; then
+            ambiguous=true
+        fi
+        selected_id=$identity selected_address=$address
+    done
+    if [ "$ambiguous" = true ]; then
+        echo 'ERROR: multiple desktop session buses match DISPLAY; set DBUS_SESSION_BUS_ADDRESS explicitly.' >&2
+        return 1
+    fi
+    if [ -z "$selected_address" ]; then
+        echo 'ERROR: no reachable desktop session bus found for DISPLAY; log in to the desktop or set DBUS_SESSION_BUS_ADDRESS explicitly.' >&2
+        return 1
+    fi
+    export DBUS_SESSION_BUS_ADDRESS="$selected_address"
+    echo 'Connected to the existing desktop session bus.'
+}
+
 configure_linux_desktop_env() {
     if [[ "$OSTYPE" != "linux-gnu"* ]]; then
         return 0
@@ -239,6 +325,7 @@ configure_linux_desktop_env() {
 }
 
 configure_linux_desktop_env
+configure_linux_session_bus || exit 1
 
 # Linux-only: enforce single-owner persistent Chromium and connect via local CDP
 if [[ "$OSTYPE" == "linux-gnu"* ]]; then

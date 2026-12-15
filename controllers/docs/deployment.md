@@ -12,6 +12,18 @@ Deploy each controller on the computer that owns its resources and connect with 
 
 Linux visual capture/input uses X11, not a Wayland implementation. Windows secure desktops and higher-integrity applications can restrict access. macOS development Python and the packaged executable have distinct permission identities; moving or rebuilding a development binary can require granting permissions again.
 
+On Linux, `run_executables.sh` connects to the existing desktop session bus before
+starting controllers. It preserves a configured `DBUS_SESSION_BUS_ADDRESS` after
+checking that it is reachable and owned by the current user. Otherwise, it reads
+the display and bus address from that user's processes matching the selected
+`DISPLAY`, preferring desktop session managers over applications, then validates
+the bus using `dbus-send`. This supports both the usual
+user bus and private Xfce session buses when launching through SSH or systemd.
+No new session bus is created. If no matching bus is reachable, log in to the
+desktop first. If multiple distinct buses match, explicitly configure the address
+from the intended desktop session in the launch environment or package `.env`.
+An invalid explicit address fails rather than silently selecting another session.
+
 ## Standalone credentials and TLS
 
 Every source/executable entrypoint requires `NOCA_SERVICE_TLS_CERT_FILE` and `NOCA_SERVICE_TLS_KEY_FILE`. Set `NOCA_SERVICE_AUTH_TOKEN_FILE` to a private file containing one opaque token per line. Use the same token at the client, without including `Bearer ` in the file. For computer-only clients, token lines can additionally specify scopes as described in [computer authentication](computer.md#authentication-and-limits).
@@ -113,6 +125,12 @@ sudo -E ./noca-host-setup.sh
 ./run_executables.sh
 ```
 
+When the selected browser is Snap Chromium and the desktop user's home is outside
+`/home`, host setup adds its parent directory (for example, `/localhome`) to Snap's
+system-wide `homedirs` setting, preserving existing entries. This requires snapd
+2.59 or newer. Run setup through sudo as the desktop user so `SUDO_USER` identifies
+the correct account. Native browsers do not require this configuration.
+
 The Linux runner defaults to background mode, with
 `logs/<controller>.log` and `logs/<controller>.pid`. It checks for stale service
 processes before starting replacements and refuses ports occupied by unrelated
@@ -206,14 +224,16 @@ The host CLI's secure Linux installer requires a signed archive containing
 secret backend and the target is Linux. It checks the contract before installation
 and uses systemd encrypted credentials for TLS delivery.
 
-The controller package builder in this repository does not emit that manifest.
-The current authentication middleware compares literal bearer-token values from
-the configured token file; it does not implement `sha256-v1` token-verifier files.
-Consequently, these source-built packages do not satisfy the CLI's secure Linux
-installation contract. A valid archive signature alone does not establish this
-compatibility. Do not add a capability manifest without implementing and verifying
-the corresponding authentication and runtime-TLS behavior. Standalone source launches
-use the token-file contract implemented by these controllers.
+The Linux package builder includes that manifest. The authentication middleware
+supports SHA-256 verifiers and rejects literal tokens in strict mode; the Bash
+launcher loads the TLS key from systemd's credential directory. Older packages
+without this support are rejected before deployment.
+
+The CLI's credential deployment helpers require systemd 250 or newer,
+`systemd-creds`, Bash, curl, GNU coreutils, and noninteractive sudo on the target.
+They do not require a system Python interpreter. Source launches still require
+Python, and packaged executables carry their application runtime. A valid archive
+signature alone does not establish contract compatibility.
 
 ## Diagnose in layers
 

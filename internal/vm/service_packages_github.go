@@ -455,6 +455,10 @@ func (c *githubReleaseClient) downloadArchive(ctx context.Context, asset githubR
 	if downloadURL == "" {
 		return fmt.Errorf("GitHub release asset download URL is required")
 	}
+	return c.downloadAsset(ctx, asset, downloadURL, accept, localPath, progress)
+}
+
+func (c *githubReleaseClient) downloadAsset(ctx context.Context, asset githubReleaseAsset, downloadURL, accept, localPath string, progress ServicePackageProgressFunc) error {
 	resp, err := c.doRequest(ctx, downloadURL, accept)
 	if err != nil {
 		return fmt.Errorf(downloadServicePackageError, err)

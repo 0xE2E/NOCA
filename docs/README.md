@@ -8,6 +8,7 @@ These guides describe the code in this repository. The host CLI, sandbox agent, 
 | [Gateway lifecycle](../hosted_docs/gateway_lifecycle.md) | Manifest ownership, user services, registration, and teardown |
 | [Task protocol](cli-protocol-spec.md) | Native/Codex task launch, inspection, control, and Lite requests |
 | [Controller overview](controllers.md) | Target APIs and links to detailed implementation guides |
+| [Development controllers](dev-controllers.md) | Build signed Actions artifacts and install/test them with the CLI |
 | [Credential storage](credential-storage.md) | Linux protected storage, references, recovery records, and token retirement |
 | [SSH transport](ssh-transport.md) | Target host keys, connection authentication, desktop access, and TLS |
 | [Signed agent images](signed-agent.md) | Image selection, signature verification, and trust |

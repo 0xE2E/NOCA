@@ -12,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os/exec"
 	"path"
 	"regexp"
 	"strconv"
@@ -34,7 +33,7 @@ func (i RemoteServiceInstaller) runCredentialInput(ctx context.Context, client s
 		return i.RunInput(ctx, client, script, value)
 	}
 	if i.local {
-		command := exec.CommandContext(ctx, "sh", "-c", script)
+		command := localServiceCommand(ctx, script)
 		command.Stdin = bytes.NewReader(value)
 		command.Stdout = io.Discard
 		command.Stderr = io.Discard
@@ -70,8 +69,8 @@ func (i RemoteServiceInstaller) installSecureLinuxCredentials(ctx context.Contex
 	if !regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`).MatchString(opts.Connection.Username) {
 		return errors.New("invalid secure service user")
 	}
-	capability := `python3 -c 'import json,sys;c=json.load(open(sys.argv[1]));assert c["version"]==1 and c["token_format"]=="sha256-v1" and c["runtime_tls"] is True' ` + shellQuote(path.Join(stage, "credential-contract.json"))
-	if _, err := i.runCommand()(ctx, client, capability); err != nil {
+	contract, err := i.readSecureLinuxFile(ctx, client, path.Join(stage, "credential-contract.json"), false)
+	if err != nil || !validCredentialContract([]byte(contract)) {
 		return errors.New("signed service package does not support secure credential delivery")
 	}
 	tls := opts.ServiceTLS
@@ -109,7 +108,9 @@ exec bash ./run_executables.sh
 		return err
 	}
 	quote := func(value string) string { return strconv.Quote(strings.ReplaceAll(value, "%", "%%")) }
-	unit := fmt.Sprintf("[Unit]\nDescription=NOCA services with encrypted credentials\nAfter=network.target\n[Service]\nType=simple\nUser=%s\nWorkingDirectory=%s\nLoadCredentialEncrypted=noca-tls-key:%s\nExecStart=/bin/sh %s\nRestart=on-failure\nUMask=0077\n[Install]\nWantedBy=multi-user.target\n", opts.Connection.Username, stage, encrypted, quote(launcherPath))
+	// The package launcher backgrounds its controllers and exits. Track the
+	// entire cgroup so systemd keeps those children alive after launcher exit.
+	unit := fmt.Sprintf("[Unit]\nDescription=NOCA services with encrypted credentials\nAfter=network.target\n[Service]\nType=simple\nExitType=cgroup\nUser=%s\nWorkingDirectory=%s\nLoadCredentialEncrypted=noca-tls-key:%s\nExecStart=/bin/sh %s\nRestart=on-failure\nUMask=0077\n[Install]\nWantedBy=multi-user.target\n", opts.Connection.Username, stage, encrypted, quote(launcherPath))
 	unitPath := path.Join(stage, secureLinuxUnit(stage))
 	if err := i.uploadText()(ctx, client, unitPath, unit, 0o600); err != nil {
 		return err
@@ -152,60 +153,153 @@ func (i RemoteServiceInstaller) RetireServiceAuth(ctx context.Context, opts Serv
 }
 
 func (i RemoteServiceInstaller) writeSecureVerifier(ctx context.Context, client sshClient, stage, token string) error {
-	digest := sha256.Sum256([]byte(token))
-	verifier := "sha256:" + hex.EncodeToString(digest[:])
-	// Existing verifier entries support staged rotation. Explicit retirement removes
-	// a previous generation only after its dependent clients have acknowledged it.
-	script := `import os,stat,tempfile,hashlib
-from pathlib import Path
-p=Path(` + strconv.Quote(path.Join(stage, "service-auth-token")) + `)
-lines=[]
-try:
- fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
- with os.fdopen(fd,'r') as f:
-  info=os.fstat(f.fileno());assert stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid()
-  os.fchmod(f.fileno(),0o600)
-  for line in f.read(1048577).splitlines():
-   if not line.strip():continue
-   token,sep,scopes=line.strip().partition('\t')
-   if not token.startswith('sha256:'):token='sha256:'+hashlib.sha256(token.encode()).hexdigest()
-   lines.append(token+(sep+scopes if sep else ''))
-except FileNotFoundError:pass
-lines.append(` + strconv.Quote(verifier) + `)
-fd,tmp=tempfile.mkstemp(dir=p.parent)
-try:
- with os.fdopen(fd,'w') as f:f.write('\n'.join(dict.fromkeys(lines))+'\n');f.flush();os.fsync(f.fileno())
- os.replace(tmp,p)
-finally:
- if os.path.exists(tmp):os.unlink(tmp)
+	filename := path.Join(stage, "service-auth-token")
+	previous, err := i.readSecureLinuxFile(ctx, client, filename, true)
+	if err != nil {
+		return err
+	}
+	verifiers, err := serviceTokenVerifiers(previous, token)
+	if err != nil {
+		return err
+	}
+	// The service lifecycle lock serializes read/modify/replace. Only hashes cross
+	// this write boundary; legacy plaintext is kept in memory while converting it.
+	script := `set -eu
+umask 077
+p=` + shellQuote(filename) + `
+test ! -L "$p"
+tmp=$(mktemp "${p}.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+cat > "$tmp"
+chmod 600 "$tmp"
+sync -- "$tmp"
+mv -fT -- "$tmp" "$p"
+sync -- "$(dirname "$p")"
 `
-	script = "python3 -c " + shellQuote(script)
-	_, err := i.runCommand()(ctx, client, script)
-	return err
+	return i.runCredentialInput(ctx, client, "bash -c "+shellQuote(script), []byte(verifiers))
+}
+
+func validCredentialContract(raw []byte) bool {
+	var contract struct {
+		Version     int    `json:"version"`
+		TokenFormat string `json:"token_format"`
+		RuntimeTLS  bool   `json:"runtime_tls"`
+	}
+	return json.Unmarshal(raw, &contract) == nil && contract.Version == 1 && contract.TokenFormat == "sha256-v1" && contract.RuntimeTLS
+}
+
+func validServiceToken(token string) bool {
+	return token != "" && len(token) <= credentials.MaxBytes && !strings.ContainsAny(token, "\r\n\x00")
+}
+
+func serviceTokenVerifiers(previous, token string) (string, error) {
+	if len(previous) > credentials.MaxBytes || !validServiceToken(token) || strings.ContainsRune(previous, '\x00') {
+		return "", errors.New("invalid service credential file")
+	}
+
+	var lines []string
+	seen := make(map[string]bool)
+	appendLine := func(line string) {
+		if !seen[line] {
+			lines = append(lines, line)
+			seen[line] = true
+		}
+	}
+	for _, line := range strings.Split(previous, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		value, err := normalizeServiceTokenVerifier(line)
+		if err != nil {
+			return "", err
+		}
+		appendLine(value)
+	}
+	appendLine(hashServiceToken(token))
+	result := strings.Join(lines, "\n") + "\n"
+	if len(result) > credentials.MaxBytes {
+		return "", errors.New("service credential file is too large")
+	}
+	return result, nil
+}
+
+func hashServiceToken(value string) string {
+	digest := sha256.Sum256([]byte(value))
+	return "sha256:" + hex.EncodeToString(digest[:])
+}
+
+func normalizeServiceTokenVerifier(line string) (string, error) {
+	value, scopes, scoped := strings.Cut(line, "\t")
+	if strings.HasPrefix(value, "sha256:") {
+		digest, err := hex.DecodeString(strings.TrimPrefix(value, "sha256:"))
+		if err != nil || len(digest) != sha256.Size || value != strings.ToLower(value) {
+			return "", errors.New("invalid service credential verifier")
+		}
+	} else {
+		value = hashServiceToken(value)
+	}
+	if scoped {
+		value += "\t" + scopes
+	}
+	return value, nil
+}
+
+// Read a bounded, owned regular file without following the final symlink. dd's
+// nonblocking open also prevents a replaced FIFO from hanging the operation.
+// Diagnostics are suppressed because legacy files can still contain tokens.
+func (i RemoteServiceInstaller) readSecureLinuxFile(ctx context.Context, client sshClient, filename string, missingOK bool) (string, error) {
+	script := `set -eu
+p=` + shellQuote(filename) + `
+parent=$(dirname "$p")
+while [ "$parent" != / ] && [ "$parent" != . ]; do
+  test ! -L "$parent"
+  parent=$(dirname "$parent")
+done
+test ! -L "$p"
+`
+	if missingOK {
+		script += `if [ ! -e "$p" ]; then exit 0; fi
+`
+	}
+	script += `test -f "$p"
+test -O "$p"
+test "$(stat -c %s -- "$p")" -le 1048576
+dd if="$p" iflag=nofollow,nonblock,fullblock bs=1048577 count=1 status=none
+`
+	data, err := i.runCredentialCapture(ctx, client, "bash -c "+shellQuote(script), nil)
+	if err != nil || len(data) > credentials.MaxBytes {
+		return "", errors.New("cannot read secure service file (diagnostics withheld)")
+	}
+	return data, nil
 }
 
 func (i RemoteServiceInstaller) verifySecureLinuxServices(ctx context.Context, client sshClient, stage, token string) error {
-	script := `import sys,ssl,urllib.request,time
-token=sys.stdin.buffer.read().decode()
-context=ssl.create_default_context(cafile=` + fmt.Sprintf("%q", path.Join(stage, serviceTLSDirectoryName, "ca.pem")) + `)
-deadline=time.monotonic()+60
-for port,route in [(8000,'/health/ready'),(8001,'/health'),(8002,'/health')]:
- while True:
-  try:
-   request=urllib.request.Request('https://127.0.0.1:'+str(port)+route,headers={'Authorization':'Bearer '+token})
-   with urllib.request.urlopen(request,context=context,timeout=5) as response: assert response.status==200
-   break
-  except Exception:
-   if time.monotonic()>=deadline: raise SystemExit(1)
-   time.sleep(1)
+	if !validServiceToken(token) {
+		return errors.New("invalid service credential")
+	}
+	script := `set -eu
+IFS= read -r -d '' token
+deadline=$((SECONDS + 60))
+for endpoint in 8000/health/ready 8001/health 8002/health; do
+  while :; do
+    remaining=$((deadline - SECONDS))
+    [ "$remaining" -gt 0 ] || exit 1
+    [ "$remaining" -le 5 ] || remaining=5
+    status=$(printf 'Authorization: Bearer %s\n' "$token" | curl -q --silent --noproxy '*' --proto '=https' --cacert ` + shellQuote(path.Join(stage, serviceTLSDirectoryName, "ca.pem")) + ` --header @- --connect-timeout "$remaining" --max-time "$remaining" --output /dev/null --write-out '%{http_code}' "https://127.0.0.1:$endpoint") || status=000
+    [ "$status" = 200 ] && break
+    [ "$SECONDS" -lt "$deadline" ] || exit 1
+    sleep 1
+  done
+done
 `
-	return i.runCredentialInput(ctx, client, "python3 -c "+shellQuote(script), []byte(token))
+	return i.runCredentialInput(ctx, client, "bash -c "+shellQuote(script), []byte(token+"\x00"))
 }
 
 func (i RemoteServiceInstaller) runCredentialCapture(ctx context.Context, client sshClient, script string, value []byte) (string, error) {
 	var output bytes.Buffer
 	if i.local {
-		command := exec.CommandContext(ctx, "sh", "-c", script)
+		command := localServiceCommand(ctx, script)
 		command.Stdin = bytes.NewReader(value)
 		command.Stdout = &output
 		command.Stderr = io.Discard
@@ -240,9 +334,13 @@ func (i RemoteServiceInstaller) withRuntimeToken(token string) RemoteServiceInst
 		if !strings.Contains(script, "auth_token") && !strings.Contains(script, "token=$(tail") && !strings.Contains(script, "NOCA_SERVICE_RUNTIME_TOKEN") {
 			return previous(ctx, client, script)
 		}
-		payload, _ := json.Marshal(map[string]string{"token": token, "script": script})
-		wrapper := "import os,sys,json,subprocess;p=json.load(sys.stdin);env=os.environ.copy();env['NOCA_SERVICE_RUNTIME_TOKEN']=p['token'];raise SystemExit(subprocess.run(['sh','-c',p['script']],env=env).returncode)"
-		return i.runCredentialCapture(ctx, client, "python3 -c "+shellQuote(wrapper), payload)
+		if !validServiceToken(token) || strings.ContainsRune(script, '\x00') {
+			return "", errors.New("invalid service credential input")
+		}
+		// NUL framing preserves shell metacharacters without evaluating them. The
+		// token is exported only to the existing lifecycle child, never in argv.
+		wrapper := `set -eu; IFS= read -r -d '' NOCA_SERVICE_RUNTIME_TOKEN; IFS= read -r -d '' script; export NOCA_SERVICE_RUNTIME_TOKEN; exec sh -c "$script"`
+		return i.runCredentialCapture(ctx, client, "bash -c "+shellQuote(wrapper), []byte(token+"\x00"+script+"\x00"))
 	}
 	return i
 }
@@ -273,12 +371,7 @@ func (i RemoteServiceInstaller) preflightSecureInstall(ctx context.Context, clie
 		return nil
 	}
 	raw, err := readTarGzEntry(opts.Package.LocalPath, "credential-contract.json")
-	var contract struct {
-		Version     int    `json:"version"`
-		TokenFormat string `json:"token_format"`
-		RuntimeTLS  bool   `json:"runtime_tls"`
-	}
-	if err != nil || json.Unmarshal(raw, &contract) != nil || contract.Version != 1 || contract.TokenFormat != "sha256-v1" || !contract.RuntimeTLS {
+	if err != nil || !validCredentialContract(raw) {
 		return errors.New("secure service deployment requires a signed package with credential-contract.json v1 (sha256-v1 and runtime TLS); select a compatible service version before retrying")
 	}
 	return i.preflightSecureLinuxTarget(ctx, client)
@@ -286,9 +379,16 @@ func (i RemoteServiceInstaller) preflightSecureInstall(ctx context.Context, clie
 
 func (i RemoteServiceInstaller) preflightSecureLinuxTarget(ctx context.Context, client sshClient) error {
 	// Verify prerequisites without writing credentials, staging files or units.
-	script := "test -d /run/systemd/system && command -v python3 >/dev/null && command -v systemd-creds >/dev/null && sudo -n true && systemctl show --property=Version --value | python3 -c 'import sys; assert int(sys.stdin.read().split()[0].split(\".\")[0]) >= 250'"
+	script := `set -eu
+test -d /run/systemd/system
+for tool in bash curl systemd-creds dd stat mktemp cat chmod mv rm sync dirname; do command -v "$tool" >/dev/null; done
+sudo -n true
+version=$(systemctl show --property=Version --value)
+version=${version%%[!0-9]*}
+test -n "$version" && test "$version" -ge 250
+`
 	if _, err := i.runCommand()(ctx, client, script); err != nil {
-		return errors.New("secure service deployment requires systemd 250 or newer, systemd-creds, Python 3 and passwordless sudo on the target; configure these prerequisites before retrying")
+		return errors.New("secure service deployment requires systemd 250 or newer, systemd-creds, Bash, curl, GNU coreutils and passwordless sudo on the target; configure these prerequisites before retrying")
 	}
 	return nil
 }

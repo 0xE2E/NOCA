@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+name: Build signed development controllers
+
+on:
+  push:
+    tags: ['controllers-dev-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controllers-dev-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  controllers:
+    uses: ./.github/workflows/build-controllers.yml
+    with:
+      platform: all
+      release_tag: ${{ github.ref_name }}
+
+  sign:
+    needs: controllers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: controller-release-*
+          path: controller-release
+          merge-multiple: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Sign and verify all four controller packages
+        env:
+          SERVICE_PACKAGE_SIGNING_KEY: ${{ secrets.SERVICE_PACKAGE_SIGNING_KEY }}
+          PACKAGE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 controllers/scripts/controller_release.py sign \
+            --tag "$PACKAGE_TAG" --directory controller-release \
+            --public-key security/service-package-signing-public.pub
+      - name: Upload signed Linux AMD64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-${{ github.ref_name }}-linux-x86_64
+          path: controller-release/noca-controllers-linux-x86_64-*
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Upload signed Linux ARM64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-${{ github.ref_name }}-linux-arm64
+          path: controller-release/noca-controllers-linux-arm64-*
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Upload signed Windows AMD64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-${{ github.ref_name }}-windows
+          path: controller-release/noca-controllers-windows-*
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Upload signed macOS ARM64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-${{ github.ref_name }}-macos-arm64
+          path: controller-release/noca-controllers-macos-arm64-*
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Explain how to test this build
+        env:
+          PACKAGE_TAG: ${{ github.ref_name }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          Signed controller artifacts are available for 30 days after this workflow succeeds.
+          Use a CLI built with Actions artifact support and authenticate using GH_TOKEN,
+          GITHUB_TOKEN, or gh auth login (repository Actions read permission).
+
+          Select this build with: \`noca vm create --service-tag $PACKAGE_TAG\`
+          The same flag works with \`vm add\` and \`vm add local\`.
+          Dev tags install the selected package even when controllers already exist.
+          Use a new tag for each build; a verified local cache is reused.
+          EOF
