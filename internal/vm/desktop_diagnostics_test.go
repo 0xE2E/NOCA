@@ -19,7 +19,10 @@ import (
 )
 
 func TestDesktopDiagnosticsPreserveFailureEvidence(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
+	tmpDir := t.TempDir()
+	t.Setenv("TMPDIR", tmpDir)
+	t.Setenv("TMP", tmpDir)
+	t.Setenv("TEMP", tmpDir)
 	cause := errors.New("exit status 100")
 	output := "NOCA_DESKTOP_STAGE=chromium\n" + strings.Repeat("package progress\n", 30) + "Snap Store HTTP 408 downloading gnome-core26"
 	var details []string
@@ -60,7 +63,10 @@ func desktopFailureLogPath(t *testing.T, err error) string {
 }
 
 func TestDesktopDiagnosticsLogFailurePreservesCause(t *testing.T) {
-	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	tmpDir := filepath.Join(t.TempDir(), "missing")
+	t.Setenv("TMPDIR", tmpDir)
+	t.Setenv("TMP", tmpDir)
+	t.Setenv("TEMP", tmpDir)
 	err := reportDesktopProvision(context.Background(), "apt failed", context.Canceled, nil)
 	if !errors.Is(err, context.Canceled) || !strings.Contains(err.Error(), "Could not save provisioning log") {
 		t.Fatalf("lost original failure or log-write failure: %v", err)
@@ -133,7 +139,10 @@ func TestSSHDesktopFailuresRespectCredentialBoundary(t *testing.T) {
 
 func testSSHDesktopFailure(t *testing.T, stage string) {
 	t.Helper()
-	t.Setenv("TMPDIR", t.TempDir())
+	tmpDir := t.TempDir()
+	t.Setenv("TMPDIR", tmpDir)
+	t.Setenv("TMP", tmpDir)
+	t.Setenv("TEMP", tmpDir)
 	const secret = "dummy-ssh-password"
 	var details []string
 	p := SSHDesktopProvisioner{
@@ -203,7 +212,10 @@ func (m *failingDesktopMultipass) Delete(ctx context.Context, name string) error
 }
 
 func TestManagerCreateKeepsDesktopFailureLogThroughCleanup(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
+	tmpDir := t.TempDir()
+	t.Setenv("TMPDIR", tmpDir)
+	t.Setenv("TMP", tmpDir)
+	t.Setenv("TEMP", tmpDir)
 	mp := &failingDesktopMultipass{t: t}
 	manager := &Manager{
 		Store:     NewFileStore(filepath.Join(t.TempDir(), "vms.yaml")),
