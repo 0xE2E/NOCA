@@ -4,19 +4,19 @@ Dev builds publish signed GitHub Actions artifacts without creating a GitHub Rel
 
 ## Tag and build
 
-The Git tag must be `controllers-dev-<major>.<minor>.<patch>[-<suffix>]`, for example `controllers-dev-0.0.1-v2`. Suffix segments contain letters or digits and can be separated by `.` or `-`.
+The Git tag must be `controllers-dev-<major>.<minor>.<patch>[-<suffix>]`. Suffix segments contain letters or digits and can be separated by `.` or `-`. Throughout the examples, replace `<version>` with the same unused `<major>.<minor>.<patch>[-<suffix>]` value for your new build.
 
 | Purpose | Example |
 | --- | --- |
-| Git tag that triggers CI | `controllers-dev-0.0.1-v2` |
-| CLI `--service-tag` (either form works) | `controllers-dev-0.0.1-v2` or `dev-0.0.1-v2` |
-| Installed version reported by the CLI | `dev-0.0.1-v2` |
+| Git tag that triggers CI | `controllers-dev-<version>` |
+| CLI `--service-tag` (either form works) | `controllers-dev-<version>` or `dev-<version>` |
+| Installed version reported by the CLI | `dev-<version>` |
 
-The examples below use the existing `controllers-dev-0.0.1-v2` build. To publish a new build, commit your changes and choose an unused tag (do not recreate v2):
+To publish a new build, commit your changes and choose an unused tag:
 
 ```bash
-git tag <new-controllers-dev-tag>
-git push origin <new-controllers-dev-tag>
+git tag 'controllers-dev-<version>'
+git push origin 'controllers-dev-<version>'
 ```
 
 This triggers [Build signed development controllers](../.github/workflows/build-controllers-dev.yml). The repository must have `SERVICE_PACKAGE_SIGNING_KEY` configured to match the checked-in public key. CI builds Linux x86_64/ARM64, Windows x86_64, and macOS ARM64, then signs all four packages. macOS requires the configured self-hosted ARM64 runner.
@@ -26,7 +26,7 @@ gh run list --workflow build-controllers-dev.yml --limit 5
 gh run watch <run-id> --exit-status
 ```
 
-Wait for the **entire workflow** to succeed. Find downloads under the run's **Artifacts** section: `signed-controllers-dev-0.0.1-v2-<platform>`. Each contains the archive and signed companion manifest; retention is **30 days**.
+Wait for the **entire workflow** to succeed. Find downloads under the run's **Artifacts** section: `signed-controllers-dev-<version>-<platform>`. Each contains the archive and signed companion manifest; retention is **30 days**.
 
 ## Install with the CLI
 
@@ -43,7 +43,7 @@ Choose one target:
 
 ```bash
 # Create a new local VM (requires Multipass; prepares/reuses noca-vm-base).
-./noca vm create --service-tag dev-0.0.1-v2
+./noca vm create --service-tag 'dev-<version>'
 
 # Install on an existing Linux machine over SSH; replace host and username.
 printf 'SSH password: '
@@ -51,11 +51,11 @@ read -rs VM_SSH_PASSWORD
 printf '\n'
 printf '%s\n' "$VM_SSH_PASSWORD" | ./noca vm add \
   --kind byovm --name linux-dev --host 192.0.2.10 --user ubuntu \
-  --os ubuntu-24.04 --password-stdin --service-tag dev-0.0.1-v2
+  --os ubuntu-24.04 --password-stdin --service-tag 'dev-<version>'
 unset VM_SSH_PASSWORD
 
 # Or install directly on this machine, without SSH.
-./noca vm add local --name local-dev --service-tag dev-0.0.1-v2
+./noca vm add local --name local-dev --service-tag 'dev-<version>'
 ```
 
 The CLI selects the target platform, downloads the archive and manifest, verifies signatures/checksums and build provenance, then installs the controllers. Dev tags replace existing controllers. Use `--kind byovm` to deploy services on an existing remote machine; `vm add --kind multipass` only provisions desktop access.
@@ -71,14 +71,14 @@ Use the registered name (`linux-dev` below, or the name printed by `vm create`):
 ./noca vm services status linux-dev
 ```
 
-Expect version `dev-0.0.1-v2` and computer, browser, and terminal services all live and ready. These commands check connectivity and health; they do not exercise desktop input.
+Expect version `dev-<version>` and computer, browser, and terminal services all live and ready. These commands check connectivity and health; they do not exercise desktop input.
 
 For a Linux desktop smoke test, copy [smoke_live_service.py](../controllers/computer_controller/scripts/smoke_live_service.py) onto the target. Run it from a terminal in the **unlocked target desktop session**, as the service user, with Python GTK bindings and `xdotool` installed:
 
 ```bash
 python3 smoke_live_service.py --desktop-input \
-  --token-file /opt/noca/services/dev-0.0.1-v2/service-auth-token \
-  --ca-file /opt/noca/services/dev-0.0.1-v2/service-tls/ca.pem
+  --token-file '/opt/noca/services/dev-<version>/service-auth-token' \
+  --ca-file '/opt/noca/services/dev-<version>/service-tls/ca.pem'
 ```
 
 This tests TLS/authentication, screenshots, mouse input, accessibility, typing, replay, and keyboard shortcuts using a disposable window. Keep the desktop unlocked: health can report ready while the lock screen prevents input. For browser/terminal and sandbox testing, see the [controller APIs](controllers.md) and [Lite request workflow](cli-protocol-spec.md).
