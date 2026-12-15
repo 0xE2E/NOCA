@@ -10,7 +10,7 @@ import base64
 from contextlib import asynccontextmanager
 from collections.abc import Callable
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import json
 import mimetypes
 import platform
@@ -44,9 +44,11 @@ from pydantic_ai.messages import (
     RetryPromptPart,
     ToolCallPart,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.capabilities import ProcessHistory
-from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, ToolRetryError, UnexpectedModelBehavior
+from pydantic_ai.exceptions import (IncompleteToolCall, ModelAPIError, ModelHTTPError, ToolRetryError,
+                                   UnexpectedModelBehavior)
 from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -138,6 +140,79 @@ def needs_approval(tool: str, args: dict) -> bool:
     return tool == "browser" or not read_only_call(tool, args)
 
 
+OUTPUT_TRUNCATION_RETRIES = 2
+OUTPUT_TRUNCATION_NOTICE = (
+    "Your previous response was cut off at the output token limit before it was complete, so "
+    "nothing from it was executed. Continue the step. Keep each response short: write large "
+    "content such as files or scripts in several smaller tool calls (for example, create the file "
+    "and then append the remaining parts), and do not repeat work that already succeeded.")
+
+
+def output_truncated(error: BaseException) -> bool:
+    """A response cut off at the output token limit: an incomplete tool call, or nothing at all."""
+    return isinstance(error, IncompleteToolCall) or (
+        isinstance(error, UnexpectedModelBehavior) and str(error).startswith("Model token limit"))
+
+
+def with_notice(messages: list[ModelMessage], notice: str) -> list[ModelMessage]:
+    """Messages for this request only, with `notice` added to the latest request. The run's own
+    history is not changed, so a notice that is sent on every request does not accumulate."""
+    history = list(messages)
+    if history and isinstance(history[-1], ModelRequest):
+        history[-1] = replace(history[-1], parts=[*history[-1].parts, UserPromptPart(notice)])
+    return history
+
+
+def truncation_retry_history(messages: list[ModelMessage]) -> list[ModelMessage]:
+    """History to continue from after a cut-off response: drop the cut-off exchange and tell the
+    model why, as part of the preceding request so requests and responses still alternate.
+
+    The exchange is every trailing cut-off response plus the SDK's correction requests between them
+    (a partial tool call is answered with a retry prompt before the next response is cut off too),
+    so a large partial tool call is not sent again on every later request."""
+    history = list(messages)
+    while history:
+        last = history[-1]
+        if isinstance(last, ModelResponse) and last.finish_reason == "length":
+            history.pop()
+        elif (isinstance(last, ModelRequest) and last.parts
+              and all(isinstance(part, RetryPromptPart) for part in last.parts)
+              and len(history) > 1 and isinstance(history[-2], ModelResponse)
+              and history[-2].finish_reason == "length"):
+            history.pop()
+        else:
+            break
+    notice = UserPromptPart(OUTPUT_TRUNCATION_NOTICE)
+    if history and isinstance(history[-1], ModelRequest):
+        history[-1] = replace(history[-1], parts=[*history[-1].parts, notice])
+    else:
+        history.append(ModelRequest(parts=[notice]))
+    return history
+
+
+async def run_with_truncation_retries(run, messages: list[ModelMessage], emit,
+                                      retries: int = OUTPUT_TRUNCATION_RETRIES):
+    """Run the step agent; when a response is cut off at the output limit, continue the same step
+    with a notice instead of failing it. `run(history)` starts the run (history None) or continues
+    it from `history`. `messages` is the caller's captured list; it is kept up to date."""
+    attempt, history = 0, None
+    while True:
+        try:
+            if history is None:
+                return await run(None)
+            with capture_run_messages() as retried:
+                try:
+                    return await run(history)
+                finally:
+                    messages[:] = retried
+        except UnexpectedModelBehavior as exc:
+            if attempt >= retries or not output_truncated(exc):
+                raise
+            attempt += 1
+            history = truncation_retry_history(messages)
+            emit("output_truncated_retry", attempt=attempt)
+
+
 def _retries_exhausted(error: BaseException) -> bool:
     # The SDK chains the final rejected correction to its retry-limit error.
     return isinstance(error, UnexpectedModelBehavior) and isinstance(error.__cause__, (ModelRetry, ValidationError))
@@ -226,10 +301,61 @@ def backend_model_profile(identity: str | None) -> dict:
     return profile
 
 
+# Match the router's buffered response limit before the SDK assembles SSE events.
+MAX_CHAT_STREAM_BYTES = 50 << 20
+
+
+class _BoundedChatStream(httpx2.AsyncByteStream):
+    def __init__(self, response: httpx2.Response):
+        self.response = response
+
+    async def __aiter__(self):
+        remaining = MAX_CHAT_STREAM_BYTES
+        async for chunk in self.response.aiter_bytes():
+            remaining -= len(chunk)
+            if remaining < 0:
+                raise UnexpectedModelBehavior("Chat stream exceeded the response size limit")
+            yield chunk
+
+    async def aclose(self):
+        await self.response.aclose()
+
+
+class _StreamingChatClient(httpx2.AsyncClient):
+    async def send(self, request, *, stream=False, **kwargs):
+        response = await super().send(request, stream=stream, **kwargs)
+        if not stream:
+            return response
+        # Count decoded bytes, including framing and keepalives. The outer response
+        # must not apply the original compression a second time.
+        headers = response.headers.copy()
+        headers.pop("content-encoding", None)
+        headers.pop("content-length", None)
+        return httpx2.Response(response.status_code, headers=headers, request=response.request,
+                               stream=_BoundedChatStream(response), extensions=response.extensions)
+
+
+class StreamingChatModel(OpenAIChatModel):
+    """A chat model that streams each request and returns the assembled response.
+
+    Callers see an ordinary request. A gateway that cuts off long non-streamed requests (about
+    5.5 minutes on the NVIDIA gateway, which max-effort thinking can exceed) keeps a streamed
+    response open while tokens arrive.
+    """
+
+    async def request(self, messages, model_settings, model_request_parameters):
+        async with self.request_stream(messages, model_settings, model_request_parameters) as stream:
+            async for _ in stream:
+                pass
+        return stream.get()
+
+
 @asynccontextmanager
 async def configured_model(settings: ModelSettings, timeout: float, *, transport=None):
     """Own and close the provider transport; SDK retries cannot hide budget usage."""
-    async with httpx2.AsyncClient(
+    stream_chat = settings.api == "chat" and settings.stream
+    client_type = _StreamingChatClient if stream_chat else httpx2.AsyncClient
+    async with client_type(
         verify=tls_context(settings.ca_file),
         timeout=timeout,
         transport=transport,
@@ -249,7 +375,7 @@ async def configured_model(settings: ModelSettings, timeout: float, *, transport
             model_settings["openai_reasoning_effort"] = settings.reasoning_effort
         if settings.temperature is not None:
             model_settings["temperature"] = settings.temperature
-        selected_type = OpenAIChatModel
+        selected_type = StreamingChatModel if stream_chat else OpenAIChatModel
         if settings.api == "responses":
             selected_type = OpenAIResponsesModel
             # Continuation remains in the local checkpoint, not provider storage.
@@ -278,9 +404,10 @@ class _RunHooks(AuditHooks):
         cancel: asyncio.Event | None,
         approval_required: Callable[[str, dict[str, Any]], bool],
         on_request=None, on_substep=None, substeps=0, substep_limit=400, audit=None, before_prediction=None,
-        retry: ModelRetryPolicy | None = None,
+        retry: ModelRetryPolicy | None = None, budget_notice=None,
     ):
         super().__init__(audit, retry=retry)
+        self.budget_notice = budget_notice
         self.on_substep = on_substep
         self.substeps = substeps
         self.turn = substeps
@@ -370,6 +497,8 @@ class _RunHooks(AuditHooks):
         self.turn = self.substeps - 1
         if self.compaction is not None:
             request_context = await self.compaction.before_model_request(ctx, request_context)
+        if self.budget_notice is not None and (notice := self.budget_notice()):
+            request_context = replace(request_context, messages=with_notice(request_context.messages, notice))
         return await super().before_model_request(ctx, request_context)
 
     async def before_tool_execute(self, ctx, *, call, tool_def, args):
@@ -590,6 +719,7 @@ async def execute_step(
     substep_limit: int | None = None,
     audit=None,
     before_prediction=None,
+    budget_notice=None,
 ) -> ExecutionResult:
     """Execute one step. Caller supplies reconciled history and an allocated budget.
 
@@ -643,7 +773,8 @@ async def execute_step(
         raise ValueError("substeps must not be negative")
     retry = ModelRetryPolicy.from_limits(settings.limits)
     hooks = _RunHooks(limit, workspace.resolve() / "artifacts", clients, cancel, approval_required,
-                      on_request, on_substep, substeps, substep_limit, audit, before_prediction, retry)
+                      on_request, on_substep, substeps, substep_limit, audit, before_prediction, retry,
+                      budget_notice)
     hooks.observations = list(observations or [])
     hooks.operation_ids = set(operation_ids or [])
     clients.operation_ids.update(hooks.operation_ids)
@@ -773,8 +904,10 @@ async def execute_step(
                         if audit else None, hooks.reserve_vision, retry, hooks.pause)],
                 ).run("Write a concise continuation summary of the preceding execution.",
                       message_history=as_plain_conversation(deepcopy(prefix)), usage=summary_usage,
-                      model_settings=({"max_tokens": model_settings.max_output_tokens}
-                                      if model_settings.max_output_tokens is not None else {}),
+                      # Omit the configured reasoning effort to leave output tokens for the handoff.
+                      model_settings={"openai_reasoning_effort": None,
+                                      **({"max_tokens": model_settings.max_output_tokens}
+                                         if model_settings.max_output_tokens is not None else {})},
                       usage_limits=UsageLimits(request_limit=1))
                 if summary.response.finish_reason not in (None, "stop"):
                     raise CompactionError("context_compaction_failed")
@@ -835,8 +968,11 @@ async def execute_step(
         status, output, error, human, uncertain = "failed", None, None, None, None
         with capture_run_messages() as messages:
             try:
-                with agent.parallel_tool_call_execution_mode("sequential"):
-                    result = await agent.run(
+                async def run_agent(retry_history):
+                    if retry_history is not None:
+                        return await agent.run(None, message_history=retry_history, usage=usage,
+                                               usage_limits=UsageLimits(request_limit=limit))
+                    return await agent.run(
                         None
                         if deferred_results is not None
                         else f"Task context:\n{task_context}\n\nStep {step_id}:\n{instructions}",
@@ -845,6 +981,8 @@ async def execute_step(
                         usage=usage,
                         usage_limits=UsageLimits(request_limit=limit),
                     )
+                with agent.parallel_tool_call_execution_mode("sequential"):
+                    result = await run_with_truncation_retries(run_agent, messages, hooks.emit)
                 if isinstance(result.output, DeferredToolRequests):
                     status = "awaiting_input"
                     human = HumanRequest(

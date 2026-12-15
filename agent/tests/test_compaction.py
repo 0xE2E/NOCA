@@ -9,7 +9,7 @@ from datetime import datetime, UTC, timedelta
 from pydantic_ai.usage import RequestUsage
 
 from pydantic_ai.messages import BinaryContent, ModelRequest, ModelResponse, UserPromptPart, ToolCallPart, ToolReturnPart, TextPart, ModelMessagesTypeAdapter, ToolSearchReturnPart, ToolAvailabilityDeltaPart
-from noca_agent.compaction import ExecutorCompaction, MAX_IMAGE_BYTES, SUMMARY_PREFIX, image_bytes, archive_lineage, as_plain_conversation, estimated_tokens, read_archive, referenced_archives
+from noca_agent.compaction import ExecutorCompaction, IMAGE_PLACEHOLDER, MAX_IMAGE_BYTES, MAX_SUMMARY_FAILURES, SUMMARY_PREFIX, image_bytes, archive_lineage, as_plain_conversation, estimated_tokens, read_archive, referenced_archives
 from noca_agent.config import Limits, ModelSettings, ConfigurationError
 import test_executor as executor
 
@@ -279,7 +279,13 @@ class ThresholdTests(unittest.TestCase):
 
 
 class ExecutorCompactionTests(unittest.IsolatedAsyncioTestCase):
-    asyncSetUp = executor.ExecutorTests.asyncSetUp
+    async def asyncSetUp(self):
+        await executor.ExecutorTests.asyncSetUp(self)
+        # These fake models report usage from every stored request's instructions, so a
+        # packaged skill catalog in them would push the small thresholds out of reach.
+        # Compaction behaviour does not depend on skills.
+        self.settings.skills.enabled = False
+
     run_step = executor.ExecutorTests.run_step
     finish = staticmethod(executor.ExecutorTests.finish)
 
@@ -372,6 +378,28 @@ class ExecutorCompactionTests(unittest.IsolatedAsyncioTestCase):
         for path in result.archives:
             self.assertTrue(Path(path).is_file())
             self.assertTrue(any(Path(path).name in text for text in handoffs))
+
+    async def test_compaction_summary_never_uses_reasoning_effort(self):
+        self.settings.limits.context_compaction_fraction = .4
+        self.settings.model_for('terminal_use').context_window = 50000
+        self.settings.skills.enabled = False  # See compacting().
+        calls, summary_settings = [], []
+        def model(messages, info):
+            if 'Summarize the supplied older execution prefix' in (info.instructions or ''):
+                summary_settings.append(dict(info.model_settings or {}))
+                return ModelResponse(parts=[TextPart('Earlier tools checked state.')], finish_reason='stop')
+            calls.append(1)
+            if len(calls) < 10:
+                return ModelResponse(parts=[TextPart('old reasoning detail ' * 700),
+                    ToolCallPart('terminal', {'command': 'state'}, f'call-{len(calls)}')],
+                    usage=RequestUsage(input_tokens=estimated_tokens(messages, use_usage=False), output_tokens=5000))
+            return self.finish(messages)
+        result = await self.run_step(model)
+        self.assertEqual(result.status, 'completed', result.error)
+        self.assertTrue(summary_settings)
+        for settings in summary_settings:
+            self.assertIn('openai_reasoning_effort', settings)
+            self.assertIsNone(settings['openai_reasoning_effort'])
 
     def lineage_model(self, calls, *, turns, summary='Earlier tools checked state.', final=None, pause_at=None):
         """A model whose large turns force a compaction every few predictions."""
@@ -762,7 +790,9 @@ class ExecutorCompactionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status, 'completed', result.error)
         self.assertIsNone(result.uncertain_call_id)
         self.assertEqual(result.substeps, len(calls))
-        self.assertEqual(result.model_requests, len(calls) + 1)
+        # A failed summary no longer stops compaction for the step at once; it stops after
+        # MAX_SUMMARY_FAILURES failed attempts.
+        self.assertEqual(result.model_requests, len(calls) + MAX_SUMMARY_FAILURES)
         self.assertEqual(len(result.history), 1 + len(calls) * 2)
         self.assertNotIn('private provider diagnostic', str(result.history))
 
@@ -800,7 +830,7 @@ class ExecutorCompactionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result.history), 1 + len(calls) * 2)
         self.assertNotIn('INCOMPLETE_HANDOFF', str(result.history))
         self.assertFalse(any(e['event'] == 'context_compacted' for e in events))
-        self.assertEqual(result.model_requests, len(calls) + 1)
+        self.assertEqual(result.model_requests, len(calls) + MAX_SUMMARY_FAILURES)
         # A rejected summary leaves no archive: no handoff could ever name it.
         self.assertFalse(list(self.root.rglob('context-*.json')))
 
@@ -825,6 +855,70 @@ class RequestSizeCompactionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result[-2:], messages[-2:])
         compacted = dict(self.events)['context_compacted']
         self.assertGreater(compacted['image_bytes_before'], MAX_IMAGE_BYTES)
+
+    async def test_failed_summary_drops_old_screenshots_instead_of_growing(self):
+        async def failing(prefix):
+            from noca_agent.compaction import CompactionError
+            raise CompactionError('context_compaction_failed')
+        self.compactor.summarize = failing
+        messages = screenshot_history(17, 1_500_000)
+        result = await self.compactor.process(None, messages)
+        self.assertLess(image_bytes(result), MAX_IMAGE_BYTES / 2)
+        # Same messages in the same order; only older screenshots became a note.
+        self.assertEqual(len(result), len(messages))
+        self.assertEqual([type(m) for m in result], [type(m) for m in messages])
+        self.assertEqual(result[-1], messages[-1])
+        self.assertIn(IMAGE_PLACEHOLDER, str(result))
+        names = [name for name, _ in self.events]
+        self.assertIn('context_images_pruned', names)
+        self.assertNotIn('context_compacted', names)
+        self.assertFalse(self.compactor.summary_disabled)
+
+    async def test_failed_summary_accepts_pruning_that_meets_the_media_limit(self):
+        async def failing(prefix):
+            from noca_agent.compaction import CompactionError
+            raise CompactionError('context_compaction_failed')
+        self.compactor.summarize = failing
+        # Older screenshots total 15 MB and the latest one is 12 MB: pruning leaves 12 MB, above the
+        # half-limit compaction target but within MAX_IMAGE_BYTES, so it is used.
+        messages = screenshot_history(3, 5_000_000)
+        messages.extend([ModelResponse(parts=[ToolCallPart('computer', {'action': 'screenshot'}, 'last')]),
+                         ModelRequest(parts=[ToolReturnPart('computer', {'state_id': 'last'}, 'last'),
+                                             UserPromptPart(['Screenshot:', BinaryContent(b'x' * 12_000_000, media_type='image/png')])])])
+        self.assertGreater(image_bytes(messages), MAX_IMAGE_BYTES)
+        result = await self.compactor.process(None, messages)
+        self.assertGreater(image_bytes(result), MAX_IMAGE_BYTES / 2)
+        self.assertLessEqual(image_bytes(result), MAX_IMAGE_BYTES)
+        self.assertIn('context_images_pruned', [name for name, _ in self.events])
+
+    async def test_successful_summary_resets_the_failure_count(self):
+        async def failing(prefix):
+            from noca_agent.compaction import CompactionError
+            raise CompactionError('context_compaction_failed')
+        working = self.compactor.summarize
+        # Failures separated by a success never add up to MAX_SUMMARY_FAILURES.
+        for _ in range(2):
+            for _ in range(MAX_SUMMARY_FAILURES - 1):
+                self.compactor.summarize = failing
+                await self.compactor.process(None, screenshot_history(17, 1_500_000))
+            self.compactor.summarize = working
+            await self.compactor.process(None, screenshot_history(17, 1_500_000))
+            self.assertEqual(self.compactor.summary_failures, 0)
+        self.assertFalse(self.compactor.summary_disabled)
+        self.assertEqual([name for name, _ in self.events].count('context_compacted'), 2)
+
+    async def test_after_repeated_summary_failures_screenshots_are_still_bounded(self):
+        async def failing(prefix):
+            from noca_agent.compaction import CompactionError
+            raise CompactionError('context_compaction_failed')
+        self.compactor.summarize = failing
+        self.compactor.summary_failures = MAX_SUMMARY_FAILURES - 1
+        await self.compactor.process(None, screenshot_history(17, 1_500_000))
+        self.assertTrue(self.compactor.summary_disabled)
+        self.events.clear()
+        result = await self.compactor.process(None, screenshot_history(17, 1_500_000))
+        self.assertLess(image_bytes(result), MAX_IMAGE_BYTES / 2)
+        self.assertIn('context_images_pruned', [name for name, _ in self.events])
 
     async def test_history_within_both_limits_is_unchanged(self):
         messages = screenshot_history(5, 1_500_000)
