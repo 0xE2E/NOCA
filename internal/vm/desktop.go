@@ -312,12 +312,14 @@ const desktopStartScript = desktopPublicPreamble + `
 printf 'NOCA_DESKTOP_STAGE=service_startup\n'
 systemctl daemon-reload
 systemctl enable --now noca-vnc.service noca-novnc.service
-systemctl is-active --quiet noca-vnc.service noca-novnc.service
+systemctl is-active --quiet noca-vnc.service
+systemctl is-active --quiet noca-novnc.service
 `
 
 const desktopRestartScript = desktopPublicPreamble + `printf 'NOCA_DESKTOP_STAGE=service_startup\n'
 systemctl restart noca-vnc.service noca-novnc.service
-systemctl is-active --quiet noca-vnc.service noca-novnc.service
+systemctl is-active --quiet noca-vnc.service
+systemctl is-active --quiet noca-novnc.service
 `
 
 // Translate public provisioning markers into readable failure stages.

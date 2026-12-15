@@ -227,6 +227,37 @@ esac
 	}
 }
 
+func TestDesktopServiceScriptsRequireBothServicesActive(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Bash provisioning scripts")
+	}
+	for name, script := range map[string]string{"start": desktopStartScript, "restart": desktopRestartScript} {
+		for _, inactive := range []string{"", "noca-vnc.service", "noca-novnc.service", "both"} {
+			t.Run(name+"/inactive="+inactive, func(t *testing.T) {
+				// Model systemctl is-active: success if any requested unit is active.
+				fixture := `systemctl() {
+    if [ "$1" != is-active ]; then return 0; fi
+    shift 2
+    for unit in "$@"; do
+        if [ "$unit" != "$inactive" ] && [ "$inactive" != both ]; then
+            return 0
+        fi
+    done
+    return 3
+}
+inactive=$1
+`
+				command := exec.Command("bash", "-c", fixture+script+"\necho provisioning-success\n", "fixture", inactive)
+				output, err := command.CombinedOutput()
+				wantSuccess := inactive == ""
+				if (err == nil) != wantSuccess || strings.Contains(string(output), "provisioning-success") != wantSuccess {
+					t.Fatalf("inactive=%q: error=%v, output=%s; want success=%t", inactive, err, output, wantSuccess)
+				}
+			})
+		}
+	}
+}
+
 func TestBuildDesktopInstallScriptIncludesXFCEAndTigerVNC(t *testing.T) {
 	script, err := BuildDesktopInstallScript(DesktopInstallOptions{
 		Username: "ubuntu",
