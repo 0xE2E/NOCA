@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Opt-in real-model interaction through installed local and companion CLIs."""
+"""Opt-in real-model interaction through the installed native agent CLI."""
 import json
 import os
 from pathlib import Path
@@ -52,8 +52,6 @@ class NativeControlTests(unittest.TestCase):
 
     def test_clarification_approval_and_denial_through_fresh_processes(self):
         commands = [["noca-agent"]]
-        if os.environ.get("NOCA_OUTER_CLI"):
-            commands.append([os.environ["NOCA_OUTER_CLI"], "task"])
         for prefix in commands:
             with self.subTest(command=prefix):
                 state = Path(tempfile.mkdtemp(prefix="noca-native-controls-"))
@@ -64,13 +62,8 @@ class NativeControlTests(unittest.TestCase):
 
                 def invoke(command, *args, success=True):
                     nonlocal count
-                    flags = ["--task-id", "human", "--state-dir", str(state), *args]
-                    if len(prefix) == 2:
-                        invocation = prefix + ["start" if command == "run" else command, "--local",
-                            "--agent-config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], *flags]
-                    else:
-                        invocation = prefix + ["--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"],
-                            "--state-dir", str(state), command, "--task-id", "human", *args]
+                    invocation = prefix + ["--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"],
+                        "--state-dir", str(state), command, "--task-id", "human", *args]
                     process = subprocess.run(invocation,
                         capture_output=True, text=True, timeout=600)
                     payload = json.loads(process.stdout)
@@ -136,21 +129,16 @@ class NativeControlTests(unittest.TestCase):
     def test_pause_during_real_command_then_resume_without_duplicate_write(self):
         self._control_during_real_command("pause")
 
-    @unittest.skipUnless(os.environ.get("NOCA_OUTER_CLI"), "requires the built outer CLI")
-    def test_outer_stop_settles_real_command_and_rejects_resume(self):
-        self._control_during_real_command("stop", outer=True)
+    def test_stop_settles_real_command_and_rejects_resume(self):
+        self._control_during_real_command("stop")
 
-    def _control_during_real_command(self, control, outer=False):
+    def _control_during_real_command(self, control):
         state = Path(tempfile.mkdtemp(prefix=f"noca-native-{control}-"))
         target = f"/tmp/noca-{control}-" + uuid4().hex
         print(f"Native {control} evidence:", state, flush=True)
         prefix = ["noca-agent", "--config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
 
         def invocation(command, *args):
-            if outer:
-                return [os.environ["NOCA_OUTER_CLI"], "task", "start" if command == "run" else command,
-                        "--local", "--agent-config", os.environ["NOCA_NATIVE_ORCHESTRATOR_CONFIG"],
-                        "--state-dir", str(state), "--task-id", "pause", *args]
             return prefix + [command, "--task-id", "pause", *args]
 
         def invoke(command, success=True):

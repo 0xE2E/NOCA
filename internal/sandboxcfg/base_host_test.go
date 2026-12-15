@@ -37,6 +37,22 @@ func TestServicesRewriteConfiguresCA(t *testing.T) {
 	}
 }
 
+func TestServicesRewriteRemovesStaleURLAndCredentialOverrides(t *testing.T) {
+	input := "[services]\n  computer_use_url = \"http://127.0.0.1:9\"\nbrowser_url = \"http://old:8001\"\nterminal_use_url = \"http://old:8002\"\n auth_token_file = \"/old-token\"\nauth_token_ref = \"old-ref\"\nbrowser_port = 8001\n[parser]\nbase_url = \"http://parser\"\n"
+	_, output := runRewriteScript(t, input, BuildNativeServicesRewriteScript("10.0.0.20", "Authorization", "new-token", ServiceTLSCAPath))
+	services := section(t, output, "[services]")
+	for _, stale := range []string{"_url", "auth_token_file", "auth_token_ref", "old", "127.0.0.1"} {
+		if strings.Contains(services, stale) {
+			t.Fatalf("stale service override %q remains: %s", stale, services)
+		}
+	}
+	for _, want := range []string{`base_host = "10.0.0.20"`, `auth_token = "new-token"`, "browser_port = 8001", "[parser]\nbase_url = \"http://parser\""} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("missing %q: %s", want, output)
+		}
+	}
+}
+
 func TestToolServersRewriteKeepsAuthFieldsInSection(t *testing.T) {
 	input := strings.Join([]string{
 		"[services]",

@@ -388,7 +388,9 @@ func (l *Linker) setSandboxVMToolServers(ctx context.Context, runtime ConfigRunt
 	}
 	authHeader, authToken := vmAuthConfig(record)
 	localCAPath := vm.ServiceTLSCAPath(record.ID)
-	if _, err := runtime.Run(ctx, "sandbox", "upload", sandboxID, localCAPath, sandboxcfg.ServiceTLSCAPath); err != nil {
+	// Generated trust material must be transferred even when the credential root
+	// is inside a Git-ignored directory.
+	if _, err := runtime.Run(ctx, "sandbox", "upload", sandboxID, localCAPath, sandboxcfg.ServiceTLSCAPath, "--no-git-ignore"); err != nil {
 		return fmt.Errorf("upload service TLS CA to sandbox %s: %w", sandboxID, err)
 	}
 	if l.VMs.Secrets != nil {

@@ -212,7 +212,7 @@ func TestVMTestJSON(t *testing.T) {
 
 func TestRouterStatusJSONIncludesEmptyTelemetryCollections(t *testing.T) {
 	payload := encode(t, newRouterStatusJSON(router.StatusInfo{
-		Healthy: true, PID: 4242, ListenAddr: ":8090", RouteCount: 2, Providers: 1, Uptime: "1m",
+		Healthy: true, PID: 4242, ListenAddr: "127.0.0.1:8090", RouteCount: 2, Providers: 1, Uptime: "1m",
 	}))
 
 	var decoded struct {
@@ -225,7 +225,7 @@ func TestRouterStatusJSONIncludesEmptyTelemetryCollections(t *testing.T) {
 		RouteMetrics  map[string]json.RawMessage `json:"route_metrics"`
 	}
 	mustDecode(t, payload, &decoded)
-	if !decoded.Healthy || decoded.ListenAddr != ":8090" || decoded.RouteCount != 2 {
+	if !decoded.Healthy || decoded.ListenAddr != "127.0.0.1:8090" || decoded.RouteCount != 2 {
 		t.Fatalf("status base fields = %#v", decoded)
 	}
 	if decoded.Metrics == nil || decoded.Recent == nil || decoded.ProviderStats == nil || decoded.RouteMetrics == nil {
@@ -235,7 +235,7 @@ func TestRouterStatusJSONIncludesEmptyTelemetryCollections(t *testing.T) {
 
 func TestRouterStatusJSONPopulatesTelemetry(t *testing.T) {
 	payload := encode(t, newRouterStatusJSON(router.StatusInfo{
-		Healthy: true, ListenAddr: ":8090",
+		Healthy: true, ListenAddr: "127.0.0.1:8090",
 		Recent:        []router.RecentRequest{{Alias: "noca/planning", Model: "m", LatMS: 12, Status: "ok"}},
 		RouteMetrics:  map[string][]router.MetricSample{"noca/planning": {{ReqS: 2, P50MS: 100}}},
 		ProviderStats: map[string]router.ProviderStat{"p1": {ReqS: 1.5}},

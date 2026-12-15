@@ -159,7 +159,7 @@ network_policies:
 
 func assertTLSVMLinkConfiguration(t *testing.T, runtime *fakeRuntime, caPath string) {
 	t.Helper()
-	if got := strings.Join(runtime.runArgs[0], " "); !strings.Contains(got, "sandbox upload sbx-1") || !strings.Contains(got, caPath) || !strings.Contains(got, "/app/config/noca-service-ca.pem") {
+	if got := strings.Join(runtime.runArgs[0], " "); !strings.Contains(got, "sandbox upload sbx-1") || !strings.Contains(got, caPath) || !strings.Contains(got, "/app/config/noca-service-ca.pem --no-git-ignore") {
 		t.Fatalf("upload args = %q", got)
 	}
 	configArgs := strings.Join(runtime.runArgs[1], " ")
