@@ -53,10 +53,7 @@ func (w *servicePackageEnsureWorkflow) initialize(ctx context.Context) error {
 	if w.version == "" {
 		w.version = strings.TrimSpace(w.manager.Version)
 	}
-	if strings.HasPrefix(w.version, "controllers-") || strings.HasPrefix(strings.TrimPrefix(w.version, "v"), "dev-") {
-		if !isRequestedDevelopmentServiceVersion(w.version) {
-			return fmt.Errorf("invalid development controller tag %q; expected controllers-dev-<major>.<minor>.<patch>", w.version)
-		}
+	if isRequestedDevelopmentServiceVersion(w.version) {
 		w.version = normalizeDevelopmentServiceVersion(w.version)
 	}
 	if strings.TrimSpace(w.manager.CacheDir) == "" {

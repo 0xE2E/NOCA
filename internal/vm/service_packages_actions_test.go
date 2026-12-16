@@ -20,21 +20,25 @@ func TestDevelopmentServiceDownloadAndCache(t *testing.T) {
 	for _, platform := range []string{"linux-x86_64", "linux-arm64", "windows", "macos-arm64"} {
 		for _, prefix := range []string{"controllers-", "", "v"} {
 			t.Run(platform+prefix, func(t *testing.T) {
-				testDevelopmentDownloadAndCache(t, platform, prefix)
+				testDevelopmentDownloadAndCache(t, platform, prefix, "dev-1.2.3")
 			})
 		}
 	}
 }
 
-func testDevelopmentDownloadAndCache(t *testing.T, platform, prefix string) {
+func TestDevelopmentServiceNonSemverArtifact(t *testing.T) {
+	testDevelopmentDownloadAndCache(t, "linux-arm64", "controllers-", "dev-custom")
+}
+
+func testDevelopmentDownloadAndCache(t *testing.T, platform, prefix, version string) {
 	trustTestServiceSigningKey(t)
 	t.Setenv("GH_TOKEN", "test-token")
-	release, archive, manifest := signedGitHubReleaseFixture(t, platform, "dev-1.2.3")
+	release, archive, manifest := signedGitHubReleaseFixture(t, platform, version)
 	payload, err := verifyServicePackageEnvelope(manifest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	payload.Build.SourceRef = "controllers-dev-1.2.3"
+	payload.Build.SourceRef = "controllers-" + version
 	manifest, err = signTestServicePayload(payload)
 	if err != nil {
 		t.Fatal(err)
@@ -42,8 +46,8 @@ func testDevelopmentDownloadAndCache(t *testing.T, platform, prefix string) {
 	fileName := release.Assets[0].Name
 	bundle := actionsWrapperZIP(t, map[string]string{fileName: string(archive), fileName + servicePackageManifestSuffix: string(manifest)})
 	requests := 0
-	manager := ServicePackageManager{CacheDir: t.TempDir(), AWS: true, HTTPClient: &http.Client{Transport: actionsSuccessTransport(t, platform, bundle, &requests)}}
-	ref, err := manager.Ensure(t.Context(), platform, prefix+"dev-1.2.3")
+	manager := ServicePackageManager{CacheDir: t.TempDir(), AWS: true, HTTPClient: &http.Client{Transport: actionsSuccessTransport(t, platform, version, bundle, &requests)}}
+	ref, err := manager.Ensure(t.Context(), platform, prefix+version)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +55,7 @@ func testDevelopmentDownloadAndCache(t *testing.T, platform, prefix string) {
 	if requests != 3 {
 		t.Fatalf("requests = %d", requests)
 	}
-	if _, err := manager.Ensure(t.Context(), platform, prefix+"dev-1.2.3"); err != nil {
+	if _, err := manager.Ensure(t.Context(), platform, prefix+version); err != nil {
 		t.Fatal(err)
 	}
 	if requests != 3 {
@@ -132,7 +136,7 @@ func TestDevelopmentArtifactRejectsUnexpectedEntries(t *testing.T) {
 }
 
 func TestDevelopmentVersionContract(t *testing.T) {
-	for version, want := range map[string]bool{"dev-1.2.3": true, "dev-1.2.3-rc.1": true, "1.2.3": false, "1.2.3-dev-v20": false, "dev-1.2.3-..": false} {
+	for version, want := range map[string]bool{"dev-1.2.3": true, "dev-1.2.3-rc.1": true, "dev-custom": true, "dev-1.2": true, "1.2.3": false, "1.2.3-dev-v20": false, "dev-1.2.3-..": false} {
 		if got := isDevelopmentServiceVersion(version); got != want {
 			t.Errorf("%s: %v", version, got)
 		}
@@ -202,19 +206,19 @@ func TestDevelopmentAddDoesNotReuseActiveServices(t *testing.T) {
 	}
 }
 
-func TestDevelopmentMalformedTagDoesNotDownload(t *testing.T) {
-	for _, tag := range []string{"controllers-dev-bad", "controllers-1.2.3", "dev-1.2"} {
+func TestDevelopmentUnsafeTagDoesNotDownload(t *testing.T) {
+	for _, tag := range []string{"controllers-dev-../bad", "dev-/bad", "vdev-bad tag"} {
 		m := ServicePackageManager{CacheDir: t.TempDir(), HTTPClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			t.Fatalf("unexpected request %s", req.URL)
 			return nil, nil
 		})}}
-		if _, err := m.Ensure(t.Context(), "linux-arm64", tag); err == nil || !strings.Contains(err.Error(), "invalid development") {
+		if _, err := m.Ensure(t.Context(), "linux-arm64", tag); err == nil || !strings.Contains(err.Error(), "invalid service package version") {
 			t.Fatalf("tag %s: %v", tag, err)
 		}
 	}
 }
 
-func actionsSuccessTransport(t *testing.T, platform string, bundle []byte, requests *int) http.RoundTripper {
+func actionsSuccessTransport(t *testing.T, platform, version string, bundle []byte, requests *int) http.RoundTripper {
 	return roundTripFunc(func(req *http.Request) (*http.Response, error) {
 
 		(*requests)++
@@ -222,7 +226,7 @@ func actionsSuccessTransport(t *testing.T, platform string, bundle []byte, reque
 		assertGitHubRequestHeader(t, req, "Accept", "application/vnd.github+json")
 		switch req.URL.Path {
 		case "/repos/NVIDIA/NOCA/actions/artifacts":
-			want := "signed-controllers-dev-1.2.3-" + platform
+			want := "signed-controllers-" + version + "-" + platform
 			if req.URL.Query().Get("name") != want {
 				t.Fatalf("query: %s", req.URL)
 			}

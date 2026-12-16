@@ -11,25 +11,23 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 )
-
-// Keep this contract aligned with controllers/scripts/controller_release.py.
-var developmentServiceVersion = regexp.MustCompile(`^dev-[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$`)
 
 func normalizeDevelopmentServiceVersion(version string) string {
 	version = strings.TrimPrefix(strings.TrimSpace(version), "v")
 	return strings.TrimPrefix(version, "controllers-")
 }
 
+// Classify requests by prefix so a misspelled or unavailable development tag
+// still resolves its artifact instead of reusing existing services.
 func isRequestedDevelopmentServiceVersion(version string) bool {
-	return isDevelopmentServiceVersion(normalizeDevelopmentServiceVersion(version))
+	return strings.HasPrefix(normalizeDevelopmentServiceVersion(version), "dev-")
 }
 
 func isDevelopmentServiceVersion(version string) bool {
-	return developmentServiceVersion.MatchString(version)
+	return strings.HasPrefix(version, "dev-") && validateServicePackageVersion(version) == nil
 }
 
 type githubActionsArtifact struct {
