@@ -19,6 +19,7 @@ from urllib.error import HTTPError, URLError
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-publishing.py"
 
 
+@unittest.skipUnless(SCRIPT.with_name("apt-update.sh").is_file(), "source-checkout APT tool tests")
 class AptUpdateTests(unittest.TestCase):
     def test_refresh_retries_transient_failures_and_stops_on_persistent_failure(self):
         """A failed refresh cannot silently proceed with stale package indexes."""
