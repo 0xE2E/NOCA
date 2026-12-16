@@ -7,7 +7,9 @@ import importlib.util
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
@@ -15,6 +17,36 @@ from urllib.error import HTTPError, URLError
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-publishing.py"
+
+
+class AptUpdateTests(unittest.TestCase):
+    def test_refresh_retries_transient_failures_and_stops_on_persistent_failure(self):
+        """A failed refresh cannot silently proceed with stale package indexes."""
+        for failures, attempts, status in ((0, 1, 0), (2, 3, 0), (3, 3, 1)):
+            with self.subTest(failures=failures), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                apt = root / "apt-get"
+                apt.write_text('#!/bin/sh\n'
+                               'echo "$*" >> "$CALLS"\n'
+                               'count=$(wc -l < "$CALLS")\n'
+                               '[ "$count" -gt "$FAILURES" ]\n')
+                apt.chmod(0o755)
+                sleep = root / "sleep"
+                sleep.write_text('#!/bin/sh\nexit 0\n')
+                sleep.chmod(0o755)
+                calls = root / "calls"
+                result = subprocess.run(
+                    ["sh", str(SCRIPT.with_name("apt-update.sh"))],
+                    env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"],
+                         "CALLS": str(calls), "FAILURES": str(failures)},
+                    capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+                lines = calls.read_text().splitlines()
+                self.assertEqual(len(lines), attempts)
+                for line in lines:
+                    self.assertIn("Acquire::By-Hash=force", line)
+                    self.assertIn("APT::Update::Error-Mode=any", line)
 
 
 @unittest.skipUnless(SCRIPT.is_file(), "source-checkout publishing tool tests")

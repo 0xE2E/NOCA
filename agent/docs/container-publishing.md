@@ -42,6 +42,18 @@ registry and source plan for AMD64 and ARM64. A mirror must provide that revisio
 for the build to proceed. Matching sources and distribution patches are delivered
 inside each final image.
 
+The package registry and source plan include Ubuntu's Python
+`3.12.3-1ubuntu0.19` and setuptools `68.1.2-2ubuntu1.3` security updates.
+Their source packaging `debian/copyright` files were compared byte-for-byte
+with the previous revisions and are unchanged; the existing license-text
+hashes remain valid. Exact installed-package matching remains enforced.
+
+All image stages refresh APT indexes through `scripts/apt-update.sh`, using
+hash-addressed indexes and up to three complete refresh attempts, with 5s and
+10s delays. Each refresh also enables APT download retries. An incomplete
+refresh fails the build rather than allowing stale indexes; signature and
+hash verification remain enabled.
+
 ## Source delivery locations
 
 The selected delivery method is source inside the container, with the approved
