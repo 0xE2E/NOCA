@@ -25,8 +25,15 @@ func (i RemoteServiceInstaller) stopServicesForInstall(ctx context.Context, clie
 		}
 		return i.stopMacOSReplacement(ctx, client, stages)
 	}
-	if !opts.SecureCredentials || !isLinuxServicePlatform(platform) {
+	if !isLinuxServicePlatform(platform) {
 		return false, nil
+	}
+	if !opts.SecureCredentials {
+		stages, err := i.replacementStages(ctx, client, platform, destination)
+		if err != nil {
+			return false, err
+		}
+		return i.stopLegacyLinuxReplacement(ctx, client, stages)
 	}
 	return i.stopSecureLinuxReplacement(ctx, client, platform, destination, opts.Progress)
 }
@@ -40,6 +47,7 @@ func (i RemoteServiceInstaller) stopSecureLinuxReplacement(ctx context.Context, 
 		return false, err
 	}
 	var units []string
+	var legacyStages []string
 	for _, stage := range stages {
 		unit := secureLinuxUnit(stage)
 		command := "sudo -n systemctl show --property=LoadState --value " + shellQuote(unit)
@@ -49,6 +57,7 @@ func (i RemoteServiceInstaller) stopSecureLinuxReplacement(ctx context.Context, 
 		}
 		switch strings.TrimSpace(state) {
 		case "not-found":
+			legacyStages = append(legacyStages, stage)
 			continue
 		case "loaded":
 			units = append(units, shellQuote(unit))
@@ -57,7 +66,7 @@ func (i RemoteServiceInstaller) stopSecureLinuxReplacement(ctx context.Context, 
 		}
 	}
 	if len(units) == 0 {
-		return false, nil
+		return i.stopLegacyLinuxReplacement(ctx, client, legacyStages)
 	}
 	remoteInstallProgress(progress, "Stopping managed controller units before replacing package files")
 	// systemctl stop waits for the stop jobs. Do not use --no-block or ignore a
@@ -69,7 +78,20 @@ func (i RemoteServiceInstaller) stopSecureLinuxReplacement(ctx context.Context, 
 	if _, err := i.runCommand()(ctx, client, command); err != nil {
 		return true, fmt.Errorf("stop managed controller units before replacement: %w", err)
 	}
-	return true, nil
+	_, err = i.stopLegacyLinuxReplacement(ctx, client, legacyStages)
+	return true, err
+}
+
+func (i RemoteServiceInstaller) stopLegacyLinuxReplacement(ctx context.Context, client sshClient, stages []string) (bool, error) {
+	// Stop the current stage before inspecting a new destination, whose lifecycle
+	// ownership checks would otherwise reject the current stage's listeners.
+	for index := len(stages) - 1; index >= 0; index-- {
+		stage := stages[index]
+		if err := i.stopLinuxServices(ctx, client, stage); err != nil {
+			return true, fmt.Errorf("stop legacy controllers in %s before replacement: %w", stage, err)
+		}
+	}
+	return len(stages) > 0, nil
 }
 
 func (i RemoteServiceInstaller) replacementStages(ctx context.Context, client sshClient, platform, destination string) ([]string, error) {
