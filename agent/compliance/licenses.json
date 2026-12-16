@@ -766,9 +766,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
-      "name": "Ubuntu python3.12 3.12.3-1ubuntu0.18 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18.txt",
+      "id": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19",
+      "name": "Ubuntu python3.12 3.12.3-1ubuntu0.19 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19.txt",
       "sha256": "f1cbf908e1daa8789b389fdcf17811ed36b675d736b39a103591399861350382",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -829,9 +829,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.2",
-      "name": "Ubuntu setuptools 68.1.2-2ubuntu1.2 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.2.txt",
+      "id": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.3",
+      "name": "Ubuntu setuptools 68.1.2-2ubuntu1.3 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.3.txt",
       "sha256": "b667d4e1f17b94a30d1398150ee53cfbe65e2c71b9fc12509d641612233abe97",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -1357,25 +1357,25 @@
     {
       "kind": "ubuntu",
       "name": "libpython3.12-minimal",
-      "version": "3.12.3-1ubuntu0.18",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.18",
+      "source_version": "3.12.3-1ubuntu0.19",
       "evidence": [
-        "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.18/copyright"
+        "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.19/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "libpython3.12-stdlib",
-      "version": "3.12.3-1ubuntu0.18",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.18",
+      "source_version": "3.12.3-1ubuntu0.19",
       "evidence": [
-        "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.18/copyright"
+        "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.19/copyright"
       ]
     },
     {
@@ -1733,37 +1733,37 @@
     {
       "kind": "ubuntu",
       "name": "python3.12",
-      "version": "3.12.3-1ubuntu0.18",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.18",
+      "source_version": "3.12.3-1ubuntu0.19",
       "evidence": [
-        "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.18/copyright"
+        "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.19/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "python3.12-minimal",
-      "version": "3.12.3-1ubuntu0.18",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.18",
+      "source_version": "3.12.3-1ubuntu0.19",
       "evidence": [
-        "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.18/copyright"
+        "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.19/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "python3.12-venv",
-      "version": "3.12.3-1ubuntu0.18",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.19",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.18",
+      "source_version": "3.12.3-1ubuntu0.19",
       "evidence": [
-        "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.18/copyright"
+        "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.19/copyright"
       ]
     },
     {
@@ -1805,37 +1805,37 @@
     {
       "kind": "ubuntu",
       "name": "python3-pkg-resources",
-      "version": "68.1.2-2ubuntu1.2",
-      "expression": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.2",
+      "version": "68.1.2-2ubuntu1.3",
+      "expression": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.3",
       "upstream_declaration": "Per-file declarations: Apache-2.0; BSD-3-clause; Formerly, PSF or ZPL (both appended in this file). re-licensed in 19.5",
       "source_package": "setuptools",
-      "source_version": "68.1.2-2ubuntu1.2",
+      "source_version": "68.1.2-2ubuntu1.3",
       "evidence": [
-        "third_party/licenses/ubuntu/python3-pkg-resources@68.1.2-2ubuntu1.2/copyright"
+        "third_party/licenses/ubuntu/python3-pkg-resources@68.1.2-2ubuntu1.3/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "python3-setuptools",
-      "version": "68.1.2-2ubuntu1.2",
-      "expression": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.2",
+      "version": "68.1.2-2ubuntu1.3",
+      "expression": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.3",
       "upstream_declaration": "Per-file declarations: Apache-2.0; BSD-3-clause; Formerly, PSF or ZPL (both appended in this file). re-licensed in 19.5",
       "source_package": "setuptools",
-      "source_version": "68.1.2-2ubuntu1.2",
+      "source_version": "68.1.2-2ubuntu1.3",
       "evidence": [
-        "third_party/licenses/ubuntu/python3-setuptools@68.1.2-2ubuntu1.2/copyright"
+        "third_party/licenses/ubuntu/python3-setuptools@68.1.2-2ubuntu1.3/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "python3-setuptools-whl",
-      "version": "68.1.2-2ubuntu1.2",
-      "expression": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.2",
+      "version": "68.1.2-2ubuntu1.3",
+      "expression": "LicenseRef-Ubuntu-setuptools-68.1.2-2ubuntu1.3",
       "upstream_declaration": "Per-file declarations: Apache-2.0; BSD-3-clause; Formerly, PSF or ZPL (both appended in this file). re-licensed in 19.5",
       "source_package": "setuptools",
-      "source_version": "68.1.2-2ubuntu1.2",
+      "source_version": "68.1.2-2ubuntu1.3",
       "evidence": [
-        "third_party/licenses/ubuntu/python3-setuptools-whl@68.1.2-2ubuntu1.2/copyright"
+        "third_party/licenses/ubuntu/python3-setuptools-whl@68.1.2-2ubuntu1.3/copyright"
       ]
     },
     {
