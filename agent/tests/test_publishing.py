@@ -132,23 +132,28 @@ class PublishingChecks(unittest.TestCase):
         plan, *_ = self.checks.check_config(root)
         self.assertIn(f"FROM {plan['base_image']} AS base", (root / "Dockerfile").read_text().splitlines())
 
-    def test_expat_install_pins_match_the_reviewed_binary_and_source(self):
-        """Keep both image stages on the exact reviewed Expat revision."""
+    def test_install_pins_match_reviewed_binaries_and_sources(self):
+        """Keep both image stages on the exact reviewed Expat and Python revisions."""
         root = SCRIPT.parents[1]
         plan, registry, *_ = self.checks.check_config(root)
-        packages = [p for p in registry["packages"] if p["kind"] == "ubuntu" and p["name"] == "libexpat1"]
-        sources = [p for p in plan["primary_sources"] if p["kind"] == "ubuntu" and p["source_package"] == "expat"]
-        self.assertEqual(len(packages), 1)
-        self.assertEqual(len(sources), 1)
-        self.assertEqual(packages[0]["version"], sources[0]["source_version"])
-        self.assertNotIn("platforms", packages[0])
-        self.assertNotIn("platforms", sources[0])
+        pins = []
+        for source, count in (("expat", 1), ("python3.12", 5)):
+            packages = [p for p in registry["packages"] if p["kind"] == "ubuntu" and p.get("source_package") == source]
+            sources = [p for p in plan["primary_sources"] if p["kind"] == "ubuntu" and p["source_package"] == source]
+            self.assertEqual(len(packages), count)
+            self.assertEqual(len(sources), 1)
+            self.assertNotIn("platforms", sources[0])
+            for package in packages:
+                self.assertEqual(package["version"], sources[0]["source_version"])
+                self.assertNotIn("platforms", package)
+                pins.append(f"{package['name']}={package['version']}")
         dockerfile = (root / "Dockerfile").read_text().replace("\\\n", " ")
         for stage in ("build", "runtime"):
             with self.subTest(stage=stage):
                 body = dockerfile.split(f"FROM base AS {stage}\n", 1)[1].split("\nFROM ", 1)[0]
                 install = next(line for line in body.splitlines() if line.startswith("RUN ") and "noca-apt-update" in line)
-                self.assertIn(f"libexpat1={packages[0]['version']}", install.split())
+                for pin in pins:
+                    self.assertIn(pin, install.split())
 
     def test_unpinned_or_unapproved_base_images_are_rejected(self):
         """Reject mutable tags, other base images, and malformed digests."""
