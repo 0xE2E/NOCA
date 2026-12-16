@@ -31,6 +31,12 @@ class ProviderTests(unittest.TestCase):
             listener.bind.assert_called_once_with(('0.0.0.0', 8090))
             self.assertEqual(list(state.iterdir()), [])
 
+    def test_fixed_router_port_check_allows_recently_closed_connections(self):
+        run.require_router_port_available()
+        listener = self.socket.return_value.__enter__.return_value
+        listener.setsockopt.assert_called_once_with(run.socket.SOL_SOCKET, run.socket.SO_REUSEADDR, 1)
+        listener.bind.assert_called_once_with(('0.0.0.0', 8090))
+
     def test_commands_share_one_redacted_log(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
@@ -325,6 +331,8 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(len(execs), 1 if task_fails else 2)
         uploads = [cmd for cmd in commands if cmd[1:3] == ['sandbox', 'upload']]
         self.assertEqual(len(uploads), 2 if task_fails else 5)
+        for upload in uploads:
+            self.assertIn('--no-git-ignore', upload)
         self.assertNotEqual(Path(uploads[0][-2]).name, 'config.toml')
         self.assertEqual(Path(uploads[0][-2]).read_text(), (output / 'config.toml').read_text())
         self.assertLess(commands.index(uploads[0]), commands.index(execs[0]))
