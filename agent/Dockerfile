@@ -3,8 +3,7 @@
 
 FROM nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378 AS base
 COPY scripts/apt-update.sh /usr/local/bin/noca-apt-update
-RUN sh /usr/local/bin/noca-apt-update \
-    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends --only-upgrade \
+RUN sh /usr/local/bin/noca-apt-update -y --no-install-recommends --only-upgrade \
         apt=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 \
     && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /opt/noca \
@@ -12,8 +11,7 @@ RUN mkdir -p /opt/noca \
         > /opt/noca/base-packages.tsv
 
 FROM base AS build
-RUN sh /usr/local/bin/noca-apt-update \
-    && apt-get install -y --no-install-recommends \
+RUN sh /usr/local/bin/noca-apt-update -y --no-install-recommends \
         ca-certificates libexpat1=2.6.1-2ubuntu0.9 python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/build-venv
@@ -37,8 +35,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     LANG=C.UTF-8 \
     NOCA_AGENT_STATE_DIR=/var/lib/noca \
     SHELL=/bin/bash
-RUN sh /usr/local/bin/noca-apt-update \
-    && apt-get install -y --no-install-recommends \
+RUN sh /usr/local/bin/noca-apt-update -y --no-install-recommends \
         bash ca-certificates libexpat1=2.6.1-2ubuntu0.9 libseccomp2 openssh-client procps python3 python3-pip python3-venv sshpass \
     && rm -rf /var/lib/apt/lists/* \
     # Sandbox/SSH terminals may omit /usr/local/bin from PATH. Keep both names
@@ -73,8 +70,7 @@ CMD ["--help"]
 FROM runtime AS source-bundle
 USER root
 RUN python3 -c 'from pathlib import Path; p=Path("/etc/apt/sources.list.d/ubuntu.sources"); p.write_text(p.read_text().replace("Types: deb\n", "Types: deb deb-src\n"))' \
-    && sh /usr/local/bin/noca-apt-update \
-    && apt-get install -y --no-install-recommends dpkg-dev
+    && sh /usr/local/bin/noca-apt-update -y --no-install-recommends dpkg-dev
 RUN --mount=type=cache,target=/var/cache/noca-sources,sharing=locked \
     python3 /opt/noca/build-inputs/scripts/prepare-publishing.py collect
 

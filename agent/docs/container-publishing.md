@@ -54,6 +54,13 @@ hash-addressed indexes and up to three complete refresh attempts, with 5s and
 refresh fails the build rather than allowing stale indexes; signature and
 hash verification remain enabled.
 
+When passed installation arguments, the helper also downloads all requested
+packages before installing them. Failed downloads trigger a fresh index refresh
+and another download attempt, up to three attempts with 30s and 60s delays.
+Installation runs once, with downloads disabled, after all archives are present.
+Persistent missing packages still fail the build; package pins, source matching,
+and the base image's configured Ubuntu mirrors remain unchanged.
+
 ## Source delivery locations
 
 The selected delivery method is source inside the container, with the approved
