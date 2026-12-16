@@ -327,15 +327,7 @@ func TestLinuxReplacementStopsLegacyBeforeExtraction(t *testing.T) {
 func testLinuxLegacyReplacement(t *testing.T, secure bool, current, outcome string) {
 	t.Helper()
 	destination := linuxServiceInstallRoot + "/dev-1.2.3"
-	pending := []string{destination}
-	marker := ""
-	if current != "" {
-		stage := linuxServiceInstallRoot + "/" + current
-		marker = fmt.Sprintf(`{"version":%q,"path":%q}`, current, stage)
-		if stage != destination {
-			pending = append([]string{stage}, pending...)
-		}
-	}
+	marker, pending := legacyReplacementStageFixture(current, destination)
 	extracted := false
 	stopAttempts := 0
 	extractErr := errors.New("stop fixture after extraction begins")
@@ -357,10 +349,10 @@ func testLinuxLegacyReplacement(t *testing.T, secure bool, current, outcome stri
 				return "", extractErr
 			case len(pending) > 0 && command == linuxServiceStopCommand(pending[0]):
 				stopAttempts++
-				if outcome == "stop-error" {
+				switch outcome {
+				case "stop-error":
 					return "foreign listener or process could not be stopped", errors.New("exit status 1")
-				}
-				if outcome == "unconfirmed" {
+				case "unconfirmed":
 					return "", nil
 				}
 				pending = pending[1:]
@@ -380,4 +372,17 @@ func testLinuxLegacyReplacement(t *testing.T, secure bool, current, outcome stri
 	if extracted != (outcome == "stopped") || errors.Is(err, extractErr) != extracted {
 		t.Fatalf("incorrect extraction boundary for %s: extracted=%t err=%v", outcome, extracted, err)
 	}
+}
+
+func legacyReplacementStageFixture(current, destination string) (string, []string) {
+	pending := []string{destination}
+	marker := ""
+	if current != "" {
+		stage := linuxServiceInstallRoot + "/" + current
+		marker = fmt.Sprintf(`{"version":%q,"path":%q}`, current, stage)
+		if stage != destination {
+			pending = append([]string{stage}, pending...)
+		}
+	}
+	return marker, pending
 }
