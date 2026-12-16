@@ -320,8 +320,18 @@ def collect(output, plan, registry):
         directory.mkdir(parents=True, exist_ok=True)
         cached = CACHE / "ubuntu" / (name + "-" + version)
         cached.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["apt-get", "source", "--download-only", "--only-source", f"{name}={version}"],
-                       cwd=cached, check=True)
+        for attempt in range(1, 4):
+            try:
+                subprocess.run(["apt-get", "source", "--download-only", "--only-source", f"{name}={version}"],
+                               cwd=cached, check=True)
+                break
+            except subprocess.CalledProcessError as error:
+                if error.returncode != 100 or attempt == 3:
+                    raise
+                delay = 30 * attempt
+                print(f"Failed to fetch {name}={version}. Refreshing APT indexes in {delay}s before retry.", flush=True)
+                time.sleep(delay)
+                subprocess.run(["sh", "/usr/local/bin/noca-apt-update"], check=True)
         if not list(cached.glob("*.dsc")):
             raise RuntimeError(f"Missing exact Ubuntu source description: {name} {version}")
         for original in sorted(cached.iterdir()):

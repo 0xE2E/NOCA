@@ -123,8 +123,8 @@
     {
       "kind": "ubuntu",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.18",
-      "source_reference": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.18",
+      "source_version": "3.12.3-1ubuntu0.19",
+      "source_reference": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.19",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -187,8 +187,8 @@
     {
       "kind": "ubuntu",
       "source_package": "setuptools",
-      "source_version": "68.1.2-2ubuntu1.2",
-      "source_reference": "https://launchpad.net/ubuntu/+source/setuptools/68.1.2-2ubuntu1.2",
+      "source_version": "68.1.2-2ubuntu1.3",
+      "source_reference": "https://launchpad.net/ubuntu/+source/setuptools/68.1.2-2ubuntu1.3",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
