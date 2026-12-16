@@ -605,7 +605,9 @@ func TestStoreSameProcessCallsSerialize(t *testing.T) {
 
 	select {
 	case <-secondEntered:
-	case <-time.After(250 * time.Millisecond):
+	// Allow the production acquisition deadline plus scheduling overhead on
+	// loaded CI hosts; the exclusion assertion above still detects overlap.
+	case <-time.After(lockAcquireTimeout + time.Second):
 		t.Fatal("second same-process lock did not enter after release")
 	}
 

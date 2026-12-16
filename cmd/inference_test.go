@@ -27,7 +27,7 @@ func seedRouterConfig(t *testing.T, routes map[string]router.Route) string {
 
 	cfgPath := filepath.Join(home, ".noca", "router.yaml")
 	cfg := router.Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Providers: map[string]router.Provider{
 			"nvidia": {Type: "nvidia", APIKeyEnv: "NVIDIA_API_KEY"},
 		},
@@ -254,7 +254,7 @@ func TestNewSupervisorKeepsRouterAvailableWhenManagedGatewayIsMissing(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sup.ListenAddr != ":8090" || sup.ConfigPath != cfgPath {
+	if sup.ListenAddr != "127.0.0.1:8090" || sup.ConfigPath != cfgPath {
 		t.Fatalf("unexpected supervisor: %+v", sup)
 	}
 }

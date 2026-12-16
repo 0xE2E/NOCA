@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -91,10 +92,20 @@ func TestLifecycleUsesRemoteCredentialMode(t *testing.T) {
 }
 
 func TestSecureReadinessUsesCanonicalRoutesOverTLS(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("Python verifier runtime unavailable")
+	if runtime.GOOS == "windows" {
+		t.Skip("Linux/POSIX readiness helper")
+	}
+	if _, err := exec.LookPath("curl"); err != nil {
+		t.Skip("curl unavailable")
 	}
 	stage := t.TempDir()
+	// A user's curl defaults and proxy settings must not weaken or redirect the
+	// private loopback probe, or cause curl to persist its authorization header.
+	t.Setenv("CURL_HOME", stage)
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	if err := os.WriteFile(filepath.Join(stage, ".curlrc"), []byte("proxy = http://127.0.0.1:1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	var calls atomic.Int32
 	var certificate []byte
 	for _, endpoint := range []struct {
@@ -118,6 +129,22 @@ func TestSecureReadinessUsesCanonicalRoutesOverTLS(t *testing.T) {
 	}
 	if calls.Load() != 3 {
 		t.Fatal("not all services checked", calls.Load())
+	}
+	for _, token := range []string{"wrong-token", "injected\r\nX-Header: bad"} {
+		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		err := (RemoteServiceInstaller{local: true}).verifySecureLinuxServices(ctx, nil, stage, token)
+		cancel()
+		if err == nil {
+			t.Fatal("readiness accepted an invalid credential")
+		}
+	}
+	if err := os.WriteFile(filepath.Join(directory, "ca.pem"), []byte("not a trusted CA"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	badTLS, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer stop()
+	if err := (RemoteServiceInstaller{local: true}).verifySecureLinuxServices(badTLS, nil, stage, "readiness-test-token"); err == nil {
+		t.Fatal("readiness accepted an untrusted server")
 	}
 }
 

@@ -58,12 +58,8 @@ func (p SSHDesktopProvisioner) Provision(ctx context.Context, opts AddOptions) (
 		return DesktopProvisionResult{}, fmt.Errorf("detect target home directory: empty home directory")
 	}
 
-	vncPassword := randomSecret(defaultVNCPasswordLen)
-	script, err := BuildDesktopInstallScript(DesktopInstallOptions{
-		Username:    opts.Username,
-		HomeDir:     homeDir,
-		VNCPassword: vncPassword,
-	})
+	desktopOpts := DesktopInstallOptions{Username: opts.Username, HomeDir: homeDir}
+	script, err := BuildDesktopInstallScript(desktopOpts)
 	if err != nil {
 		return DesktopProvisionResult{}, err
 	}
@@ -71,11 +67,20 @@ func (p SSHDesktopProvisioner) Provision(ctx context.Context, opts AddOptions) (
 	if inputRunner == nil {
 		inputRunner = runSSHCommandWithStdin
 	}
-	if _, err := inputRunner(ctx, conn, "bash -s", strings.NewReader(buildSudoProvisionCommand(opts.Password, script)+"\n")); err != nil {
+
+	if err := p.runPublicDesktopScript(ctx, conn, opts, script); err != nil {
+		return DesktopProvisionResult{}, err
+	}
+	vncPassword := randomSecret(defaultVNCPasswordLen)
+	credentials := buildSudoProvisionCommand(opts.Password, desktopCredentialScript(desktopOpts, vncPassword))
+	if _, err := inputRunner(ctx, conn, "bash -s", strings.NewReader(credentials+"\n")); err != nil {
 		if ctx.Err() != nil {
 			return DesktopProvisionResult{}, ctx.Err()
 		}
-		return DesktopProvisionResult{}, fmt.Errorf("provision desktop failed (command output withheld)")
+		return DesktopProvisionResult{}, fmt.Errorf("VNC password setup failed (command output withheld)")
+	}
+	if err := p.runPublicDesktopScript(ctx, conn, opts, desktopStartScript); err != nil {
+		return DesktopProvisionResult{}, err
 	}
 
 	return DesktopProvisionResult{
@@ -86,6 +91,22 @@ func (p SSHDesktopProvisioner) Provision(ctx context.Context, opts AddOptions) (
 		DesktopPassword: vncPassword,
 		DesktopWebURL:   desktopWebURL(opts.Address),
 	}, nil
+}
+
+func (p SSHDesktopProvisioner) runPublicDesktopScript(ctx context.Context, conn sshClient, opts AddOptions, script string) error {
+	// Only sudo receives the password. Closing stdin also handles sudo cache
+	// hits and NOPASSWD, where sudo does not consume the supplied password.
+	command := "sudo -S -p '' /bin/bash -c " + shellQuote("exec </dev/null\n"+script) + " 2>&1"
+	runner := p.RunCommandWithStdin
+	if runner == nil {
+		runner = runSSHCommandWithStdin
+	}
+	output, err := runner(ctx, conn, command, strings.NewReader(opts.Password+"\n"))
+	var report func(string)
+	if opts.Verbose {
+		report = opts.Progress
+	}
+	return reportDesktopProvision(ctx, output, err, report)
 }
 
 func (p SSHDesktopProvisioner) dial() sshDialFunc {
@@ -102,22 +123,18 @@ func (p SSHDesktopProvisioner) runCommand() func(context.Context, sshClient, str
 	return runSSHCommand
 }
 
+// The credential script and sudo password travel exclusively over SSH stdin.
+// Use a private temporary file and remove it on both success and failure.
 func buildSudoProvisionCommand(password, script string) string {
 	passwordB64 := base64.StdEncoding.EncodeToString([]byte(password))
 	scriptB64 := base64.StdEncoding.EncodeToString([]byte(script))
-	return fmt.Sprintf(
-		"umask 077; printf '%%s' '%s' | base64 -d >/tmp/noca-desktop-install.sh && chmod 700 /tmp/noca-desktop-install.sh && printf '%%s\\n' '%s' | base64 -d | sudo -S /bin/bash /tmp/noca-desktop-install.sh && rm -f /tmp/noca-desktop-install.sh",
-		scriptB64,
-		passwordB64,
-	)
-}
-
-func buildPasswordlessSudoProvisionCommand(script string) string {
-	scriptB64 := base64.StdEncoding.EncodeToString([]byte(script))
-	return fmt.Sprintf(
-		"umask 077; printf '%%s' '%s' | base64 -d >/tmp/noca-desktop-install.sh && chmod 700 /tmp/noca-desktop-install.sh && sudo /bin/bash /tmp/noca-desktop-install.sh && rm -f /tmp/noca-desktop-install.sh",
-		scriptB64,
-	)
+	return fmt.Sprintf(`set -eu
+umask 077
+staging=$(mktemp -d /tmp/noca-desktop.XXXXXXXX)
+trap 'rm -rf -- "$staging"' EXIT
+printf '%%s' '%s' | base64 -d >"$staging/credentials.sh"
+{ printf '%%s' '%s' | base64 -d; printf '\n'; } | sudo -S -p '' /bin/bash "$staging/credentials.sh"
+`, scriptB64, passwordB64)
 }
 
 func isSupportedLinuxDesktopOS(contents string) bool {

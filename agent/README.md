@@ -149,7 +149,9 @@ dependencies. To install without uv, run `python -m pip install .` in a separate
 environment; that resolves the ranges in `pyproject.toml`.
 
 The tests need no model account, target machine, Docker daemon or credentials. MCP tests
-start deterministic local servers.
+start deterministic local servers. For the companion `noca` CLI, use
+[`live_tests/providers`](../live_tests/providers/README.md), which exercises the
+supported sandbox path.
 
 ## Community
 

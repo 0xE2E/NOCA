@@ -249,8 +249,14 @@ func validateInstallOptions(opts *InstallOptions) error {
 	return nil
 }
 
-func (i RemoteServiceInstaller) executeInstallPlan(ctx context.Context, client sshClient, opts InstallOptions, plan remoteInstallPlan) error {
-	if err := i.prepareRemoteInstall(ctx, client, opts, plan); err != nil {
+func (i RemoteServiceInstaller) executeInstallPlan(ctx context.Context, client sshClient, opts InstallOptions, plan remoteInstallPlan) (err error) {
+	replacementStarted := false
+	defer func() {
+		if err != nil && replacementStarted {
+			err = fmt.Errorf("%w; controller replacement failed after a managed-service stop was attempted; controllers may remain stopped and no automatic rollback was performed", err)
+		}
+	}()
+	if err := i.prepareRemoteInstall(ctx, client, opts, plan, &replacementStarted); err != nil {
 		return err
 	}
 	if err := i.runRemoteHostSetup(ctx, client, opts.Progress, plan); err != nil {
@@ -273,7 +279,7 @@ func (i RemoteServiceInstaller) executeInstallPlan(ctx context.Context, client s
 	return i.writeActiveServiceStage(ctx, client, opts.Package.Platform, opts.Package.Version, plan.stageDir)
 }
 
-func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client sshClient, opts InstallOptions, plan remoteInstallPlan) error {
+func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client sshClient, opts InstallOptions, plan remoteInstallPlan, replacementStarted *bool) error {
 	remoteInstallProgress(opts.Progress, "Preparing service staging directory: %s", plan.stageDir)
 	if _, err := i.runCommand()(ctx, client, plan.createCmd); err != nil {
 		return fmt.Errorf("prepare remote staging dir %s: %w", plan.stageDir, err)
@@ -288,6 +294,11 @@ func (i RemoteServiceInstaller) prepareRemoteInstall(ctx context.Context, client
 	}
 	if err := i.uploadArchiveWithProgress()(ctx, client, opts.Package.LocalPath, plan.remoteArchive, opts.Progress); err != nil {
 		return fmt.Errorf("upload archive to %s: %w", plan.remoteArchive, err)
+	}
+	var stopErr error
+	*replacementStarted, stopErr = i.stopServicesForInstall(ctx, client, opts, plan.stageDir)
+	if stopErr != nil {
+		return stopErr
 	}
 	remoteInstallProgress(opts.Progress, "Extracting NOCA services archive in %s", plan.stageDir)
 	if _, err := i.runCommand()(ctx, client, plan.extractCmd); err != nil {
@@ -506,7 +517,7 @@ func (i RemoteServiceInstaller) buildPlan(ctx context.Context, client sshClient,
 		remoteArchive := windowsJoinPath(stageDir, fileName)
 		taskName := windowsScheduledTaskName(version)
 		createCmd := fmt.Sprintf(`powershell -NoProfile -Command "& { New-Item -ItemType Directory -Force -LiteralPath %s }"`, powershellSingleQuote(stageDir))
-		extractCmd := fmt.Sprintf(`powershell -NoProfile -Command "& { Expand-Archive -Force -LiteralPath %s -DestinationPath %s }"`, powershellSingleQuote(remoteArchive), powershellSingleQuote(stageDir))
+		extractCmd := fmt.Sprintf(`powershell -NoProfile -Command "& { Expand-Archive -ErrorAction Stop -Force -LiteralPath %s -DestinationPath %s }"`, powershellSingleQuote(remoteArchive), powershellSingleQuote(stageDir))
 		authCmd := windowsServiceAuthTokenCommand(stageDir, opts.ServiceAuthToken)
 		launchCmd := windowsServiceLaunchCommand(stageDir, taskName)
 		verifyCmd := windowsServiceVerifyCommand(stageDir)
@@ -893,34 +904,6 @@ if ! command -v curl >/dev/null 2>&1; then
   echo "curl is required to verify authenticated NOCA service health checks" >&2
   exit 1
 fi
-current_host=$(hostname)
-for profile in \
-  "${BROWSER_USER_DATA_DIR:-}" \
-  "$HOME/.noca-browsers/profile/default" \
-  "$HOME/snap/chromium/common/noca-profile/default"; do
-  [ -n "$profile" ] || continue
-  lock="$profile/SingletonLock"
-  if [ ! -e "$lock" ] && [ ! -L "$lock" ]; then
-    continue
-  fi
-  lock_target=$(readlink "$lock" 2>/dev/null || true)
-  lock_host=${lock_target%%%%-*}
-  lock_pid=${lock_target##*-}
-  stale=false
-  case "$lock_pid" in
-    ""|*[!0-9]*) stale=true ;;
-    *)
-      lock_host=${lock_target%%-$lock_pid}
-      if [ "$lock_host" != "$current_host" ] || ! kill -0 "$lock_pid" 2>/dev/null; then
-        stale=true
-      fi
-      ;;
-  esac
-  if [ "$stale" = true ]; then
-    echo "Removing stale Chromium profile lock from $profile (owner=${lock_target:-unknown})"
-    rm -f "$profile/SingletonLock" "$profile/SingletonCookie" "$profile/SingletonSocket"
-  fi
-done
 for port in 8000 8001 8002; do
   if command -v lsof >/dev/null 2>&1; then
     pids=$(lsof -ti TCP:"$port" -sTCP:LISTEN 2>/dev/null || true)

@@ -18,11 +18,7 @@ class OrchestratorCLITests(unittest.TestCase):
     def test_run_and_fresh_process_queries_with_approval_and_without(self):
         self.exercise()
 
-    @unittest.skipUnless(os.environ.get("NOCA_OUTER_CLI"), "set NOCA_OUTER_CLI to the built NOCA binary")
-    def test_outer_task_commands_complete_the_same_interactions(self):
-        self.exercise(outer=True)
-
-    def exercise(self, outer=False):
+    def exercise(self):
         calls = []
 
         class Handler(BaseHTTPRequestHandler):
@@ -101,12 +97,9 @@ request_timeout_seconds = 5
 
             def invoke(*args, expect=0):
                 command = [sys.executable, "-B", "-m", "noca_agent", "--config", str(config), *args]
-                if outer:
-                    command = [os.environ["NOCA_OUTER_CLI"], "task", "start" if args[0] == "run" else args[0],
-                               "--local", "--agent-config", str(config), *args[1:]]
                 child = subprocess.run(command,
                                        cwd=root, env=env, capture_output=True, text=True, timeout=30)
-                self.assertEqual(child.returncode, (1 if expect else 0) if outer else expect, child.stderr)
+                self.assertEqual(child.returncode, expect, child.stderr)
                 return json.loads(child.stdout)["data" if expect == 0 else "error"]
 
             approved = invoke("run", "--task-id", "approved", "--query", "Verify check output",
@@ -119,14 +112,6 @@ request_timeout_seconds = 5
             self.assertEqual(pending["status"], "awaiting_input", pending)
             self.assertEqual(calls.count("/command/execute"), 1, "Unapproved tool must not reach the service")
             self.assertTrue(invoke("status", "--task-id", "pending")["requests"][0]["payload"]["approvals"])
-            if outer:
-                common = ["--local", "--agent-config", str(config), "--task-id", "pending"]
-                for action in (["list"], ["show", "--request-id", pending["requests"][0]["id"]]):
-                    feedback = subprocess.run([os.environ["NOCA_OUTER_CLI"], "task", "feedback", *action, *common],
-                                              cwd=root, env=env, capture_output=True, text=True, timeout=30)
-                    self.assertEqual(feedback.returncode, 0, feedback.stderr)
-                    self.assertEqual(json.loads(feedback.stdout)["requests"], pending["requests"])
-
             self.assertEqual(invoke("resume", "--task-id", "pending", expect=4)["code"], "unanswered_input")
             request = pending["requests"][0]["id"]
             invoke("respond", "--task-id", "pending", "--request-id", request, "--decision", "approve")
@@ -137,7 +122,7 @@ request_timeout_seconds = 5
             clarification = invoke("run", "--task-id", "clarify", "--query", "clarify release then verify",
                                    "--mode", "sequential", "--approve-tools")
             self.assertEqual(clarification["status"], "awaiting_input")
-            answer = "--release A; 'quoted'\nsecond line" if outer else "release A"
+            answer = "--release A; 'quoted'\nsecond line"
             invoke("respond", "--task-id", "clarify", "--request-id", clarification["requests"][0]["id"], "--answer=" + answer)
             clarified = invoke("resume", "--task-id", "clarify")
             self.assertEqual(clarified["status"], "succeeded")

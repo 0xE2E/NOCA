@@ -73,6 +73,39 @@ select_system_chromium() {
     return 1
 }
 
+clear_stale_profile_lock() {
+    # A foreign hostname is only useful evidence on a local filesystem. NFS,
+    # CIFS, host shares (9p/virtiofs/FUSE), and unknown filesystems stay untouched.
+    local lock="$PROFILE_DIR/SingletonLock" owner owner_pid filesystem processes
+    [[ -L "$lock" ]] || return 0
+    filesystem="$(findmnt -n -o FSTYPE -T "$PROFILE_DIR")" || return 0
+    case "$filesystem" in ext2|ext3|ext4|xfs|btrfs|tmpfs) ;; *) return 0 ;; esac
+    [[ -O "$PROFILE_DIR" ]] || return 0
+    [[ "$(stat -c %u -- "$lock")" == "$(id -u)" ]] || return 0
+    owner="$(readlink "$lock")" || return 0
+    owner_pid=${owner##*-}
+    case "$owner_pid" in ''|*[!0-9]*) return 0 ;; esac
+    [[ "$owner" != "$owner_pid" && -n "${owner%-$owner_pid}" ]] || return 0
+    # Even an unrelated reused PID makes ownership uncertain: leave it alone.
+    if [[ -d "/proc/$owner_pid" ]] || kill -0 "$owner_pid" 2>/dev/null; then
+        return 0
+    fi
+    processes="$(ps -eo args=)" || return 1
+    case "$processes" in
+        *"--user-data-dir=$PROFILE_DIR"*|*"--user-data-dir $PROFILE_DIR"*) return 0 ;;
+    esac
+    if [[ -S "$PROFILE_DIR/SingletonSocket" ]]; then
+        command -v lsof >/dev/null 2>&1 || return 0
+        if lsof -t -a -U -- "$PROFILE_DIR/SingletonSocket" >/dev/null 2>&1; then
+            return 0
+        fi
+    fi
+    # Do not delete a lock replaced while we inspected its owner.
+    [[ "$(readlink "$lock" 2>/dev/null)" == "$owner" ]] || return 0
+    echo "Removing stale Chromium profile lock from $PROFILE_DIR (owner=$owner)"
+    rm -f -- "$PROFILE_DIR/SingletonCookie" "$PROFILE_DIR/SingletonSocket" "$lock"
+}
+
 CHROMIUM_EXEC=""
 
 if [ -n "${BROWSER_EXECUTABLE_PATH:-}" ] && [ -f "$BROWSER_EXECUTABLE_PATH" ]; then
@@ -128,6 +161,10 @@ fi
 
 # Create profile directory if it doesn't exist
 mkdir -p "$PROFILE_DIR"
+if [ "$(uname -s)" = "Linux" ]; then
+    PROFILE_DIR="$(cd "$PROFILE_DIR" && pwd -P)"
+    clear_stale_profile_lock
+fi
 
 echo "==================================================="
 echo "Launching Chromium with Persistent Profile"

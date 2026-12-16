@@ -160,36 +160,36 @@ func assertMultipassCreationCalls(t *testing.T, mp *fakeMultipass, validator *fa
 	if mp.launchOpts.CloudInitPath == "" {
 		t.Fatalf("launchOpts.CloudInitPath is empty, want a real temp file path")
 	}
-	if got := strings.Join(mp.calls, ","); got != "check,state,launch,wait,exec,exec,exec,info,stop,clone,start,exec,exec,exec,info" {
+	if got := strings.Join(mp.calls, ","); got != "check,state,launch,wait,exec,exec,exec,exec,exec,info,stop,clone,start,exec,exec,exec,exec,info" {
 		t.Fatalf("call order = %q, want base provisioning followed by clone", got)
 	}
 	if got := strings.Join(validator.calls, ","); got != "validate,validate" {
 		t.Fatalf("validator call order = %q, want base and cloned VM validation", got)
 	}
-	if got := len(mp.execs); got != 6 {
+	if got := len(mp.execs); got != 9 {
 		t.Fatalf("len(execs) = %d, want base setup plus cloned VM credential rotation", got)
 	}
 }
 
 func assertMultipassProvisioningCommands(t *testing.T, mp *fakeMultipass) {
 	t.Helper()
-	if got := mp.execs[0]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "noca-desktop-install.sh") {
+	if got := mp.execs[0]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "apt-get") {
 		t.Fatalf("exec call[0] = %#v, want guest desktop provisioning", got)
 	}
-	if got := mp.execs[1]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "chpasswd") {
-		t.Fatalf("exec call[1] = %#v, want guest password setup", got)
+	if got := mp.execs[3]; got.Name != defaultMultipassBaseName || !strings.Contains(got.Stdin, "chpasswd") {
+		t.Fatalf("exec call[3] = %#v, want guest password setup", got)
 	}
-	if got := mp.execs[2]; got.Name != defaultMultipassBaseName || !strings.Contains(strings.Join(got.Args, " "), "PasswordAuthentication yes") || !strings.Contains(strings.Join(got.Args, " "), "KbdInteractiveAuthentication yes") {
-		t.Fatalf("exec call[2] = %#v, want ssh password and keyboard-interactive auth enablement", got)
+	if got := mp.execs[4]; got.Name != defaultMultipassBaseName || !strings.Contains(strings.Join(got.Args, " "), "PasswordAuthentication yes") || !strings.Contains(strings.Join(got.Args, " "), "KbdInteractiveAuthentication yes") {
+		t.Fatalf("exec call[4] = %#v, want ssh password and keyboard-interactive auth enablement", got)
 	}
-	if got := mp.execs[3]; got.Name != "vm-alpha" || !strings.Contains(got.Stdin, "vncpasswd -f") {
-		t.Fatalf("exec call[3] = %#v, want cloned VM VNC password setup", got)
+	if got := mp.execs[5]; got.Name != "vm-alpha" || !strings.Contains(got.Stdin, "vncpasswd -f") {
+		t.Fatalf("exec call[5] = %#v, want cloned VM VNC password setup", got)
 	}
-	if got := mp.execs[4]; got.Name != "vm-alpha" || !strings.Contains(got.Stdin, "chpasswd") {
-		t.Fatalf("exec call[4] = %#v, want cloned VM SSH password setup", got)
+	if got := mp.execs[7]; got.Name != "vm-alpha" || !strings.Contains(got.Stdin, "chpasswd") {
+		t.Fatalf("exec call[7] = %#v, want cloned VM SSH password setup", got)
 	}
-	if got := mp.execs[5]; got.Name != "vm-alpha" || !strings.Contains(strings.Join(got.Args, " "), "00-noca-password-auth.conf") {
-		t.Fatalf("exec call[5] = %#v, want cloned VM SSH auth override", got)
+	if got := mp.execs[8]; got.Name != "vm-alpha" || !strings.Contains(strings.Join(got.Args, " "), "00-noca-password-auth.conf") {
+		t.Fatalf("exec call[8] = %#v, want cloned VM SSH auth override", got)
 	}
 }
 
@@ -312,7 +312,7 @@ func assertStoppedBaseClone(t *testing.T, record Record, mp *fakeMultipass, pack
 	if record.ID != "vm-clone" || record.Address != "192.168.64.22" {
 		t.Fatalf("record = %#v, want cloned VM identity and address", record)
 	}
-	if got := strings.Join(mp.calls, ","); got != "check,state,clone,start,exec,exec,exec,info" {
+	if got := strings.Join(mp.calls, ","); got != "check,state,clone,start,exec,exec,exec,exec,info" {
 		t.Fatalf("multipass calls = %q, want clone/start without launch or stop", got)
 	}
 	if len(mp.cloneCalls) != 1 || mp.cloneCalls[0] != (cloneCall{Source: defaultMultipassBaseName, Name: "vm-clone"}) {
@@ -321,13 +321,13 @@ func assertStoppedBaseClone(t *testing.T, record Record, mp *fakeMultipass, pack
 	if len(mp.startNames) != 1 || mp.startNames[0] != "vm-clone" {
 		t.Fatalf("startNames = %#v, want vm-clone", mp.startNames)
 	}
-	if len(mp.execs) != 3 {
-		t.Fatalf("execs = %#v, want VNC, SSH password, and SSH auth updates", mp.execs)
+	if len(mp.execs) != 4 {
+		t.Fatalf("execs = %#v, want VNC password, restart, SSH password, and SSH auth updates", mp.execs)
 	}
 	if command := mp.execs[0].Stdin; !strings.Contains(command, "vncpasswd -f") {
 		t.Fatalf("first cloned VM command = %q, want VNC password rotation", command)
 	}
-	if command := strings.Join(mp.execs[2].Args, " "); !strings.Contains(command, "Ciphers "+managedSSHCiphers) {
+	if command := strings.Join(mp.execs[3].Args, " "); !strings.Contains(command, "Ciphers "+managedSSHCiphers) {
 		t.Fatalf("clone SSH configuration omitted managed baseline: %s", command)
 	}
 	if packages.calls != 0 || installer.calls != 0 || installer.refreshCalls != 1 {
@@ -347,7 +347,7 @@ func assertMultipassCredentialArguments(t *testing.T, mp *fakeMultipass, secrets
 				t.Fatal("multipass arguments contain a plaintext or encoded credential")
 			}
 		}
-		if call.Stdin != "" && args != "bash -s" {
+		if call.Stdin != "" && args != "bash -s" && args != "sudo -n bash -s" && args != "sudo -n bash -c "+desktopPublicStdinCommand {
 			t.Fatal("credential script must be passed to bash on stdin")
 		}
 	}
@@ -530,7 +530,7 @@ func TestManagerCreateDoesNotUseLegacyServiceBinaryCopy(t *testing.T) {
 			if record.ID != "vm-alpha" {
 				t.Fatalf("record.ID = %q, want vm-alpha", record.ID)
 			}
-			if got := strings.Join(mp.calls, ","); got != "check,state,launch,wait,exec,exec,exec,info,stop,clone,start,exec,exec,exec,info" {
+			if got := strings.Join(mp.calls, ","); got != "check,state,launch,wait,exec,exec,exec,exec,exec,info,stop,clone,start,exec,exec,exec,exec,info" {
 				t.Fatalf("call order = %q, want service transfer skipped", got)
 			}
 		})
@@ -660,6 +660,41 @@ func TestManagerCreatePassesRequestedServiceVersionToPackages(t *testing.T) {
 	}
 	if record.ServicePlatform != "linux-arm64" {
 		t.Fatalf("record.ServicePlatform = %q, want linux-arm64", record.ServicePlatform)
+	}
+}
+
+func TestManagerCreateDevelopmentWithoutBaseKeepsBaseUntouched(t *testing.T) {
+	store := NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
+	mp := &fakeMultipass{info: MultipassInfo{IPv4: "192.168.64.8"}}
+	manager := &Manager{
+		Store:             store,
+		Multipass:         mp,
+		Validator:         &fakeValidator{},
+		Now:               func() time.Time { return time.Date(2026, 5, 19, 10, 0, 0, 0, time.UTC) },
+		IDGenerator:       func() string { return "vm-alpha" },
+		PasswordGenerator: func() string { return "secret123!" },
+		VNCPassword:       "noca-vnc",
+	}
+	_, packages, _, _ := configureCreateServiceDeployment(t, manager, "linux-arm64")
+
+	record, err := manager.Create(context.Background(), CreateOptions{
+		NOCAServicesVersion: "controllers-dev-1.2.3",
+	})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	if packages.lastPlatform != "linux-arm64" {
+		t.Fatalf("packages.lastPlatform = %q, want linux-arm64", packages.lastPlatform)
+	}
+	if packages.lastVersion != "controllers-dev-1.2.3" {
+		t.Fatalf("packages.lastVersion = %q, want controllers-dev-1.2.3", packages.lastVersion)
+	}
+	if record.ServicePlatform != "linux-arm64" {
+		t.Fatalf("record.ServicePlatform = %q, want linux-arm64", record.ServicePlatform)
+	}
+
+	if mp.launchOpts.Name != "vm-alpha" || len(mp.cloneCalls) != 0 || len(mp.stopNames) != 0 {
+		t.Fatalf("development creation touched reusable base: launch=%s clones=%v stops=%v", mp.launchOpts.Name, mp.cloneCalls, mp.stopNames)
 	}
 }
 
@@ -2482,6 +2517,10 @@ func (f *fakeMultipass) ExecWithStdin(ctx context.Context, name, input string, a
 	err := f.Exec(ctx, name, args...)
 	f.execs[len(f.execs)-1].Stdin = input
 	return err
+}
+
+func (f *fakeMultipass) ExecProvisionScript(ctx context.Context, name, script string) (string, error) {
+	return "", f.ExecWithStdin(ctx, name, script, "sudo", "-n", "bash", "-c", desktopPublicStdinCommand)
 }
 
 func (f *fakeMultipass) Info(_ context.Context, name string) (MultipassInfo, error) {

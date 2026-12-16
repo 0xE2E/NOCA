@@ -226,7 +226,11 @@ func validateSignedServiceBuild(payload signedServicePackagePayload) error {
 		}
 	}
 	versionRef := "v" + payload.Artifact.Version
-	if b.SourceRef != versionRef && b.SourceRef != "services-"+versionRef {
+	validRef := b.SourceRef == versionRef || b.SourceRef == "services-"+versionRef
+	if isDevelopmentServiceVersion(payload.Artifact.Version) {
+		validRef = b.SourceRef == "controllers-"+payload.Artifact.Version
+	}
+	if !validRef {
 		return errors.New("signed service manifest has inconsistent build identity")
 	}
 	return nil

@@ -401,7 +401,7 @@ flowchart LR
   router -->|"permitted request, provider credentials"| upstream["Model / parser provider"]
 ```
 
-Managed clients use `http://host.openshell.internal:8090/v1`. OpenShell enforces binary, destination, and HTTP-path rules. The host router resolves model aliases, obtains provider credentials, checks user text when Guardrails is enabled, and forwards requests using the OpenAI-format or Anthropic adapter. The gateway manages sandbox lifecycle; it is not the model-request proxy.
+The host listener is restricted to `127.0.0.1:8090`; wildcard and LAN listeners are rejected. Managed clients use `http://host.openshell.internal:8090/v1`, which requires the container runtime to forward its host alias to the host loopback. OpenShell enforces binary, destination, and HTTP-path rules. The host router resolves model aliases, obtains provider credentials, checks user text when Guardrails is enabled, and forwards requests using the OpenAI-format or Anthropic adapter. The gateway manages sandbox lifecycle; it is not the model-request proxy.
 
 The router accepts the following HTTP POST requests:
 
@@ -579,7 +579,7 @@ An optional `X-Model-Id` header takes precedence over the body model. Model para
 The CLI persists these provider/route fields in `~/.noca/router.yaml`. Replace model placeholders with IDs available to the configured account:
 
 ```yaml
-listen: ":8090"
+listen: "127.0.0.1:8090"
 public_url: http://host.openshell.internal:8090/v1
 routes:
   noca/planning:

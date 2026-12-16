@@ -21,7 +21,7 @@ func newTestProxy(cfg Config) *Proxy {
 
 func emptyConfig() Config {
 	return Config{
-		Listen:    ":8090",
+		Listen:    "127.0.0.1:8090",
 		Routes:    map[string]Route{},
 		Providers: map[string]Provider{},
 	}
@@ -58,7 +58,7 @@ func decodeBody(t *testing.T, r *httptest.ResponseRecorder) map[string]any {
 
 func TestProxy_HealthEndpoint(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"alias1": {Provider: "p1", Model: "m1", Timeout: 30},
 			"alias2": {Provider: "p1", Model: "m2", Timeout: 30},
@@ -160,7 +160,7 @@ func TestProxy_RecordsTelemetryAndServesMetrics(t *testing.T) {
 	t.Setenv("TEST_API_KEY", "sk-test-1234")
 
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/planning": {Provider: "p1", Model: "gpt-x", Timeout: 30},
 		},
@@ -220,7 +220,7 @@ func TestProxy_RoutesToMockUpstream(t *testing.T) {
 	t.Setenv("TEST_API_KEY", "sk-test-1234")
 
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"my-alias": {Provider: "myprovider", Model: "gpt-4-turbo", Timeout: 30},
 		},
@@ -278,7 +278,7 @@ func TestProxy_ResponsesRoutesToResponsesUpstream(t *testing.T) {
 
 	t.Setenv("RESPONSES_KEY", "sk-responses")
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/general": {Provider: "p", Model: "upstream-responses-model", Timeout: 60},
 		},
@@ -350,7 +350,7 @@ func TestProxy_ConfigReload(t *testing.T) {
 	defer upstream.Close()
 
 	newCfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"new-alias": {Provider: "newprovider", Model: "llama-3", Timeout: 30},
 		},
@@ -404,7 +404,7 @@ func TestProxy_XNOCAModelHeader(t *testing.T) {
 	t.Setenv("HDR_KEY", "sk-hdr")
 
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/reasoning": {Provider: "p", Model: "claude-opus", Timeout: 60},
 			"noca/general":      {Provider: "p", Model: "nemotron", Timeout: 60},
@@ -450,7 +450,7 @@ func TestProxy_XNOCAModelHeader_FallbackToBody(t *testing.T) {
 	t.Setenv("FB_KEY", "sk-fb")
 
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/general": {Provider: "p", Model: "nemotron", Timeout: 60},
 		},
@@ -483,7 +483,7 @@ func TestProxy_StreamingUpstreamError(t *testing.T) {
 
 	t.Setenv("STREAM_ERR_KEY", "sk-stream-err")
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"test-alias": {Provider: "p", Model: "m", Timeout: 60},
 		},
@@ -533,7 +533,7 @@ func TestProxy_ParserRoutePostsToProviderBaseURL(t *testing.T) {
 
 	t.Setenv("NVCF_TEST_KEY", "nvapi-test")
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/parser": {
 				Provider:   "nvcf-parser",
@@ -568,7 +568,7 @@ func TestProxy_ParserRoutePostsToProviderBaseURL(t *testing.T) {
 
 func TestProxy_InferenceRejectsParserCapability(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/parser": {
 				Provider:   "p",
@@ -596,7 +596,7 @@ func TestProxy_InferenceRejectsParserCapability(t *testing.T) {
 
 func TestProxy_ParserRequiresImage(t *testing.T) {
 	cfg := Config{
-		Listen: ":8090",
+		Listen: "127.0.0.1:8090",
 		Routes: map[string]Route{
 			"noca/parser": {
 				Provider:   "p",

@@ -7,13 +7,13 @@ import (
 	"bytes"
 	"encoding/base64"
 	"fmt"
+	"strings"
 	"text/template"
 )
 
 type DesktopInstallOptions struct {
-	Username    string
-	HomeDir     string
-	VNCPassword string
+	Username string
+	HomeDir  string
 }
 
 type DesktopProvisionResult struct {
@@ -25,7 +25,89 @@ type DesktopProvisionResult struct {
 	DesktopWebURL   string
 }
 
-const desktopInstallTemplate = `set -euo pipefail
+// Ubuntu's ARM64 chromium-browser package invokes snap in its pre-install
+// script. Debian uses native chromium. APT's Acquire::Retries does not retry
+// a failed Snap Store download, so Ubuntu also needs bounded package retries.
+const desktopChromiumInstaller = `install_chromium_content_provider() (
+    local provider="$1" staging
+    if snap install "$provider"; then
+        return 0
+    fi
+    # Snap's signed-download API can remain available when the daemon's
+    # refresh/install request times out. Keep assertion verification mandatory.
+    staging=$(mktemp -d /tmp/noca-snap.XXXXXXXX) || return 1
+    trap 'rm -rf -- "$staging"' EXIT
+    cd "$staging" || return 1
+    snap download "$provider" --basename provider || return 1
+    snap ack "$staging/provider.assert" || return 1
+    snap install "$staging/provider.snap" || return 1
+    snap switch --channel=latest/stable "$provider"
+)
+
+repair_chromium_content_dependencies() {
+    local manifest="${1:-/snap/chromium/current/meta/snap.yaml}" providers provider
+    # A failed snap transaction can leave Chromium installed without its
+    # default content providers. Read their names from the installed snap so
+    # GNOME/Mesa release changes do not require a hard-coded dependency list.
+    [ -r "$manifest" ] || return 0
+    providers=$(awk '$1 == "default-provider:" {split($2, parts, ":"); print parts[1]}' "$manifest" | sort -u) || return 1
+    while IFS= read -r provider; do
+        [ -n "$provider" ] || continue
+        [[ "$provider" =~ ^[a-z0-9][a-z0-9-]*$ ]] || return 1
+        if ! snap list "$provider" >/dev/null 2>&1; then
+            install_chromium_content_provider "$provider" || return 1
+        fi
+    done <<< "$providers"
+}
+
+verify_desktop_chromium() {
+    local version
+    version=$(timeout 60 "$1" --version 2>&1) || { printf '%s\n' "$version" >&2; return 1; }
+    printf '%s\n' "$version"
+    printf '%s\n' "$version" | grep -E '^Chromium [0-9]+\.' >/dev/null || {
+        echo 'Chromium did not return a valid version' >&2
+        return 1
+    }
+}
+
+install_ubuntu_chromium() {
+    local attempt status
+    for attempt in 1 2 3; do
+        if apt-get install -y chromium-browser -o Acquire::Retries=3; then
+            if repair_chromium_content_dependencies && verify_desktop_chromium chromium-browser; then
+                return 0
+            fi
+            status=1
+        else
+            status=$?
+        fi
+        if [ "$attempt" -eq 3 ]; then
+            printf 'NOCA_DESKTOP_STAGE=chromium_retry_exhausted\n'
+            echo "Chromium installation failed after 3 attempts; check Ubuntu and Snap Store connectivity" >&2
+            return "$status"
+        fi
+        echo "Retrying Chromium package/snap installation (attempt $((attempt + 1)) of 3)" >&2
+        sleep "$((attempt * 5))"
+    done
+}
+
+install_debian_chromium() {
+    if [ "${ID:-}" = ubuntu ]; then
+        install_ubuntu_chromium
+    else
+        apt-get install -y chromium -o Acquire::Retries=3 || return $?
+        verify_desktop_chromium chromium
+    fi
+}
+`
+
+// Only use this diagnostic trap in scripts without credentials.
+const desktopPublicPreamble = `set -Eeuo pipefail
+trap 'status=$?; printf "Command failed (exit %s): %s\n" "$status" "$BASH_COMMAND" >&2' ERR
+`
+
+const desktopInstallTemplate = desktopPublicPreamble + desktopChromiumInstaller + `
+printf 'NOCA_DESKTOP_STAGE=os\n'
 
 if [ ! -r /etc/os-release ]; then
     echo "Unsupported Linux desktop target: /etc/os-release is missing" >&2
@@ -48,7 +130,8 @@ install_debian_desktop() {
     apt-get install -y xfce4 xfce4-goodies xfce4-terminal dbus-x11 x11-xserver-utils tigervnc-standalone-server tigervnc-tools novnc python3-websockify build-essential curl git imagemagick lsof maim net-tools python3 python3-pip python3-tk python3-venv scrot xauth xdotool xfce4-screenshooter xterm xdg-utils shared-mime-info desktop-file-utils libglib2.0-bin exo-utils epiphany-browser
     case "$(uname -m)" in
         aarch64|arm64)
-            apt-get install -y chromium-browser
+            printf 'NOCA_DESKTOP_STAGE=chromium\n'
+            install_debian_chromium
             ;;
     esac
 }
@@ -73,6 +156,7 @@ install_suse_desktop() {
     zypper --non-interactive install xfce4-session xfce4-terminal xfce4-settings xfwm4 tigervnc novnc websockify xdg-utils shared-mime-info desktop-file-utils glib2-tools exo epiphany gcc gcc-c++ make curl git ImageMagick lsof net-tools python3 python3-pip python3-tk python3-virtualenv xauth xdotool scrot xterm
 }
 
+printf 'NOCA_DESKTOP_STAGE=packages\n'
 if has_desktop_id debian || has_desktop_id ubuntu; then
     install_debian_desktop
 elif has_desktop_id fedora || has_desktop_id rhel || has_desktop_id centos || has_desktop_id rocky || has_desktop_id almalinux; then
@@ -86,13 +170,12 @@ else
     exit 1
 fi
 
+printf 'NOCA_DESKTOP_STAGE=desktop_tools\n'
 command -v xdg-open >/dev/null 2>&1 || { echo "Desktop provisioning failed: xdg-open was not installed" >&2; exit 1; }
 command -v vncserver >/dev/null 2>&1 || { echo "Desktop provisioning failed: vncserver was not installed" >&2; exit 1; }
 
 install -d -o {{.Username}} -g {{.Username}} -m 700 {{.HomeDir}}/.vnc
-printf '%s' '{{.VNCPasswordB64}}' | base64 -d | vncpasswd -f > {{.HomeDir}}/.vnc/passwd
-chown {{.Username}}:{{.Username}} {{.HomeDir}}/.vnc/passwd
-chmod 600 {{.HomeDir}}/.vnc/passwd
+printf 'NOCA_DESKTOP_STAGE=service_configuration\n'
 user_uid="$(id -u {{.Username}})"
 cat >{{.HomeDir}}/.vnc/xstartup <<'EOF'
 #!/bin/sh
@@ -177,6 +260,7 @@ export XDG_RUNTIME_DIR=/run/user/$(id -u)
 EOF
 chmod 0644 /etc/profile.d/noca-display.sh
 
+printf 'NOCA_DESKTOP_STAGE=browser_defaults\n'
 browser_desktop=""
 for candidate in org.gnome.Epiphany.desktop epiphany.desktop firefox.desktop; do
     if [ -f "/usr/share/applications/$candidate" ]; then
@@ -222,44 +306,69 @@ if [ "$http_default" != "$browser_desktop" ] || [ "$https_default" != "$browser_
     exit 1
 fi
 
-systemctl daemon-reload
-systemctl enable --now noca-vnc.service noca-novnc.service
 `
 
-func BuildDesktopInstallScript(opts DesktopInstallOptions) (string, error) {
-	if opts.Username == "" || opts.HomeDir == "" || opts.VNCPassword == "" {
-		return "", fmt.Errorf("desktop install username, home directory, and VNC password are required")
-	}
+const desktopStartScript = desktopPublicPreamble + `
+printf 'NOCA_DESKTOP_STAGE=service_startup\n'
+systemctl daemon-reload
+systemctl enable --now noca-vnc.service noca-novnc.service
+systemctl is-active --quiet noca-vnc.service
+systemctl is-active --quiet noca-novnc.service
+`
 
-	data := struct {
-		Username       string
-		HomeDir        string
-		VNCPasswordB64 string
-	}{
-		Username:       opts.Username,
-		HomeDir:        opts.HomeDir,
-		VNCPasswordB64: base64.StdEncoding.EncodeToString([]byte(opts.VNCPassword)),
+const desktopRestartScript = desktopPublicPreamble + `printf 'NOCA_DESKTOP_STAGE=service_startup\n'
+systemctl restart noca-vnc.service noca-novnc.service
+systemctl is-active --quiet noca-vnc.service
+systemctl is-active --quiet noca-novnc.service
+`
+
+// Translate public provisioning markers into readable failure stages.
+// Arbitrary marker values are never used as stage labels.
+func desktopProvisionFailureStage(output string) string {
+	stages := map[string]string{
+		"os":                       "OS detection",
+		"packages":                 "desktop package installation",
+		"chromium":                 "Chromium installation",
+		"chromium_retry_exhausted": "Chromium package/snap installation after 3 attempts; check Ubuntu and Snap Store connectivity",
+		"desktop_tools":            "desktop tool validation",
+		"vnc_credentials":          "VNC credential setup",
+		"service_configuration":    "desktop service configuration",
+		"browser_defaults":         "default browser configuration",
+		"service_startup":          "VNC/noVNC service startup",
+	}
+	stage := ""
+	for _, line := range strings.Split(output, "\n") {
+		if key, ok := strings.CutPrefix(strings.TrimSpace(line), "NOCA_DESKTOP_STAGE="); ok {
+			if label, known := stages[key]; known {
+				stage = label
+			}
+		}
+	}
+	return stage
+}
+
+func BuildDesktopInstallScript(opts DesktopInstallOptions) (string, error) {
+	if opts.Username == "" || opts.HomeDir == "" {
+		return "", fmt.Errorf("desktop install username and home directory are required")
 	}
 
 	var buf bytes.Buffer
-	if err := template.Must(template.New("desktop-install").Parse(desktopInstallTemplate)).Execute(&buf, data); err != nil {
+	if err := template.Must(template.New("desktop-install").Parse(desktopInstallTemplate)).Execute(&buf, opts); err != nil {
 		return "", err
 	}
 	return buf.String(), nil
 }
 
-func guestVNCPasswordSetupCommand(username, homeDir, password string) string {
-	passwordB64 := base64.StdEncoding.EncodeToString([]byte(password))
-	return fmt.Sprintf(
-		"sudo install -d -o %s -g %s -m 700 %s/.vnc && printf '%%s' '%s' | base64 -d | vncpasswd -f | sudo tee %s/.vnc/passwd >/dev/null && sudo chown %s:%s %s/.vnc/passwd && sudo chmod 600 %s/.vnc/passwd && sudo systemctl restart noca-vnc.service && sudo systemctl is-active --quiet noca-vnc.service",
-		username,
-		username,
-		homeDir,
-		passwordB64,
-		homeDir,
-		username,
-		username,
-		homeDir,
-		homeDir,
-	)
+// This script contains a credential and must only use the private stdin runner.
+// Service startup is deliberately separate so its diagnostics can be reported.
+func desktopCredentialScript(opts DesktopInstallOptions, password string) string {
+	return fmt.Sprintf(`set -euo pipefail
+umask 077
+install -d -o %s -g %s -m 700 %s/.vnc
+printf '%%s' '%s' | base64 -d | vncpasswd -f > %s/.vnc/passwd
+chown %s:%s %s/.vnc/passwd
+chmod 600 %s/.vnc/passwd
+`, shellQuote(opts.Username), shellQuote(opts.Username), shellQuote(opts.HomeDir),
+		base64.StdEncoding.EncodeToString([]byte(password)), shellQuote(opts.HomeDir),
+		shellQuote(opts.Username), shellQuote(opts.Username), shellQuote(opts.HomeDir), shellQuote(opts.HomeDir))
 }

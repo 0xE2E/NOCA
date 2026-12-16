@@ -111,6 +111,9 @@ def preflight(state, *, restoring=False):
 
 def require_router_port_available():
     with socket.socket() as listener:
+        # Match the router's reusable listener so connections in TIME_WAIT
+        # after cleanup do not block the next provider's preflight.
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             listener.bind(("0.0.0.0", 8090))
         except OSError as error:
@@ -257,8 +260,14 @@ def run_sandbox_task(runner, state, gateway, sandbox, config_path, output, vm):
     if not agent_config.exists():
         agent_config = HERE / "agent.toml"
     uploaded_config.write_text(agent_config.read_text())
-    runner.cli_command("sandbox", "upload", sandbox, str(uploaded_config), "/app/config/")
-    runner.cli_command("sandbox", "upload", sandbox, str(input_path), "/sandbox/workspace/")
+    # Upload refuses overwrites. Explicitly install the fixture only inside this
+    # freshly created test sandbox, preserving the public upload protection.
+    staged_config = output / f"router-e2e-{token}.toml"
+    staged_config.write_text(uploaded_config.read_text())
+    runner.cli_command("sandbox", "upload", sandbox, "--no-git-ignore", str(staged_config), "/app/config/")
+    execute(["python3", "-c", "import os, sys; os.replace(sys.argv[1], sys.argv[2])",
+             f"/app/config/{staged_config.name}", "/app/config/config.toml"], 30)
+    runner.cli_command("sandbox", "upload", sandbox, "--no-git-ignore", str(input_path), "/sandbox/workspace/")
     runner.cli_command("sandbox", "link", sandbox, vm)
     (output / "run.json").write_text(json.dumps({"gateway": gateway["gateway"], "sandbox": sandbox,
         "filename": filename, "task_id": task_id, "token": token, "vm": vm}, indent=2) + "\n")
@@ -274,7 +283,7 @@ def run_sandbox_task(runner, state, gateway, sandbox, config_path, output, vm):
     if not (output / "task-result.json").is_file() or not (output / "task-events.json").is_file():
         raise RuntimeError("Task evidence could not be collected")
     for local in (HERE / "scorer.py", output / "task-result.json", output / "task-events.json"):
-        runner.cli_command("sandbox", "upload", sandbox, str(local), "/sandbox/workspace/")
+        runner.cli_command("sandbox", "upload", sandbox, "--no-git-ignore", str(local), "/sandbox/workspace/")
     print(f"[{config_path.stem}] Scoring through a separate sandbox exec", flush=True)
     result = json.loads(execute(["python3", "/sandbox/workspace/scorer.py",
         "--input", remote_input, "--result", "/sandbox/workspace/task-result.json",
@@ -317,7 +326,7 @@ def run_provider(cli, env, config_path, output, vm, agent_image=None):
     runner.command(["docker", "info"], timeout=30)
     existing_openshell, original_active = find_active_gateway(runner, state)
     # The managed router endpoint is fixed; preflight rejects a running router.
-    config["listen"] = ":8090"
+    config["listen"] = "127.0.0.1:8090"
     config["public_url"] = "http://host.openshell.internal:8090/v1"  # NOSONAR: approved same-host transport
     backup = StateBackup(state)
     backup.create(existing_openshell, original_active)
