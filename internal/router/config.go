@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/NVIDIA/NOCA/internal/inferenceendpoint"
-	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -69,8 +68,8 @@ const (
 )
 
 // defaultPublicURL derives the public URL that OpenShell should use to reach
-// the router. Sandboxes running in Docker/Colima reach the host machine via
-// host.openshell.internal on the fixed port 8090.
+// the loopback-only router. The container runtime must forward
+// host.openshell.internal to the host loopback on the fixed port 8090.
 func defaultPublicURL(_ string) string { return inferenceendpoint.BaseURL }
 
 // defaultConfig returns a Config populated with default values.
@@ -347,11 +346,8 @@ func validateProviders(providers map[string]Provider) error {
 }
 
 func (c *Config) validateEndpoint() error {
-	if c.Listen != "" {
-		_, port, err := net.SplitHostPort(c.Listen)
-		if err != nil || port != inferenceendpoint.Port {
-			return fmt.Errorf("router listen must use fixed port %s; correct router.yaml listen", inferenceendpoint.Port)
-		}
+	if c.Listen != "" && c.Listen != inferenceendpoint.Listen {
+		return fmt.Errorf("router listen must be %s (loopback only); correct router.yaml listen", inferenceendpoint.Listen)
 	}
 	if c.PublicURL != "" && c.PublicURL != inferenceendpoint.BaseURL {
 		return fmt.Errorf("router public_url must be %s", inferenceendpoint.BaseURL)

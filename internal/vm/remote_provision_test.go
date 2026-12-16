@@ -5,7 +5,6 @@ package vm
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
 	"io"
 	"strings"
@@ -14,12 +13,12 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-func TestBuildDesktopInstallScriptRequiresUsernameAndPassword(t *testing.T) {
+func TestBuildDesktopInstallScriptRequiresUsernameAndHome(t *testing.T) {
 	_, err := BuildDesktopInstallScript(DesktopInstallOptions{})
 	if err == nil {
 		t.Fatal("BuildDesktopInstallScript() error = nil, want validation error")
 	}
-	if !strings.Contains(err.Error(), "username, home directory, and VNC password are required") {
+	if !strings.Contains(err.Error(), "username and home directory are required") {
 		t.Fatalf("BuildDesktopInstallScript() error = %q, want validation message", err)
 	}
 }
@@ -105,7 +104,7 @@ func TestSSHDesktopProvisionerWrapsOSReleaseProbeFailureAsUnsupportedTarget(t *t
 
 func TestSSHDesktopProvisionerReturnsDesktopMetadataAndUsesSudo(t *testing.T) {
 	var commands []string
-	var credentialScript string
+	var inputs []string
 	provisioner := SSHDesktopProvisioner{
 		Dial: func(ctx context.Context, network, addr string, config *ssh.ClientConfig) (sshClient, error) {
 			if network != "tcp" {
@@ -132,7 +131,7 @@ func TestSSHDesktopProvisionerReturnsDesktopMetadataAndUsesSudo(t *testing.T) {
 		RunCommandWithStdin: func(_ context.Context, _ sshClient, cmd string, input io.Reader) (string, error) {
 			commands = append(commands, cmd)
 			data, err := io.ReadAll(input)
-			credentialScript = string(data)
+			inputs = append(inputs, string(data))
 			return "", err
 		},
 	}
@@ -147,10 +146,30 @@ func TestSSHDesktopProvisionerReturnsDesktopMetadataAndUsesSudo(t *testing.T) {
 		t.Fatalf("Provision() error = %v", err)
 	}
 	assertDesktopProvisionResult(t, result)
-	if commands[2] != "bash -s" || strings.Contains(strings.Join(commands, " "), "ssh-secret") {
-		t.Fatal("desktop provisioning must not send credentials in command arguments")
+	assertSeparatedDesktopCommands(t, commands, inputs, result.DesktopPassword)
+}
+
+func assertSeparatedDesktopCommands(t *testing.T, commands, inputs []string, password string) {
+	t.Helper()
+	if len(commands) != 5 || len(inputs) != 3 {
+		t.Fatalf("expected probe, home, install, credentials, startup; got %d commands, %d inputs", len(commands), len(inputs))
 	}
-	assertDesktopProvisionCommands(t, append(commands[:2], credentialScript))
+	if !strings.Contains(commands[2], "sudo -S") || !strings.Contains(commands[2], "apt-get") || !strings.Contains(commands[2], "exec </dev/null") {
+		t.Fatal("missing public installation or stdin isolation")
+	}
+	if commands[3] != "bash -s" || !strings.Contains(inputs[1], "credentials.sh") {
+		t.Fatal("missing private credential setup")
+	}
+	if !strings.Contains(commands[4], "systemctl enable --now") {
+		t.Fatal("missing public startup")
+	}
+	if strings.Contains(strings.Join(commands, " "), "ssh-secret") || strings.Contains(strings.Join(commands, " "), password) {
+		t.Fatal("credentials in command arguments")
+	}
+	if inputs[0] != "ssh-secret\n" || inputs[2] != "ssh-secret\n" {
+		t.Fatal("sudo password must use stdin")
+	}
+
 }
 
 func assertDesktopProvisionResult(t *testing.T, result DesktopProvisionResult) {
@@ -161,47 +180,6 @@ func assertDesktopProvisionResult(t *testing.T, result DesktopProvisionResult) {
 	if got := len(result.DesktopPassword); got != defaultVNCPasswordLen {
 		t.Fatalf("len(result.DesktopPassword) = %d, want %d", got, defaultVNCPasswordLen)
 	}
-}
-
-func assertDesktopProvisionCommands(t *testing.T, commands []string) {
-	t.Helper()
-	if len(commands) != 3 {
-		t.Fatalf("len(commands) = %d, want 3", len(commands))
-	}
-	if commands[0] != "cat /etc/os-release" {
-		t.Fatalf("commands[0] = %q, want os-release probe", commands[0])
-	}
-	if commands[1] != `printf '%s\n' "$HOME"` {
-		t.Fatalf("commands[1] = %q, want home directory probe", commands[1])
-	}
-	if !strings.Contains(commands[2], "sudo -S") {
-		t.Fatalf("commands[2] = %q, want sudo execution", commands[2])
-	}
-	if !strings.Contains(commands[2], "noca-desktop-install.sh") {
-		t.Fatalf("commands[2] = %q, want staged desktop install script", commands[2])
-	}
-	script := stagedDesktopScript(t, commands[2])
-	if !strings.Contains(script, "noca-novnc.service") || !strings.Contains(script, "websockify") {
-		t.Fatalf("staged script = %q, want noVNC provisioning", script)
-	}
-}
-
-func stagedDesktopScript(t *testing.T, command string) string {
-	t.Helper()
-	prefix := "umask 077; printf '%s' '"
-	after, ok := strings.CutPrefix(command, prefix)
-	if !ok {
-		t.Fatalf("command = %q, want staged script prefix", command)
-	}
-	encoded, _, ok := strings.Cut(after, "' | base64 -d >/tmp/noca-desktop-install.sh")
-	if !ok {
-		t.Fatalf("command = %q, want staged script delimiter", command)
-	}
-	decoded, err := base64.StdEncoding.DecodeString(encoded)
-	if err != nil {
-		t.Fatalf("decode staged script: %v", err)
-	}
-	return string(decoded)
 }
 
 func TestSSHDesktopProvisionerHonorsContextCancellationDuringDial(t *testing.T) {

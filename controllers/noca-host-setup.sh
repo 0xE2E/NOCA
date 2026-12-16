@@ -121,12 +121,15 @@ install_packages() {
 }
 
 has_browser() {
+    HOST_BROWSER_EXEC=""
     if [ -n "${BROWSER_EXECUTABLE_PATH:-}" ] && [ -f "$BROWSER_EXECUTABLE_PATH" ]; then
+        HOST_BROWSER_EXEC="$BROWSER_EXECUTABLE_PATH"
         return 0
     fi
 
-    for candidate in /usr/bin/google-chrome-stable /usr/bin/google-chrome /usr/bin/chromium-browser /usr/bin/chromium; do
+    for candidate in /usr/bin/google-chrome-stable /usr/bin/google-chrome /usr/bin/chromium-browser /usr/bin/chromium /snap/bin/chromium; do
         if [ -f "$candidate" ]; then
+            HOST_BROWSER_EXEC="$candidate"
             return 0
         fi
     done
@@ -165,6 +168,48 @@ install_snap_chromium() {
     fi
 
     return 1
+}
+
+prepare_snap_browser_home() {
+    local browser="$HOST_BROWSER_EXEC" resolved desktop_user desktop_home home_root configured
+    resolved=$(readlink -f "$browser" 2>/dev/null || printf '%s\n' "$browser")
+    # Match both snap links and distro-provided chromium-browser shell wrappers.
+    if [[ "$browser" != /snap/bin/* && "$browser" != /var/lib/snapd/snap/bin/* && "$resolved" != /snap/* && "$resolved" != /var/lib/snapd/* ]] \
+        && ! grep -aqE '(^|/)(snap|snapd)( |/|$)|/snap/' "$browser"; then
+        return 0
+    fi
+
+    desktop_user=${SUDO_USER:-}
+    if [ -z "$desktop_user" ] || [ "$desktop_user" = root ]; then
+        echo 'ERROR: run host setup with sudo as the desktop user so Snap can be prepared for that user.' >&2
+        return 1
+    fi
+    desktop_home=$(getent passwd "$desktop_user" | cut -d: -f6)
+    if [[ "$desktop_home" != /* ]] || [ ! -d "$desktop_home" ]; then
+        echo "ERROR: desktop home is missing or invalid for $desktop_user: $desktop_home" >&2
+        return 1
+    fi
+    desktop_home=$(cd -- "$desktop_home" && pwd -P)
+    case "$desktop_home" in /home/*) return 0 ;; esac
+    home_root=$(dirname -- "$desktop_home")
+    if [[ "$home_root" = / || "$home_root" == *,* || "$home_root" == *$'\n'* ]]; then
+        echo "ERROR: cannot configure Snap home root: $home_root" >&2
+        return 1
+    fi
+
+    # An unset option is normal. Other read errors must not overwrite settings.
+    if ! configured=$(LC_ALL=C snap get system homedirs 2>&1); then
+        case "$configured" in
+            *'has no "homedirs" configuration option'*) configured="" ;;
+            *) printf 'ERROR: cannot read Snap home configuration: %s\n' "$configured" >&2; return 1 ;;
+        esac
+    fi
+    case ",$configured," in *",$home_root,"*) return 0 ;; esac
+    echo "Preparing Snap access to desktop homes under $home_root"
+    if ! snap set system "homedirs=${configured:+$configured,}$home_root"; then
+        echo 'ERROR: could not configure Snap custom homes; snapd 2.59 or newer is required.' >&2
+        return 1
+    fi
 }
 
 has_screenshot_tool() {
@@ -301,6 +346,7 @@ else
 fi
 
 install_browser
+prepare_snap_browser_home
 install_screenshot_tool
 enable_desktop_accessibility
 

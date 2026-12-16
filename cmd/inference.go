@@ -89,7 +89,7 @@ var routerStopCmd = &cobra.Command{
 		} else if !wasRunning {
 			_, _ = fmt.Println("Router is not running.")
 		} else {
-			_, _ = fmt.Println("Router may still be running — check with: lsof -ti :" + sup.ListenAddr[1:])
+			_, _ = fmt.Println("Router may still be running — check with: lsof -ti :" + inferenceendpoint.Port)
 		}
 		return nil
 	},

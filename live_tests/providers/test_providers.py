@@ -31,6 +31,12 @@ class ProviderTests(unittest.TestCase):
             listener.bind.assert_called_once_with(('0.0.0.0', 8090))
             self.assertEqual(list(state.iterdir()), [])
 
+    def test_fixed_router_port_check_allows_recently_closed_connections(self):
+        run.require_router_port_available()
+        listener = self.socket.return_value.__enter__.return_value
+        listener.setsockopt.assert_called_once_with(run.socket.SOL_SOCKET, run.socket.SO_REUSEADDR, 1)
+        listener.bind.assert_called_once_with(('0.0.0.0', 8090))
+
     def test_commands_share_one_redacted_log(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
@@ -184,7 +190,7 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(manifest.read_text(), 'existing gateway')
 
     def test_configs_preserve_models(self):
-        expected = {'nvidia': 'minimaxai/minimax-m3.1-flash',
+        expected = {'nvidia': 'nvidia/nemotron-3.5-lightning-30b-a3b',
                     'openai': 'gpt-6-luna', 'anthropic': 'claude-sonnet-5-5'}
         for provider, model in expected.items():
             config = json.loads((run.HERE / 'configs' / f'{provider}.json').read_text())
@@ -305,6 +311,10 @@ class ProviderTests(unittest.TestCase):
         if args[1:3] in (['task', 'result'], ['task', 'events']):
             return '{}'
         if 'exec' in args:
+            if args[-1] == '/app/config/config.toml':
+                self.assertEqual(args[-3], 'import os, sys; os.replace(sys.argv[1], sys.argv[2])')
+                self.assertRegex(args[-2], r'^/app/config/router-e2e-[a-f0-9]{32}\.toml$')
+                return ''
             self.assertIn('/sandbox/workspace/scorer.py', args)
             return json.dumps({'passed': True})
         if args[-2:] == ['router', 'stop'] and failure == 'router':
@@ -318,9 +328,15 @@ class ProviderTests(unittest.TestCase):
     def _assert_workflow_commands(self, commands, output, failure):
         task_fails = failure == 'task'
         execs = [cmd for cmd in commands if 'exec' in cmd]
-        self.assertEqual(len(execs), 0 if task_fails else 1)
+        self.assertEqual(len(execs), 1 if task_fails else 2)
         uploads = [cmd for cmd in commands if cmd[1:3] == ['sandbox', 'upload']]
         self.assertEqual(len(uploads), 2 if task_fails else 5)
+        for upload in uploads:
+            self.assertIn('--no-git-ignore', upload)
+        self.assertNotEqual(Path(uploads[0][-2]).name, 'config.toml')
+        self.assertEqual(Path(uploads[0][-2]).read_text(), (output / 'config.toml').read_text())
+        self.assertLess(commands.index(uploads[0]), commands.index(execs[0]))
+        self.assertLess(commands.index(execs[0]), commands.index(uploads[1]))
         self.assertIn('reasoning_effort = "none"', (output / 'config.toml').read_text())
         start = next(cmd for cmd in commands if cmd[1:3] == ['task', 'start'])
         self.assertNotIn('--local', start)

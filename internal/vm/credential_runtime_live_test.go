@@ -67,6 +67,7 @@ func TestLiveSecureCredentialDeployment(t *testing.T) {
 	if err != nil {
 		t.Fatal("secure signed fixture deployment failed:", err)
 	}
+	checkLiveCredentialLauncherExited(t, unit)
 	roots := x509.NewCertPool()
 	roots.AppendCertsFromPEM([]byte(material.CACertificate))
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}}, Timeout: 5 * time.Second}
@@ -75,6 +76,7 @@ func TestLiveSecureCredentialDeployment(t *testing.T) {
 
 	opts := ServiceLifecycleOptions{Connection: connection, Platform: linuxARM64ServicePlatform, ServiceAuthToken: token, SecureCredentials: true}
 	checkLiveCredentialLifecycle(t, ctx, installer, opts)
+	checkLiveCredentialLauncherExited(t, unit)
 	rotated := token + "-rotated"
 	if err := installer.RefreshServiceAuth(ctx, ServiceAuthOptions{Connection: connection, Platform: linuxARM64ServicePlatform, ServiceAuthToken: rotated, ServiceTLS: material, SecureCredentials: true}); err != nil {
 		t.Fatal(err)
@@ -89,6 +91,24 @@ func TestLiveSecureCredentialDeployment(t *testing.T) {
 	checkLiveCredentialToken(t, client, token, 403)
 	checkLiveCredentialToken(t, client, rotated, 200)
 	t.Log("PASS: signed deployment, OS-encrypted TLS key, verifier-only tokens, authenticated/denied requests, lifecycle status/stop/start, rotation grace and retirement")
+}
+
+func checkLiveCredentialLauncherExited(t *testing.T, unit string) {
+	t.Helper()
+	// Readiness alone can race the launcher's exit. Require an active unit with
+	// no main process before checking the controllers' authenticated endpoints.
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		output, err := exec.Command("systemctl", "show", unit, "-p", "ActiveState", "-p", "MainPID").CombinedOutput()
+		state := "\n" + string(output)
+		if err == nil && strings.Contains(state, "\nActiveState=active\n") && strings.Contains(state, "\nMainPID=0\n") {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("service did not remain active after launcher exit: %s (%v)", output, err)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 func requireLiveCredentialPorts(t *testing.T) {
@@ -123,7 +143,9 @@ func cleanupLiveCredentialDeployment(t *testing.T, stage, unit, version string) 
 
 func liveCredentialFixturePackage(t *testing.T, binary []byte, version string) ServicePackageRef {
 	t.Helper()
-	runner := "#!/bin/bash\nset -eu\ncd \"$(dirname \"$0\")\"\npids=\"\"\ntrap 'kill $pids 2>/dev/null || true; wait || true; exit 0' TERM INT EXIT\nfor exe in computer-interaction-service browser-use-service terminal-use-service; do ./$exe & pids=\"$pids $!\"; done\nwait\n"
+	// Like the production launcher, start children in the background and exit.
+	// systemd must retain the children after the launcher finishes.
+	runner := "#!/bin/bash\nset -eu\ncd \"$(dirname \"$0\")\"\nfor exe in computer-interaction-service browser-use-service terminal-use-service; do nohup ./$exe > /dev/null 2>&1 & done\n"
 	files := map[string]string{"run_executables.sh": runner, "noca-host-setup.sh": "#!/bin/sh\nexit 0\n", "credential-contract.json": `{"version":1,"token_format":"sha256-v1","runtime_tls":true}`}
 	for _, name := range []string{"computer-interaction-service", "browser-use-service", "terminal-use-service"} {
 		files[name] = string(binary)

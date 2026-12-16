@@ -41,6 +41,9 @@ func TestRemoteServiceInstallerInstallLinuxRunsTarAndLauncher(t *testing.T) {
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -133,6 +136,9 @@ func TestRemoteServiceInstallerInstallLinuxConfiguresTLSForBrowserAndTerminal(t 
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, command)
 			return "", nil
 		},
@@ -222,8 +228,11 @@ func TestRemoteServiceInstallerInstallLinuxWritesServiceAuthToken(t *testing.T) 
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, command)
-			return "NOCA_WINDOWS_TEMP_DIR=C:/Temp", nil
+			return "", nil
 		},
 	}
 
@@ -273,6 +282,9 @@ func TestRemoteServiceInstallerInstallReportsLinuxHostSetupOutput(t *testing.T) 
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			switch {
 			case strings.Contains(cmd, "./noca-host-setup.sh"):
 				return "sudo: authentication failure", errors.New("Process exited with status 1")
@@ -323,6 +335,9 @@ func TestRemoteServiceInstallerInstallReportsLinuxLaunchOutput(t *testing.T) {
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			switch {
 			case strings.Contains(cmd, "./run_executables.sh"):
 				return "browser-use-service failed: missing libEGL.so\nterminal-use-service not started", errors.New("Process exited with status 1")
@@ -528,11 +543,6 @@ func TestRemoteServiceInstallerRefreshServiceAuthLinuxWritesExistingStageToken(t
 		"nohup env NOCA_SERVICE_AUTH_TOKEN_FILE",
 		"Authorization: Bearer service-token",
 		"date +%s",
-		"SingletonLock",
-		"$HOME/snap/chromium/common/noca-profile/default",
-		`lock_host=${lock_target%-$lock_pid}`,
-		`kill -0 "$lock_pid"`,
-		"Removing stale Chromium profile lock",
 		"===== tail: $log =====",
 		"$stage/logs/chromium.log",
 	} {
@@ -541,6 +551,9 @@ func TestRemoteServiceInstallerRefreshServiceAuthLinuxWritesExistingStageToken(t
 		}
 	}
 	assertComputerHTTPSReadiness(t, joined)
+	if strings.Contains(joined, "SingletonLock") {
+		t.Fatal("profile lock handling belongs to the Chromium launcher")
+	}
 	if strings.Contains(joined, "tar -xzf") || strings.Contains(joined, "run_executables.sh 2>&1") {
 		t.Fatalf("RefreshServiceAuth() should not redeploy services:\n%s", joined)
 	}
@@ -626,6 +639,9 @@ func TestRemoteServiceInstallerInstallLinuxSkipsPythonSetupForExecutablePackage(
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -697,7 +713,7 @@ func TestRemoteServiceInstallerInstallWindowsUsesBatchLauncherWithoutPythonRunti
 	assertWindowsPackageStaging(t, commands, uploadedRemotePath)
 	launchScript := decodedPowerShellLaunchScript(t, commands)
 	assertWindowsLaunchScript(t, launchScript)
-	verifyScript := decodedPowerShellScriptContaining(t, commands, "Get-NetTCPConnection")
+	verifyScript := decodedPowerShellScriptContaining(t, commands, "$startedAt = Get-Date")
 	assertWindowsVerifyScript(t, verifyScript)
 	assertWindowsDeploymentCommands(t, commands)
 }
@@ -1014,6 +1030,9 @@ func TestRemoteServiceInstallerInstallLeavesDeploymentDirectoryAfterLaunch(t *te
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -1057,6 +1076,9 @@ func TestRemoteServiceInstallerInstallLinuxDoesNotRequirePythonForExecutablePack
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -1459,6 +1481,9 @@ func TestRemoteServiceInstallerInstallFailsWhenLinuxExtractionFails(t *testing.T
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			if strings.Contains(cmd, "tar -xzf") {
 				return "", errors.New("extract failed")
@@ -1514,7 +1539,7 @@ func TestRemoteServiceInstallerInstallFailsWhenWindowsLaunchFails(t *testing.T) 
 				return `C:\Temp`, nil
 			case cmd == `powershell -NoProfile -Command "& { New-Item -ItemType Directory -Force -LiteralPath 'C:/Temp/noca-services/0.0.60' }"`:
 				return "", nil
-			case cmd == `powershell -NoProfile -Command "& { Expand-Archive -Force -LiteralPath 'C:/Temp/noca-services/0.0.60/noca-controllers-windows-v0.0.60.zip' -DestinationPath 'C:/Temp/noca-services/0.0.60' }"`:
+			case cmd == `powershell -NoProfile -Command "& { Expand-Archive -ErrorAction Stop -Force -LiteralPath 'C:/Temp/noca-services/0.0.60/noca-controllers-windows-v0.0.60.zip' -DestinationPath 'C:/Temp/noca-services/0.0.60' }"`:
 				return "", nil
 			case strings.Contains(cmd, "-EncodedCommand"):
 				script, ok := decodedPowerShellCommand(t, cmd)
@@ -1574,7 +1599,7 @@ func TestRemoteServiceInstallerInstallFailsWhenWindowsServiceVerificationFails(t
 			case strings.Contains(cmd, "noca-verify.ps1"):
 				return "verifier saw missing port 8000", errors.New("NOCA services are not listening on ports: 8000")
 			case strings.Contains(cmd, "-EncodedCommand"):
-				return "scheduled task started", nil
+				return "", nil
 			default:
 				return "", nil
 			}

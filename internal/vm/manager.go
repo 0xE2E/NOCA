@@ -51,6 +51,7 @@ type Multipass interface {
 	WaitForCloudInit(context.Context, string) error
 	Exec(context.Context, string, ...string) error
 	ExecWithStdin(context.Context, string, string, ...string) error
+	ExecProvisionScript(context.Context, string, string) (string, error)
 	Info(context.Context, string) (MultipassInfo, error)
 	Delete(context.Context, string) error
 }

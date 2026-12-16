@@ -93,9 +93,11 @@ A native sandbox receives only its service token, without the host reference, ba
 
 Secure Linux deployment requires a signed package with `credential-contract.json` version 1, SHA-256 token verification, and runtime TLS support. It uses noninteractive sudo, encrypts TLS keys over stdin, and installs a uniquely named systemd unit with `LoadCredentialEncrypted`. Authentication files contain token hashes. Lifecycle health checks receive the bearer token privately from the host store.
 
+The target requires systemd 250 or newer, `systemd-creds`, Bash, curl, GNU coreutils, and noninteractive sudo. Credential installation, rotation, and lifecycle checks do not require a target Python interpreter. The Go CLI validates JSON contracts and hashes tokens; Bash handles private file replacement and stdin delivery, and curl verifies HTTPS readiness using the deployment CA. Python-based agents, source launches, and desktop tools such as websockify have their own runtime requirements.
+
 The secure launcher uses `NOCA_SECURE_CREDENTIALS=1`, `NOCA_SERVICE_CREDENTIAL_FORMAT=sha256-v1`, and `NOCA_SERVICE_*` authentication/TLS paths. Matching services must use these environment-variable names.
 
-These are requirements enforced by the CLI installer. The current controller package builder does not emit `credential-contract.json`, and its middleware reads literal tokens rather than SHA-256 verifier files. Those packages fail secure Linux installation preflight. See [controller package compatibility](../controllers/docs/deployment.md#secure-linux-package-compatibility). Host credential conversion does not establish cleanup of remote installation copies or change Windows persistence.
+These requirements are enforced by the CLI installer. The controller Linux package builder includes `credential-contract.json`, and its middleware supports SHA-256 verifier files in strict mode. Older packages without that contract fail secure installation preflight. See [controller package compatibility](../controllers/docs/deployment.md#secure-linux-package-compatibility). Host credential conversion does not establish cleanup of remote installation copies or change Windows persistence.
 
 Rotation creates a new generation, updates/verifies clients, then retires the old generation. Linux service verifiers admit both generations during transition. After all clients are updated:
 

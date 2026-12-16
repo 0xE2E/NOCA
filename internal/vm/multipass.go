@@ -369,3 +369,26 @@ func firstNonEmptyLine(output string) string {
 	}
 	return strings.TrimSpace(output)
 }
+
+// ExecProvisionScript runs only credential-free installation/startup scripts.
+// Unlike ExecWithStdin, its output may be logged and returned to the user.
+func (c *MultipassClient) ExecProvisionScript(ctx context.Context, name, script string) (string, error) {
+	runner, ok := c.runner().(interface {
+		RunWithStdin(context.Context, io.Reader, string, ...string) (string, error)
+	})
+	if !ok {
+		return "", errors.New("multipass command runner does not support stdin")
+	}
+	// Read the entire public script before executing it, so package tools cannot
+	// consume script source from stdin. Only this credential-free script may be
+	// placed in the guest bash process's argv.
+	output, err := runner.RunWithStdin(ctx, strings.NewReader(script+"\n"), "multipass", "exec", name, "--", "sudo", "-n", "bash", "-c", desktopPublicStdinCommand)
+	// OSCommandRunner carries failed command output in commandError.
+	var failure commandError
+	if errors.As(err, &failure) {
+		return failure.Output, failure.Err
+	}
+	return output, err
+}
+
+const desktopPublicStdinCommand = `script=$(cat); exec bash -c "$script" </dev/null`
