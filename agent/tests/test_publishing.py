@@ -21,6 +21,48 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-publishing.py"
 
 @unittest.skipUnless(SCRIPT.with_name("apt-update.sh").is_file(), "source-checkout APT tool tests")
 class AptUpdateTests(unittest.TestCase):
+    def test_package_download_retries_refresh_indexes_before_installing_once(self):
+        """Recover missing archives, but never install partial downloads or retry dpkg."""
+        for failures, install_status in ((0, 0), (2, 0), (3, 0), (0, 42)):
+            with self.subTest(failures=failures, install_status=install_status), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                apt = root / "apt-get"
+                apt.write_text('''#!/bin/sh
+echo "$*" >> "$CALLS"
+case "$*" in
+  *--download-only*)
+    echo download >> "$DOWNLOADS"
+    count=$(wc -l < "$DOWNLOADS")
+    [ "$count" -gt "$FAILURES" ] ;;
+  *--no-download*) exit "$INSTALL_STATUS" ;;
+  *) exit 0 ;;
+esac
+''')
+                apt.chmod(0o755)
+                sleep = root / "sleep"
+                sleep.write_text('#!/bin/sh\necho "$*" >> "$DELAYS"\n')
+                sleep.chmod(0o755)
+                calls, delays = root / "calls", root / "delays"
+                result = subprocess.run(
+                    ["sh", str(SCRIPT.with_name("apt-update.sh")), "-y", "--no-install-recommends", "example=1.2"],
+                    env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"],
+                         "CALLS": str(calls), "DOWNLOADS": str(root / "downloads"),
+                         "DELAYS": str(delays), "FAILURES": str(failures),
+                         "INSTALL_STATUS": str(install_status)},
+                    capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 1 if failures == 3 else install_status, result.stderr)
+                lines = calls.read_text().splitlines()
+                attempts = min(failures + 1, 3)
+                self.assertEqual(len(lines), attempts * 2 + (failures < 3))
+                for index in range(attempts):
+                    self.assertTrue(lines[index * 2].endswith(" update"))
+                    self.assertIn("--download-only install -y --no-install-recommends example=1.2", lines[index * 2 + 1])
+                if failures < 3:
+                    self.assertEqual(lines[-1], "--no-download install -y --no-install-recommends example=1.2")
+                self.assertEqual(delays.read_text().splitlines() if delays.exists() else [],
+                                 ["30", "60"][:attempts - 1])
+
     def test_refresh_retries_transient_failures_and_stops_on_persistent_failure(self):
         """A failed refresh cannot silently proceed with stale package indexes."""
         for failures, attempts, status in ((0, 1, 0), (2, 3, 0), (3, 3, 1)):
@@ -105,7 +147,7 @@ class PublishingChecks(unittest.TestCase):
         for stage in ("build", "runtime"):
             with self.subTest(stage=stage):
                 body = dockerfile.split(f"FROM base AS {stage}\n", 1)[1].split("\nFROM ", 1)[0]
-                install = next(line for line in body.splitlines() if line.startswith("RUN ") and "apt-get install" in line)
+                install = next(line for line in body.splitlines() if line.startswith("RUN ") and "noca-apt-update" in line)
                 self.assertIn(f"libexpat1={packages[0]['version']}", install.split())
 
     def test_unpinned_or_unapproved_base_images_are_rejected(self):
