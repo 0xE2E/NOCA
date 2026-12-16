@@ -64,7 +64,7 @@ permissions:
 jobs:
   plan:
     name: Plan
-    # Ordinary pushes (no marker) skip both jobs without starting a machine.
+    # Ordinary pushes without a marker skip all three jobs, so check names must not depend on plan outputs.
     if: >-
       github.event_name != 'push'
       || startsWith(github.event.head_commit.message, '[osworld-full]')
@@ -119,7 +119,7 @@ jobs:
           { echo "run=$run"; echo "benchmark=$benchmark"; echo "mode=$mode"; echo "report_run=${report_run:-}"; } >> "$GITHUB_OUTPUT"
 
   osworld:
-    name: OSWorld ${{ needs.plan.outputs.benchmark }} (${{ needs.plan.outputs.mode }}, GPT 6.2 Astra)
+    name: OSWorld benchmark
     needs: plan
     if: github.repository == 'NVIDIA/NOCA' && needs.plan.outputs.run == 'true'
     runs-on: [self-hosted, osworld]
@@ -192,7 +192,7 @@ jobs:
 
   # Rebuild one run's report ("[osworld-report] <1.0|2.1> <run name>"), queued behind any running benchmark.
   report:
-    name: OSWorld ${{ needs.plan.outputs.benchmark }} report (${{ needs.plan.outputs.report_run }})
+    name: OSWorld report
     needs: plan
     if: github.repository == 'NVIDIA/NOCA' && needs.plan.outputs.report_run != ''
     runs-on: [self-hosted, osworld]
