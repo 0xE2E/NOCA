@@ -34,8 +34,8 @@ func testSecureReplacementSelection(t *testing.T, current string) {
 		t.Fatal(err)
 	}
 	if current == "" {
-		if attempted || stop != "" {
-			t.Fatal("first install tried to stop an absent unit")
+		if !attempted || stop != linuxServiceStopCommand(destination) {
+			t.Fatal("missing legacy process stop when the unit is absent")
 		}
 		return
 	}
@@ -256,6 +256,9 @@ func replacementSelectionCommands(current string, inspected *[]string, stop *str
 			return "loaded", nil
 		}
 		*stop = command
+		if strings.Contains(command, "NOCA_SERVICES_STOPPED=true") {
+			return "NOCA_SERVICES_STOPPED=true", nil
+		}
 		return "", nil
 	}
 }
@@ -266,7 +269,7 @@ func TestSecureReplacementLeavesOtherInstallModesAlone(t *testing.T) {
 		return "", nil
 	}}
 	for _, opts := range []InstallOptions{
-		{Package: ServicePackageRef{Platform: linuxARM64ServicePlatform}},
+		{Package: ServicePackageRef{Platform: "unsupported"}},
 	} {
 		attempted, err := installer.stopServicesForInstall(t.Context(), &fakeSSHClient{}, opts, "stage")
 		if attempted || err != nil {
@@ -279,6 +282,7 @@ func TestSecureReplacementStopsOldUnitWhenDestinationIsNew(t *testing.T) {
 	destination := linuxServiceInstallRoot + "/dev-1.2.3"
 	current := linuxServiceInstallRoot + "/1.0.0"
 	var stop string
+	legacyStopped := false
 	installer := RemoteServiceInstaller{RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
 		switch {
 		case strings.Contains(command, "cat --"):
@@ -288,16 +292,92 @@ func TestSecureReplacementStopsOldUnitWhenDestinationIsNew(t *testing.T) {
 				return "not-found", nil
 			}
 			return "loaded", nil
+		case command == linuxServiceStopCommand(destination):
+			if stop == "" {
+				t.Fatal("checked destination listeners before stopping the current unit")
+			}
+			legacyStopped = true
+			return "NOCA_SERVICES_STOPPED=true", nil
 		default:
 			stop = command
 			return "", nil
 		}
 	}}
 	attempted, err := installer.stopSecureLinuxReplacement(t.Context(), &fakeSSHClient{}, linuxARM64ServicePlatform, destination, nil)
-	if err != nil || !attempted {
+	if err != nil || !attempted || !legacyStopped {
 		t.Fatalf("attempted=%v err=%v", attempted, err)
 	}
 	if !strings.Contains(stop, secureLinuxUnit(current)) || strings.Contains(stop, secureLinuxUnit(destination)) {
 		t.Fatalf("wrong units stopped: %s", stop)
+	}
+}
+
+func TestLinuxReplacementStopsLegacyBeforeExtraction(t *testing.T) {
+	for _, secure := range []bool{false, true} {
+		for _, current := range []string{"", "dev-1.2.3", "1.0.0"} {
+			for _, outcome := range []string{"stopped", "stop-error", "unconfirmed"} {
+				t.Run(fmt.Sprintf("secure=%t/current=%s/%s", secure, current, outcome), func(t *testing.T) {
+					testLinuxLegacyReplacement(t, secure, current, outcome)
+				})
+			}
+		}
+	}
+}
+
+func testLinuxLegacyReplacement(t *testing.T, secure bool, current, outcome string) {
+	t.Helper()
+	destination := linuxServiceInstallRoot + "/dev-1.2.3"
+	pending := []string{destination}
+	marker := ""
+	if current != "" {
+		stage := linuxServiceInstallRoot + "/" + current
+		marker = fmt.Sprintf(`{"version":%q,"path":%q}`, current, stage)
+		if stage != destination {
+			pending = append([]string{stage}, pending...)
+		}
+	}
+	extracted := false
+	stopAttempts := 0
+	extractErr := errors.New("stop fixture after extraction begins")
+	installer := RemoteServiceInstaller{
+		UploadArchive: func(context.Context, sshClient, string, string) error { return nil },
+		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			switch {
+			case command == "create-stage":
+				return "", nil
+			case strings.Contains(command, "cat --"):
+				return marker, nil
+			case strings.Contains(command, "--property=LoadState"):
+				return "not-found", nil
+			case command == "extract-package":
+				extracted = true
+				if len(pending) != 0 {
+					t.Fatalf("extraction began before stopping legacy stages: %v", pending)
+				}
+				return "", extractErr
+			case len(pending) > 0 && command == linuxServiceStopCommand(pending[0]):
+				stopAttempts++
+				if outcome == "stop-error" {
+					return "foreign listener or process could not be stopped", errors.New("exit status 1")
+				}
+				if outcome == "unconfirmed" {
+					return "", nil
+				}
+				pending = pending[1:]
+				return "NOCA_SERVICES_STOPPED=true", nil
+			default:
+				t.Fatalf("unexpected replacement command: %s", command)
+				return "", nil
+			}
+		},
+	}
+	opts := InstallOptions{SecureCredentials: secure, Package: ServicePackageRef{Platform: linuxARM64ServicePlatform}}
+	plan := remoteInstallPlan{stageDir: destination, remoteArchive: destination + "/archive", createCmd: "create-stage", extractCmd: "extract-package"}
+	err := installer.executeInstallPlan(t.Context(), &fakeSSHClient{}, opts, plan)
+	if err == nil || stopAttempts == 0 || !strings.Contains(err.Error(), "no automatic rollback") {
+		t.Fatalf("missing stop attempt/failure guidance: attempts=%d err=%v", stopAttempts, err)
+	}
+	if extracted != (outcome == "stopped") || errors.Is(err, extractErr) != extracted {
+		t.Fatalf("incorrect extraction boundary for %s: extracted=%t err=%v", outcome, extracted, err)
 	}
 }

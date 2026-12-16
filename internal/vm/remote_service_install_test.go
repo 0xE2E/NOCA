@@ -41,6 +41,9 @@ func TestRemoteServiceInstallerInstallLinuxRunsTarAndLauncher(t *testing.T) {
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -133,6 +136,9 @@ func TestRemoteServiceInstallerInstallLinuxConfiguresTLSForBrowserAndTerminal(t 
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, command)
 			return "", nil
 		},
@@ -222,8 +228,11 @@ func TestRemoteServiceInstallerInstallLinuxWritesServiceAuthToken(t *testing.T) 
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, command string) (string, error) {
+			if strings.Contains(command, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, command)
-			return "NOCA_WINDOWS_TEMP_DIR=C:/Temp", nil
+			return "", nil
 		},
 	}
 
@@ -273,6 +282,9 @@ func TestRemoteServiceInstallerInstallReportsLinuxHostSetupOutput(t *testing.T) 
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			switch {
 			case strings.Contains(cmd, "./noca-host-setup.sh"):
 				return "sudo: authentication failure", errors.New("Process exited with status 1")
@@ -323,6 +335,9 @@ func TestRemoteServiceInstallerInstallReportsLinuxLaunchOutput(t *testing.T) {
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			switch {
 			case strings.Contains(cmd, "./run_executables.sh"):
 				return "browser-use-service failed: missing libEGL.so\nterminal-use-service not started", errors.New("Process exited with status 1")
@@ -624,6 +639,9 @@ func TestRemoteServiceInstallerInstallLinuxSkipsPythonSetupForExecutablePackage(
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -1012,6 +1030,9 @@ func TestRemoteServiceInstallerInstallLeavesDeploymentDirectoryAfterLaunch(t *te
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -1055,6 +1076,9 @@ func TestRemoteServiceInstallerInstallLinuxDoesNotRequirePythonForExecutablePack
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			return "", nil
 		},
@@ -1457,6 +1481,9 @@ func TestRemoteServiceInstallerInstallFailsWhenLinuxExtractionFails(t *testing.T
 			return nil
 		},
 		RunCommand: func(_ context.Context, _ sshClient, cmd string) (string, error) {
+			if strings.Contains(cmd, "NOCA_SERVICES_STOPPED=true") {
+				return "NOCA_SERVICES_STOPPED=true", nil
+			}
 			commands = append(commands, cmd)
 			if strings.Contains(cmd, "tar -xzf") {
 				return "", errors.New("extract failed")
