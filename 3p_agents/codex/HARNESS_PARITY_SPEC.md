@@ -1,8 +1,8 @@
 # Shared native task contract
 
-Codex imports `noca_agent.store.Store` from the local native-agent package.
-The image build takes that repository as a named context. No schema is copied
-or maintained in this harness.
+Codex imports `noca_agent.store.Store` from the native-agent package in the pinned
+NOCA release image. Local development installs the repository's `agent` package.
+No schema is copied or maintained in this harness.
 
 Both runtimes use `tasks.sqlite3`, schema version 1, with these exact columns:
 

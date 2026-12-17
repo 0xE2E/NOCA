@@ -163,7 +163,13 @@ class Runtime:
                             raise
                         break
                     if any(r['kind'] == 'input' for r in pending) and not replans:
-                        self.save(status='awaiting_input', reason='pending_input')
+                        try:
+                            self.save(status='awaiting_input', reason='pending_input',
+                                      expected_revision=task['revision'])
+                        except StoreError as error:
+                            if error.code == 'stale_revision':
+                                continue
+                            raise
                         break
                     superseded = [r['id'] for r in task['requests'] if replans and
                         ((r['kind'] == 'input' and r['status'] in ('pending', 'answered', 'consumed')) or
@@ -231,8 +237,14 @@ class Runtime:
                         self.run_id = 'run_' + uuid4().hex
                         continue
                     if any(r['kind'] == 'input' for r in pending):
-                        self.save(status='awaiting_input', reason='human_input',
-                                  results=[self.step_result('awaiting_input', '')])
+                        try:
+                            self.save(status='awaiting_input', reason='human_input',
+                                      expected_revision=task['revision'],
+                                      results=[self.step_result('awaiting_input', '')])
+                        except StoreError as error:
+                            if error.code == 'stale_revision':
+                                continue
+                            raise
                         break
                     # A reply can arrive before the asking process exits. Deliver
                     # it in another execution instead of failing or losing it.

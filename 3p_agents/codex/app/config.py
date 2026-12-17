@@ -3,10 +3,12 @@ from __future__ import annotations
 import os
 import ssl
 import tomllib
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 PROJECT_ROOT = Path(os.environ.get("NOCA_PROJECT_ROOT", Path(__file__).resolve().parent.parent)).resolve()
@@ -24,7 +26,7 @@ class CodexSettings(BaseModel):
     project_config_enabled: bool = True
     project_config_dir: str = ".codex"
     code_home_dir: Optional[str] = ".codex-home"
-    default_model: str = "azure/openai/gpt-5.5"
+    default_model: str = "noca/general"
     graceful_shutdown_seconds: int = 5
 
 
@@ -34,6 +36,24 @@ from noca_agent.clients import tls_context
 
 class ServiceSettings(NativeServiceSettings):
     base_host: str | None = "127.0.0.1"
+
+    @model_validator(mode="after")
+    def authenticated_service_urls(self) -> ServiceSettings:
+        if self.auth_token:
+            for field in ("computer_use_url", "browser_url", "terminal_use_url"):
+                url = getattr(self, field)
+                if not url:
+                    continue
+                parsed = urlsplit(url)
+                if parsed.scheme != "http":
+                    continue
+                try:
+                    loopback = ip_address(parsed.hostname).is_loopback
+                except ValueError:
+                    loopback = parsed.hostname in {"localhost", "localhost."}
+                if not loopback:
+                    raise ValueError(f"{field} requires HTTPS when auth_token is set, except for loopback hosts")
+        return self
 
     @property
     def tls_context(self) -> ssl.SSLContext:
@@ -49,6 +69,8 @@ class HttpSettings(BaseModel):
 
 
 class AppConfig(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     state_dir: str | None = None
     models: Dict[str, ModelSettings] = Field(default_factory=dict)
     harness: HarnessSettings = Field(default_factory=HarnessSettings)
@@ -98,7 +120,7 @@ class AppConfig(BaseModel):
         return {
             "provider_id": "noca_proxy",
             "model": model.model if model else self.codex.default_model,
-            "base_url": model.base_url if model else "https://inference-api.nvidia.com/v1",
+            "base_url": model.base_url if model else "http://host.openshell.internal:8090/v1",
             "config_source": os.environ.get("NOCA_CONFIG_FILE", "main agent config (or defaults)"),
         }
 

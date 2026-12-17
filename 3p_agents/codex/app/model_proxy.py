@@ -27,8 +27,8 @@ async def model_proxy(base_url, before_request, audit, model_settings=None):
             header = await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 30)
             lines = header.decode('latin1').split('\r\n')
             method, path, _ = lines[0].split(' ')
-            headers = dict(line.split(':', 1) for line in lines[1:] if ':' in line)
-            headers = {k.lower(): v.strip() for k, v in headers.items()}
+            header_pairs = [line.split(':', 1) for line in lines[1:] if ':' in line]
+            headers = {k.lower(): v.strip() for k, v in header_pairs}
             if method != 'POST' or path not in ('/v1/responses', '/v1/responses/compact'):
                 writer.write(b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n')
                 await writer.drain()
@@ -47,8 +47,12 @@ async def model_proxy(base_url, before_request, audit, model_settings=None):
             before_request()
             started = True
             audit({'event': 'model_request', 'source': 'model', 'request': payload})
-            headers = {k: v for k, v in headers.items() if k not in
-                       {'host', 'connection', 'content-length', 'accept-encoding'}}
+            excluded_headers = {'host', 'content-length', 'accept-encoding', 'connection',
+                                'keep-alive', 'proxy-authenticate', 'proxy-authorization',
+                                'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade'}
+            excluded_headers.update(token.strip().lower() for k, v in header_pairs
+                                    if k.lower() == 'connection' for token in v.split(','))
+            headers = {k: v for k, v in headers.items() if k not in excluded_headers}
             headers['accept-encoding'] = 'identity'
             headers.update(model_headers(base_url, payload.get('model', '')))
             async with httpx.AsyncClient(timeout=180, follow_redirects=False,

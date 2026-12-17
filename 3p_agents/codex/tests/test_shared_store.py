@@ -155,8 +155,10 @@ def test_model_proxy_counts_actual_requests_and_preserves_stream(tmp_path, confi
     settings = ModelSettings(model="test", base_url="http://localhost/v1", max_output_tokens=1234, temperature=0.2) if configured else None
     store = Store(tmp_path, create=True)
     async def exercise(token):
+        forwarded = []
         async def upstream(reader, writer):
             header = await reader.readuntil(b'\r\n\r\n')
+            forwarded.append(httpx.Headers(line.split(b':', 1) for line in header.split(b'\r\n')[1:] if b':' in line))
             assert b'POST /v1/responses ' in header
             size = int(next(line.split(b':', 1)[1] for line in header.split(b'\r\n') if line.lower().startswith(b'content-length:')))
             payload = json.loads(await reader.readexactly(size))
@@ -175,8 +177,22 @@ def test_model_proxy_counts_actual_requests_and_preserves_stream(tmp_path, confi
                                    lambda p: store.record_audit('model', token, p), settings) as proxy:
                 async with httpx.AsyncClient(trust_env=False) as client:
                     for _ in range(2):
-                        response = await client.post(proxy+'/responses', json={'model':'test','input':'hello','stream':True})
+                        response = await client.post(proxy+'/responses', json={'model':'test','input':'hello','stream':True}, headers=[
+                            ('Connection', 'X-Hop-One , keep-alive'), ('Connection', 'x-HOP-two'),
+                            ('X-Hop-One', 'private'), ('X-Hop-Two', 'private'),
+                            ('Keep-Alive', 'timeout=5'), ('Proxy-Authenticate', 'Basic'),
+                            ('Proxy-Authorization', 'Basic private'), ('Proxy-Connection', 'keep-alive'),
+                            ('TE', 'trailers'), ('Trailer', 'X-Checksum'), ('Upgrade', 'example'),
+                            ('Accept-Encoding', 'gzip'), ('X-End-To-End', 'preserved'),
+                        ])
                         assert response.status_code == 200 and 'verified' in response.text
+                        sent = forwarded[-1]
+                        assert not {'x-hop-one', 'x-hop-two', 'keep-alive', 'proxy-authenticate',
+                                    'proxy-authorization', 'proxy-connection', 'te', 'trailer',
+                                    'transfer-encoding', 'upgrade'} & set(sent)
+                        assert sent['accept-encoding'].strip() == 'identity'
+                        assert sent['x-end-to-end'].strip() == 'preserved'
+                        assert 'x-hop' not in sent.get('connection', '').lower()
     with store.runner('model', new_task=('Work','sequential')) as token:
         asyncio.run(exercise(token))
     assert store.read_task('model')['used_requests'] == 2

@@ -70,7 +70,7 @@ alias and a placeholder key.
 ```toml
 [models.default]
 model = "noca/general"
-base_url = "https://inference.local/v1"
+base_url = "http://host.openshell.internal:8090/v1"
 api_key = "dummy"
 # Optional model settings:
 # context_window = 200000
@@ -136,9 +136,12 @@ documents are excluded. For source development, install test dependencies with
 
 The image verification script includes a deterministic Responses fixture that
 runs the actual installed Codex binary, executes NOCA wrappers, and checks the
-persisted result. It makes no external model calls. For VM integration, upload
-only the required disposable fixture through `noca sandbox upload`, and inspect
-status, results, events, and logs through the public CLI.
+persisted result. It makes no external model calls and does not validate the
+managed router or a linked VM. For a live integration check, create a sandbox
+from the rebuilt image, link the VM, run `noca router probe <sandbox>`, and start
+a sample task with `noca task start`. Keep the managed model URL above and verify
+real requests in `noca router status`, plus task results, events, and logs. Upload
+any disposable task files through `noca sandbox upload`.
 
 The [runtime skill](skills/noca-runtime/SKILL.md) documents browser, terminal,
 and Computer Interaction v1 wrappers. `noca-service` discovers the live
