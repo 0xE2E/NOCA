@@ -175,7 +175,11 @@ Use `failed` or `interrupted` when appropriate. Termination records session stat
 
 Codex runs inside a dedicated sandbox image through the same persisted task interface as native tasks. It uses the `noca/general` alias with the Responses API. Configure a compatible upstream endpoint/model; the router does not convert Chat Completions into Responses.
 
+From the NOCA repository root, build and verify the local image before creating the sandbox:
+
 ```bash
+docker build -t noca-codex:local 3p_agents/codex
+bash 3p_agents/codex/scripts/verify-image.sh
 noca sandbox create --name codex-1 --codex
 noca sandbox link codex-1 desktop-1
 noca router probe codex-1

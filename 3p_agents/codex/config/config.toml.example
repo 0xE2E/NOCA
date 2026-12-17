@@ -1,0 +1,12 @@
+# Same main-config format as noca-agent. Runtime paths use image defaults.
+[models.default]
+model = "azure/openai/gpt-5.5"
+base_url = "https://inference-api.nvidia.com/v1"
+# api_key = "..."  # Or set NOCA_PROVIDER_API_KEY.
+# context_window = 200000
+# reasoning_effort = "high"
+
+[services]
+base_host = "127.0.0.1"
+# ca_file = "/app/config/noca-service-ca.pem"
+# auth_token is injected privately by the CLI.
