@@ -1,4 +1,4 @@
-# NVIDIA Open Computer Agent (NOCA) CLI
+# NVIDIA-Labs Open Computer Agent (NOCA) CLI
 
 The command-line interface for NOCA, a computer-use agent that runs in NVIDIA OpenShell sandboxes.
 

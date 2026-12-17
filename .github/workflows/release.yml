@@ -307,4 +307,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release edit "$RELEASE_TAG" --title "NVIDIA Open Computer Agent (NOCA) $RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+        run: gh release edit "$RELEASE_TAG" --title "NVIDIA-Labs Open Computer Agent (NOCA) $RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
