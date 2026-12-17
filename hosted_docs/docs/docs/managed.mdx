@@ -43,7 +43,7 @@ A ready sandbox is an execution environment, not an active task. Use the [Tasks]
 | Selection | Result |
 | --- | --- |
 | Native or Lite default | `ghcr.io/nvidia/noca:latest` |
-| Codex default | `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` |
+| Codex default | Locally built `noca-codex:local`; default pull policy `never` |
 | `--base-tag <tag>` | Select a tag for the native/Lite repository |
 | `--agent-image <reference>` | Select a compatible image repository, tag, or digest |
 | Untagged custom repository plus `--base-tag` | Combine the repository and tag |
@@ -61,7 +61,7 @@ Image selection, pull policy, and signature verification are independent. Set `-
 | --- | --- |
 | `always` | Pull the selected reference even when image layers are cached; default for an untagged image or `latest` |
 | `missing` | Reuse a local hit; pull on a miss; default for versioned tags and digests |
-| `never` | Require a local image; skip login and pull |
+| `never` | Require a local image; skip login and pull; default for `noca-codex:local` |
 
 Native and Lite creation verify the image's immutable repository digest with Cosign and the embedded public key, then build from that verified digest. A local hit still requires signature verification; `never` does not make verification offline. The Codex image path does not run the native-image signing-key check.
 
@@ -188,7 +188,7 @@ Inspect and control it with `task status`, `result`, `events`, `logs`, `pause`, 
 
 `--codex` rejects `--base-tag`, `--lite`, and parser flags. `task start` rejects an explicitly supplied `--approve-tools`, including `--approve-tools=false`. The packaged Codex configuration uses approval policy `never` and sandbox mode `danger-full-access` inside the OpenShell environment: there is no additional Codex filesystem sandbox, while OpenShell and controller restrictions still apply. Codex tools run without operator approval prompts by default.
 
-Custom `--agent-image` references must contain the Codex runtime and task-runner contract. Codex supports sandbox file and skill uploads, but does not use the native managed MCP relay or target `transfer_artifact` integration.
+Codex accepts only the locally built `noca-codex:local` image, including when `--agent-image` is explicit. Codex supports sandbox file and skill uploads, but does not use the native managed MCP relay or target `transfer_artifact` integration.
 
 ## Screen parser
 

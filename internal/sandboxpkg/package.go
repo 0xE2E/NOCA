@@ -33,24 +33,22 @@ type ExtractedPackage struct {
 	Path string
 }
 
-// Native and Codex agent images use GHCR and the operator's Docker credentials.
-// Lite sandboxes use the native image; Codex uses a pinned runtime-specific tag.
+// Native and Lite agent images use GHCR; Codex uses a locally built image.
 const (
 	DefaultImageRegistry    = "ghcr.io"
 	DefaultAgentImageRepo   = DefaultImageRegistry + "/nvidia/noca"
 	DefaultSandboxBaseImage = DefaultAgentImageRepo + ":latest"
-	// The pinned Codex image was published separately; retain its location until migration.
-	CodexSandboxImageRepo = DefaultImageRegistry + "/nvidia/nemocua"
-	CodexSandboxImageTag  = "v0.1.0-dev-codex-v1"
+
+	CodexSandboxImageRepo = "noca-codex"
+	CodexSandboxImageTag  = "local"
 	CodexSandboxBaseImage = CodexSandboxImageRepo + ":" + CodexSandboxImageTag
 )
 
 const (
-	AWSSandboxBaseImage       = "noca-agent:latest"
-	LegacyAWSSandboxBaseImage = "nemocua/agent:latest"
-	codexConfigFilename       = "codex_config.toml"
-	dockerConfigEnvVariable   = "DOCKER_CONFIG"
-	cosignBinaryEnv           = "NOCA_COSIGN_BIN"
+	AWSSandboxBaseImage     = "noca-agent:latest"
+	codexConfigFilename     = "codex_config.toml"
+	dockerConfigEnvVariable = "DOCKER_CONFIG"
+	cosignBinaryEnv         = "NOCA_COSIGN_BIN"
 )
 
 // Optional GHCR credentials, needed while the agent package is private. Without them the
@@ -81,7 +79,7 @@ func ImageHasTag(image string) bool {
 
 // ValidateAgentImageOptions validates explicit image references before provisioning.
 func ValidateAgentImageOptions(image, tag string, codex bool) error {
-	if err := ValidateCodexImageSelection(image, tag, codex); err != nil {
+	if err := ValidateCodexImageSelection(image, codex); err != nil {
 		return err
 	}
 	image = strings.TrimSpace(image)
@@ -94,17 +92,21 @@ func ValidateAgentImageOptions(image, tag string, codex bool) error {
 	return nil
 }
 
-// ValidateCodexImageSelection prevents the published Codex tag from being
-// launched through another runtime, including when supplied via a mirror.
-func ValidateCodexImageSelection(image, tag string, codex bool) error {
+// ValidateCodexImageSelection restricts Codex to its local image and requires
+// explicit Codex runtime selection.
+func ValidateCodexImageSelection(image string, codex bool) error {
+	image = strings.TrimSpace(image)
 	if codex {
+		if image != "" && image != CodexSandboxBaseImage {
+			return fmt.Errorf("--codex only supports the local image %q", CodexSandboxBaseImage)
+		}
 		return nil
 	}
-	ref := strings.SplitN(strings.TrimSpace(image), "@", 2)[0]
+	ref := strings.SplitN(image, "@", 2)[0]
 	name := ref[strings.LastIndex(ref, "/")+1:]
-	_, imageTag, _ := strings.Cut(name, ":")
-	if strings.TrimSpace(tag) == CodexSandboxImageTag || imageTag == CodexSandboxImageTag {
-		return fmt.Errorf("the Codex image tag %q requires --codex", CodexSandboxImageTag)
+	imageRepo, _, _ := strings.Cut(name, ":")
+	if imageRepo == CodexSandboxImageRepo {
+		return fmt.Errorf("the Codex image %q requires --codex", ref)
 	}
 	return nil
 }
@@ -173,6 +175,9 @@ func ParsePullPolicy(value string) (PullPolicy, error) {
 
 func DefaultPullPolicy(image string) PullPolicy {
 	image = strings.TrimSpace(image)
+	if image == CodexSandboxBaseImage {
+		return PullPolicyNever
+	}
 	if strings.Contains(image, "@") {
 		return PullPolicyMissing
 	}

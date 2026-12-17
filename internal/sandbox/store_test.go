@@ -620,8 +620,8 @@ func TestManagerCreateManagedOnAWSUsesLocalImageAndSkipsRegistry(t *testing.T) {
 	if len(packageConfigs) != 1 {
 		t.Fatalf("package configs = %#v, want one", packageConfigs)
 	}
-	if packageConfigs[0].BaseImage != sandboxpkg.LegacyAWSSandboxBaseImage {
-		t.Fatalf("BaseImage = %q, want %q", packageConfigs[0].BaseImage, sandboxpkg.LegacyAWSSandboxBaseImage)
+	if packageConfigs[0].BaseImage != sandboxpkg.CodexSandboxBaseImage {
+		t.Fatalf("BaseImage = %q, want %q", packageConfigs[0].BaseImage, sandboxpkg.CodexSandboxBaseImage)
 	}
 	if prepareCalls != 0 {
 		t.Fatalf("PrepareRegistryForImage calls = %d, want 0", prepareCalls)
@@ -629,8 +629,8 @@ func TestManagerCreateManagedOnAWSUsesLocalImageAndSkipsRegistry(t *testing.T) {
 	if len(runtime.createEnv) != 0 {
 		t.Fatalf("OpenShell create env = %#v, want no temporary Docker auth config", runtime.createEnv)
 	}
-	if view.Record.SandboxBaseImage != sandboxpkg.LegacyAWSSandboxBaseImage {
-		t.Fatalf("SandboxBaseImage = %q, want %q", view.Record.SandboxBaseImage, sandboxpkg.LegacyAWSSandboxBaseImage)
+	if view.Record.SandboxBaseImage != sandboxpkg.CodexSandboxBaseImage {
+		t.Fatalf("SandboxBaseImage = %q, want %q", view.Record.SandboxBaseImage, sandboxpkg.CodexSandboxBaseImage)
 	}
 }
 
@@ -1040,10 +1040,9 @@ func TestManagerCreateManagedWithParserRewriteFailureSavesParserDisabled(t *test
 	}
 }
 
-func TestManagerRequiresCodexForPublishedImage(t *testing.T) {
+func TestManagerRequiresCodexForKnownImage(t *testing.T) {
 	for _, opts := range []CreateOptions{
 		{AgentImage: sandboxpkg.CodexSandboxBaseImage},
-		{BaseTag: sandboxpkg.CodexSandboxImageTag},
 		{AgentImage: sandboxpkg.CodexSandboxImageRepo, BaseTag: sandboxpkg.CodexSandboxImageTag},
 	} {
 		manager := NewManager(NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml")), nil, fakePackages{}, io.Discard)
@@ -1052,7 +1051,7 @@ func TestManagerRequiresCodexForPublishedImage(t *testing.T) {
 			t.Fatalf("opts=%+v: expected rejection before runtime initialization, got %v", opts, err)
 		}
 	}
-	const want = sandboxpkg.CodexSandboxImageRepo + ":v0.1.0-dev-codex-v1"
+	const want = "noca-codex:local"
 	if got := selectedBaseImageForCreateOptions(CreateOptions{Codex: true}); got != want {
 		t.Fatalf("default Codex image = %q, want %q", got, want)
 	}
@@ -2601,7 +2600,7 @@ func TestManagerCreateManagedUsesExplicitCodexImage(t *testing.T) {
 	manager := NewManager(store, runtime, packages, io.Discard)
 	manager.RegistryPreparer = fakeRegistryPreparer{}
 	manager.IDGenerator = func() string { return "codex-image" }
-	const image = "registry.example/codex@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	const image = sandboxpkg.CodexSandboxBaseImage
 	view, err := manager.CreateManaged(t.Context(), CreateOptions{Codex: true, AgentImage: image})
 	if err != nil {
 		t.Fatal(err)

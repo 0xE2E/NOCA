@@ -906,14 +906,13 @@ func TestSandboxCreateRejectsBaseTagWithCodex(t *testing.T) {
 	}
 }
 
-func TestSandboxCreateRequiresCodexForPublishedImage(t *testing.T) {
+func TestSandboxCreateRequiresCodexForKnownImage(t *testing.T) {
 	for _, flags := range []sandboxCreateFlags{
 		{agentImage: sandboxpkg.CodexSandboxBaseImage},
-		{baseTag: sandboxpkg.CodexSandboxImageTag},
 		{agentImage: sandboxpkg.CodexSandboxImageRepo, baseTag: sandboxpkg.CodexSandboxImageTag},
-		{agentImage: "mirror.example/agent:" + sandboxpkg.CodexSandboxImageTag},
+		{agentImage: "mirror.example/" + sandboxpkg.CodexSandboxBaseImage},
 		{agentImage: sandboxpkg.CodexSandboxBaseImage + "@sha256:abc"},
-		{baseTag: sandboxpkg.CodexSandboxImageTag, lite: true},
+		{agentImage: sandboxpkg.CodexSandboxBaseImage, lite: true},
 		{agentImage: sandboxpkg.CodexSandboxBaseImage, parser: true},
 	} {
 		err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, flags)
@@ -924,9 +923,10 @@ func TestSandboxCreateRequiresCodexForPublishedImage(t *testing.T) {
 	for _, flags := range []sandboxCreateFlags{
 		{codex: true},
 		{codex: true, agentImage: sandboxpkg.CodexSandboxBaseImage},
-		{codex: true, agentImage: "noca-codex:local"},
 		{agentImage: sandboxpkg.DefaultSandboxBaseImage},
 		{baseTag: "v0.1.0"},
+		{baseTag: "local"},
+		{agentImage: "other-agent:local"},
 	} {
 		if err := validateSandboxCreateFlags(flags); err != nil {
 			t.Fatalf("flags=%+v: %v", flags, err)
@@ -1219,8 +1219,13 @@ func TestSandboxCreateAllowsAgentImageWithLiteAndCodex(t *testing.T) {
 	if err := validateSandboxCreateFlags(sandboxCreateFlags{lite: true, agentImage: "registry.example/agent:v1"}); err != nil {
 		t.Fatalf("validateSandboxCreateFlags() error = %v", err)
 	}
-	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: "registry.example/agent:v1"}); err != nil {
-		t.Fatalf("custom Codex image rejected: %v", err)
+	if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: sandboxpkg.CodexSandboxBaseImage}); err != nil {
+		t.Fatalf("local Codex image rejected: %v", err)
+	}
+	for _, image := range []string{"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1", "ghcr.io/nvidia/noca:v0.0.1-codex-v1", "registry.example/agent:v1", "custom-codex:local"} {
+		if err := validateSandboxCreateFlags(sandboxCreateFlags{codex: true, agentImage: image}); err == nil || !strings.Contains(err.Error(), "only supports the local image") {
+			t.Fatalf("image=%q: expected local-only rejection, got %v", image, err)
+		}
 	}
 }
 

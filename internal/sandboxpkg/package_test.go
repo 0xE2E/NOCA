@@ -567,7 +567,14 @@ func TestPrepareRegistryMissingPolicySkipsPullWhenImageExistsLocally(t *testing.
 	if session.DockerConfigDir != "" {
 		t.Fatalf("DockerConfigDir = %q, want empty session", session.DockerConfigDir)
 	}
-	wantCalls := []dockerCall{{Args: []string{"image", "inspect", DefaultSandboxBaseImage}}}
+	session, err = manager.PrepareRegistryForImage(context.Background(), CodexSandboxBaseImage, "")
+	if err != nil || session.DockerConfigDir != "" {
+		t.Fatalf("local Codex image: session=%+v, err=%v", session, err)
+	}
+	wantCalls := []dockerCall{
+		{Args: []string{"image", "inspect", DefaultSandboxBaseImage}},
+		{Args: []string{"image", "inspect", CodexSandboxBaseImage}},
+	}
 	if !reflect.DeepEqual(calls, wantCalls) {
 		t.Fatalf("docker calls = %#v, want %#v", calls, wantCalls)
 	}
@@ -582,6 +589,8 @@ func TestPrepareRegistryMissingPolicySkipsPullWhenImageExistsLocally(t *testing.
 
 func TestDefaultPullPolicy(t *testing.T) {
 	tests := map[string]PullPolicy{
+		CodexSandboxBaseImage:                        PullPolicyNever,
+		"other-agent:local":                          PullPolicyMissing,
 		"registry.example/agent":                     PullPolicyAlways,
 		"registry.example/agent:latest":              PullPolicyAlways,
 		"registry.example/agent:LATEST":              PullPolicyAlways,
@@ -623,15 +632,15 @@ func TestPrepareRegistryNeverPolicyRequiresLocalImage(t *testing.T) {
 	manager := &Manager{
 		CommandRunner: func(_ context.Context, env map[string]string, _ io.Reader, _ io.Writer, args ...string) ([]byte, []byte, error) {
 			calls = append(calls, dockerCall{Env: cloneMap(env), Args: append([]string(nil), args...)})
-			return nil, []byte("Error response from daemon: No such image: " + DefaultSandboxBaseImage), errors.New("exit status 1")
+			return nil, []byte("Error response from daemon: No such image: " + CodexSandboxBaseImage), errors.New("exit status 1")
 		},
 	}
 
-	_, err := manager.PrepareRegistryForImage(context.Background(), DefaultSandboxBaseImage, PullPolicyNever)
+	_, err := manager.PrepareRegistryForImage(context.Background(), CodexSandboxBaseImage, "")
 	if err == nil || !strings.Contains(err.Error(), "not available locally") || !strings.Contains(err.Error(), "pull policy is never") {
 		t.Fatalf("PrepareRegistryForImage() error = %v", err)
 	}
-	wantCalls := []dockerCall{{Args: []string{"image", "inspect", DefaultSandboxBaseImage}}}
+	wantCalls := []dockerCall{{Args: []string{"image", "inspect", CodexSandboxBaseImage}}}
 	if !reflect.DeepEqual(calls, wantCalls) {
 		t.Fatalf("docker calls = %#v, want %#v", calls, wantCalls)
 	}

@@ -18,10 +18,12 @@ def adapt(source: str) -> str:
         "            if process.returncode is None:\n"
         "                process.send_signal(signal.SIGKILL if force else signal.SIGTERM)"
     )
-    if source.count(old) != 1:
-        raise ValueError("unsupported Codex runner signal implementation")
     if "child.send_signal(" not in source or "child.create_time()" not in source:
         raise ValueError("Codex runner must track descendant process identities")
+    if old not in source and source.count(new) == 1:
+        return source
+    if source.count(old) != 1:
+        raise ValueError("unsupported Codex runner signal implementation")
     return source.replace(old, new)
 
 

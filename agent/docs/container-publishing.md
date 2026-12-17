@@ -199,9 +199,8 @@ Private pulls require read access to both packages. Set package visibility
 separately if anonymous pulls are intended.
 
 The new path receives images from future releases. Existing native release tags
-are not copied automatically. The separately published Codex tag
-`ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` remains pinned to its existing location
-until that image is migrated.
+are not copied automatically. Codex uses the locally built image
+`noca-codex:local`; it is not published to a container registry.
 
 Build staging tags can remain after a failed release. Consumer references use
 the signed release tag or digest. Existing source-delivery and legal review
