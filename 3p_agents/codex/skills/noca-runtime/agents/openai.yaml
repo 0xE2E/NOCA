@@ -1,0 +1,4 @@
+version: 1
+display_name: NOCA Runtime
+short_description: Codex harness runtime skill for noca-* wrapper commands
+default_prompt: Use the noca-* wrapper commands, report progress, ask for feedback when blocked, and terminate cleanly.
