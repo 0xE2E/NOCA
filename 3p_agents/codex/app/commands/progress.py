@@ -13,7 +13,7 @@ def main() -> None:
 
     store = task_store_from_env()
     if not store:
-        emit_output({"error": "NOCA_RUNS_DIR and NOCA_TASK_ID must be set for progress commands."}, args.as_json)
+        emit_output({"error": "Run progress commands through an active persisted task (NOCA_TASK_SOCKET is required)."}, args.as_json)
         raise SystemExit(2)
 
     details = {"details": args.details} if args.details else {}

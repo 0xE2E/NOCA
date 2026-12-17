@@ -25,7 +25,7 @@ def redact(value, secrets=()):
         if value.lstrip().startswith(('{', '[')):
             try:
                 return json.dumps(redact(json.loads(value), secrets), ensure_ascii=False)
-            except ValueError:
+            except (ValueError, RecursionError):
                 pass
         value = re.sub(r'(?i)Bearer\s+[A-Za-z0-9._~+/-]+=*', 'Bearer [redacted]', value)
         value = re.sub(r'[A-Za-z0-9+/]{2000,}={0,2}', '[binary text omitted]', value)

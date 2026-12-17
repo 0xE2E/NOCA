@@ -19,7 +19,7 @@ def main() -> None:
 
     store = task_store_from_env()
     if not store:
-        emit_output({"error": "NOCA_RUNS_DIR and NOCA_TASK_ID must be set for task commands."}, args.as_json)
+        emit_output({"error": "Run task commands through an active persisted task (NOCA_TASK_SOCKET is required)."}, args.as_json)
         raise SystemExit(2)
 
     if args.subcommand == "check-control":

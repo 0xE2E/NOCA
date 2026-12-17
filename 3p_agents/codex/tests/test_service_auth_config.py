@@ -2,8 +2,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.config import ServiceSettings
-from pydantic import SecretStr
+from app.config import AppConfig, ServiceSettings
+from pydantic import SecretStr, ValidationError
 from pathlib import Path
 from app.commands import _common
 from app.commands._common import ToolServiceHTTPError
@@ -19,6 +19,45 @@ def test_tool_servers_auth_headers_uses_configured_header():
     settings = ServiceSettings(auth_header="Authorization", auth_token="secret")
 
     assert settings.auth_headers == {"Authorization": "Bearer secret"}
+
+
+@pytest.mark.parametrize('field', ['computer_use_url', 'browser_url', 'terminal_use_url'])
+@pytest.mark.parametrize('host', [
+    'remote.example', '10.0.0.1', '192.168.1.1', '0.0.0.0', '[::]', '[2001:db8::1]',
+    'localhost.example', '127.0.0.1.example',
+])
+def test_authenticated_service_rejects_remote_http(field, host):
+    with pytest.raises(ValidationError, match=field) as caught:
+        AppConfig.model_validate({'services': {
+            field: f'http://{host}:8000', 'auth_token': 'private-service-token'}})
+    assert 'private-service-token' not in str(caught.value)
+
+
+@pytest.mark.parametrize('field', ['computer_use_url', 'browser_url', 'terminal_use_url'])
+@pytest.mark.parametrize('url', [
+    'http://localhost:8000', 'http://LOCALHOST:8000', 'http://localhost.:8000',
+    'http://127.0.0.1:8000', 'http://127.12.34.56:8000', 'http://[::1]:8000',
+    'http://[0:0:0:0:0:0:0:1]:8000', 'https://remote.example:8000',
+])
+def test_authenticated_service_allows_loopback_http_and_remote_https(field, url):
+    settings = ServiceSettings(**{field: url}, auth_token='secret')
+    assert getattr(settings, field) == url
+    assert settings.auth_headers == {'Authorization': 'Bearer secret'}
+
+
+@pytest.mark.parametrize('token', [None, ''])
+def test_unauthenticated_services_allow_remote_http(token):
+    urls = {field: 'http://remote.example:8000' for field in (
+        'computer_use_url', 'browser_url', 'terminal_use_url')}
+    settings = ServiceSettings(**urls, auth_token=token)
+    assert all(getattr(settings, field) == url for field, url in urls.items())
+    assert settings.auth_headers == {}
+
+
+def test_shared_service_settings_still_allow_authenticated_remote_http():
+    from noca_agent.config import ServiceSettings as NativeServiceSettings
+    settings = NativeServiceSettings(browser_url='http://remote.example:8001', auth_token='secret')
+    assert settings.browser_url == 'http://remote.example:8001'
 
 
 def test_common_request_sends_tool_service_auth(monkeypatch):

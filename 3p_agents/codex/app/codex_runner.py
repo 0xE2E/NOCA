@@ -99,15 +99,28 @@ class CodexRunner:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        prompt_text = "\n\n".join(message["content"] for message in bootstrap_messages) + "\n"
-        assert process.stdin is not None
-        process.stdin.write(prompt_text.encode("utf-8"))
-        await process.stdin.drain()
-        process.stdin.close()
-        self._stream_tasks[process.pid] = [
-            asyncio.create_task(self._stream(process.stdout, stdout_path)),
-            asyncio.create_task(self._stream(process.stderr, stderr_path)),
-        ]
+        stream_tasks = self._stream_tasks[process.pid] = []
+        try:
+            for stream, path in ((process.stdout, stdout_path), (process.stderr, stderr_path)):
+                stream_tasks.append(asyncio.create_task(self._stream(stream, path)))
+            prompt_text = "\n\n".join(message["content"] for message in bootstrap_messages) + "\n"
+            assert process.stdin is not None
+            process.stdin.write(prompt_text.encode("utf-8"))
+            await process.stdin.drain()
+            process.stdin.close()
+        except BaseException:
+            # Until start returns, Runtime.run cannot clean up this process.
+            try:
+                self.stop(process, force=True)
+                for task in stream_tasks:
+                    task.cancel()
+                await asyncio.gather(*stream_tasks, return_exceptions=True)
+                # Drain abandoned pipes so buffered output cannot block reaping.
+                await process.communicate()
+            finally:
+                self._stream_tasks.pop(process.pid, None)
+                self._descendants.pop(process.pid, None)
+            raise
         return process
 
     def _track_descendants(self, process: Process) -> None:
@@ -136,20 +149,31 @@ class CodexRunner:
             pass
 
     async def wait(self, process: Process) -> int:
+        stream_tasks = self._stream_tasks.get(process.pid, [])
         try:
             # Codex tools can create new sessions/process groups. Track the tree
             # while its parent exists; OpenShell only permits positive-PID signals.
             while process.returncode is None:
                 self._track_descendants(process)
+                for task in stream_tasks:
+                    if task.done():
+                        task.result()
                 await asyncio.sleep(.05)
             self.stop(process, force=True)
-            exit_code = await process.wait()
-            stream_tasks = self._stream_tasks.pop(process.pid, [])
             if stream_tasks:
                 await asyncio.gather(*stream_tasks)
-            return exit_code
+            return await process.wait()
+        except BaseException:
+            self.stop(process, force=True)
+            for task in stream_tasks:
+                task.cancel()
+            await asyncio.gather(*stream_tasks, return_exceptions=True)
+            # Drain abandoned pipes so buffered output cannot block reaping.
+            await process.communicate()
+            raise
         finally:
             self.stop(process, force=True)
+            self._stream_tasks.pop(process.pid, None)
             self._descendants.pop(process.pid, None)
 
     async def _stream(self, stream, destination: Path) -> None:

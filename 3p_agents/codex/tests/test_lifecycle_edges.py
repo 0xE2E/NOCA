@@ -126,6 +126,59 @@ def test_stop_wins_over_other_controls(tmp_path, monkeypatch):
         asyncio.run(Runtime('stop', tmp_path).run())
 
 
+@pytest.mark.parametrize('reason', ['pending_input', 'human_input', 'control'])
+@pytest.mark.parametrize('commit_started', [False, True])
+def test_stop_arriving_at_input_or_pause_commit(tmp_path, monkeypatch, reason, commit_started):
+    task_id = 'stop-at-commit'
+    runtime = Runtime(task_id, tmp_path, 'Work')
+    if reason == 'pending_input':
+        store = Store(tmp_path, create=True)
+        with store.runner(task_id, new_task=('Work', 'sequential')) as token:
+            store.request_input(task_id, token, 'question', {'question': 'Continue?'})
+            store.save_progress(task_id, token, expected_revision=store.read_task(task_id)['revision'],
+                                status='awaiting_input', reason='setup')
+        runtime = Runtime(task_id, tmp_path)
+    injected = False
+    launches = 0
+
+    def inject(kwargs):
+        nonlocal injected
+        if kwargs.get('reason') == reason and not injected:
+            injected = True
+            Store(tmp_path).queue_control(task_id, 'stop', 'stop')
+
+    original_commit = Store.save_progress
+    original_save = runtime.save
+
+    def commit(store, task_id, token, **kwargs):
+        if commit_started:
+            inject(kwargs)
+        return original_commit(store, task_id, token, **kwargs)
+
+    def save(**kwargs):
+        if not commit_started:
+            inject(kwargs)
+        return original_save(**kwargs)
+
+    async def execute(r):
+        nonlocal launches
+        launches += 1
+        if reason == 'control':
+            Store(tmp_path).queue_control(task_id, 'pause', 'pause')
+        else:
+            r.handle('feedback', {'request_id': 'question', 'question': 'Continue?'})
+
+    monkeypatch.setattr(Store, 'save_progress', commit)
+    monkeypatch.setattr(runtime, 'save', save)
+    fake_runner(monkeypatch, runtime, execute)
+    result = asyncio.run(runtime.run())
+    assert injected
+    assert result['status'] == 'stopped'
+    assert launches == (0 if reason == 'pending_input' else 1)
+    assert {r['id']: r['status'] for r in result['requests']} == {
+        'pause' if reason == 'control' else 'question': 'superseded', 'stop': 'applied'}
+
+
 def test_reply_idempotence_and_rejection(tmp_path, monkeypatch):
     runtime = Runtime('reply', tmp_path, 'Ask')
     async def ask(r):

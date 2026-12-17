@@ -6,5 +6,5 @@ Use the NOCA harness conventions for every task in this repository.
 - Treat `.codex/config.toml` as runtime-owned; do not rewrite provider settings unless the user explicitly asks.
 - Use `noca-feedback ask` when blocked on missing human input.
 - Use `noca-progress report` for meaningful milestones.
-- Use `noca-task check-control --json` during long tasks or before risky changes.
+- Use `noca-task --json check-control` during long tasks or before risky changes.
 - The coordinating agent ends the task with `noca-task terminate --status success|failure --message ...` after joining all workers. Delegated workers report to the coordinator and never terminate the shared task themselves.
