@@ -10,7 +10,7 @@
 <!-- Replace the Paper and Blog placeholders in both rows when the URLs are available. -->
 <p align="center">
   <a href="https://github.com/NVIDIA"><img src="docs/readme/nvidia.svg" alt="NVIDIA"></a>
-  <a href="#paper-coming-soon"><img src="docs/readme/paper.svg" alt="Paper (coming soon)"></a>
+  <a href=""><img src="docs/readme/paper.svg" alt="Paper arXiv"></a>
   <a href="#blog-coming-soon"><img src="docs/readme/blog.svg" alt="Blog (coming soon)"></a>
   <a href="LICENSE"><img src="docs/readme/license.svg" alt="License: Apache 2.0"></a>
 </p>
@@ -21,7 +21,7 @@
   <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/quickstart">Quick Start</a> &nbsp;·&nbsp;
   <a href="docs/cli/README.md">CLI Reference</a> &nbsp;·&nbsp;
   <a href="examples/demos/README.md">Examples</a> &nbsp;·&nbsp;
-  <a href="#paper-coming-soon">Paper</a> &nbsp;·&nbsp;
+  <a href="">Paper</a> &nbsp;·&nbsp;
   <a href="#blog-coming-soon">Blog</a> &nbsp;·&nbsp;
   <a href="SECURITY.md">Security</a>
   </strong>
