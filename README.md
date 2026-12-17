@@ -1,4 +1,31 @@
-# NVIDIA Open Computer Agent (NOCA)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/noca-dark.svg">
+    <img src="docs/readme/noca-light.svg" width="820" alt="NVIDIA Open Computer Agent (NOCA)">
+  </picture>
+</p>
+
+<h3 align="center">Run AI agents across multiple desktops from one terminal.</h3>
+
+<!-- Replace the Paper and Blog placeholders in both rows when the URLs are available. -->
+<p align="center">
+  <a href="https://github.com/NVIDIA"><img src="docs/readme/nvidia.svg" alt="NVIDIA"></a>
+  <a href="#paper-coming-soon"><img src="docs/readme/paper.svg" alt="Paper (coming soon)"></a>
+  <a href="#blog-coming-soon"><img src="docs/readme/blog.svg" alt="Blog (coming soon)"></a>
+  <a href="LICENSE"><img src="docs/readme/license.svg" alt="License: Apache 2.0"></a>
+</p>
+
+<p align="center">
+  <strong>
+  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/overview">Docs</a> &nbsp;·&nbsp;
+  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/quickstart">Quick Start</a> &nbsp;·&nbsp;
+  <a href="docs/cli/README.md">CLI Reference</a> &nbsp;·&nbsp;
+  <a href="examples/demos/README.md">Examples</a> &nbsp;·&nbsp;
+  <a href="#paper-coming-soon">Paper</a> &nbsp;·&nbsp;
+  <a href="#blog-coming-soon">Blog</a> &nbsp;·&nbsp;
+  <a href="SECURITY.md">Security</a>
+  </strong>
+</p>
 
 ## When to use NOCA
 
@@ -8,8 +35,15 @@ NOCA provides the agent and tools to configure, run, and inspect experiments. [N
 
 Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](examples/demos/README.md).
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
-[![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
+### Run tasks in parallel
+
+An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
+
+https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
+
+<p align="center">
+  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/_fern-files/nvidia-noca.docs.buildwithfern.com/044630848d498da656dab9d921ceea12fe38bbd49f23455b10f8a8331f852f0c/_dot_dot_/assets/videos/noca.mp4"><strong>Watch in HD (2:05)</strong></a>
+</p>
 
 ## Research focus
 
@@ -117,12 +151,6 @@ https://github.com/user-attachments/assets/ab6fc91f-66b4-477d-a40b-54a517683398
 In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
 
 https://github.com/user-attachments/assets/038f621f-9bc9-4807-9cf4-c246461f04a9
-
-### Run tasks in parallel
-
-An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
-
-https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
 ## Documentation
 
