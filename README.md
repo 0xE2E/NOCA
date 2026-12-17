@@ -27,6 +27,13 @@
   </strong>
 </p>
 
+https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
+
+<p align="center">
+  An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.<br>
+  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/_fern-files/nvidia-noca.docs.buildwithfern.com/044630848d498da656dab9d921ceea12fe38bbd49f23455b10f8a8331f852f0c/_dot_dot_/assets/videos/noca.mp4"><strong>Watch in HD (2:05)</strong></a>
+</p>
+
 ## When to use NOCA
 
 NOCA is an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions and outcomes.
@@ -34,16 +41,6 @@ NOCA is an experimental toolkit for researchers studying secure computer use by 
 NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
 
 Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](examples/demos/README.md).
-
-### Run tasks in parallel
-
-An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
-
-https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
-
-<p align="center">
-  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/_fern-files/nvidia-noca.docs.buildwithfern.com/044630848d498da656dab9d921ceea12fe38bbd49f23455b10f8a8331f852f0c/_dot_dot_/assets/videos/noca.mp4"><strong>Watch in HD (2:05)</strong></a>
-</p>
 
 ## Research focus
 
