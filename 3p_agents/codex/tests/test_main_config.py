@@ -7,7 +7,7 @@ from app.audit import configured_secrets, redact
 
 
 def test_main_config_controls_model_services_and_state(tmp_path, monkeypatch):
-    for name in ('NOCA_RUNS_DIR', 'CODEX_HOME', 'NOCA_WORKSPACE_ROOT'):
+    for name in ('NOCA_RUNS_DIR', 'NOCA_CODEX_HOME', 'NOCA_WORKSPACE_ROOT'):
         monkeypatch.delenv(name, raising=False)
     source = tmp_path / 'config.toml'
     source.write_text('''state_dir = "/tmp/main-config-state"

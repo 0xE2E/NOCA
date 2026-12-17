@@ -16,7 +16,12 @@ from app.runtime import Runtime
 def test_installed_codex_executes_noca_wrapper_and_persists_result(tmp_path, monkeypatch):
     monkeypatch.setenv('NOCA_PROVIDER_API_KEY', 'local-fixture-key')
     monkeypatch.setenv('NOCA_WORKSPACE_ROOT', str(tmp_path / 'workspace'))
-    monkeypatch.setenv('CODEX_HOME', str(tmp_path / 'codex-home'))
+    monkeypatch.setenv('NOCA_CODEX_HOME', str(tmp_path / 'codex-home'))
+    personal_home = tmp_path / 'personal-codex'
+    personal_home.mkdir()
+    personal_config = b'approval_policy = "on-request"\nsandbox_mode = "read-only"\n'
+    (personal_home / 'config.toml').write_bytes(personal_config)
+    monkeypatch.setenv('CODEX_HOME', str(personal_home))
     requests = []
 
     async def upstream(reader, writer):
@@ -74,6 +79,8 @@ def test_installed_codex_executes_noca_wrapper_and_persists_result(tmp_path, mon
                 'Report progress and finish the local image smoke test successfully.').run(), 120)
 
     result = asyncio.run(run())
+    assert (personal_home / 'config.toml').read_bytes() == personal_config
+    assert list(personal_home.iterdir()) == [personal_home / 'config.toml']
     assert result['status'] == 'succeeded', (result, {
         str(path.relative_to(tmp_path)): path.read_text()
         for path in (tmp_path / 'state').rglob('*.log')

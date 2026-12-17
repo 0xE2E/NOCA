@@ -17,7 +17,7 @@ from app.runtime import Runtime
 def executable(tmp_path, monkeypatch):
     monkeypatch.setenv('NOCA_WORKSPACE_ROOT', str(tmp_path/'workspace'))
     monkeypatch.setenv('NOCA_PROVIDER_API_KEY', 'multiprocess-test-key')
-    monkeypatch.setenv('CODEX_HOME', str(tmp_path/'home'))
+    monkeypatch.setenv('NOCA_CODEX_HOME', str(tmp_path/'home'))
     # Import the checkout under test in children, even with a normal installation.
     monkeypatch.setenv('PYTHONPATH', str(Path(__file__).resolve().parents[1]))
     script = tmp_path/'codex-process-fixture'

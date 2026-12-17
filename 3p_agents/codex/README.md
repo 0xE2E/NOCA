@@ -122,9 +122,15 @@ FROM events WHERE task_id = 'smoke' AND kind = 'audit' ORDER BY seq;
 ```
 
 `NOCA_CONFIG_FILE` selects the main agent TOML. Optional overrides are
-`NOCA_RUNS_DIR`, `NOCA_AGENT_STATE_DIR`, `NOCA_WORKSPACE_ROOT`, `CODEX_HOME`,
+`NOCA_RUNS_DIR`, `NOCA_AGENT_STATE_DIR`, `NOCA_WORKSPACE_ROOT`, `NOCA_CODEX_HOME`,
 `NOCA_PROVIDER_API_KEY`, and `NOCA_LOG_LEVEL`. Task/run IDs and the private
 control socket are supplied by the harness, not configured by users.
+
+The harness uses its own Codex home: `.codex-home` under the project root
+(`/app/.codex-home` in the image). Set `NOCA_CODEX_HOME` or `[codex].code_home_dir`
+to select another dedicated directory; the harness manages its configuration
+and runtime skill there. An inherited `CODEX_HOME` is left untouched. Only the
+Codex child process receives the harness directory as `CODEX_HOME`.
 
 ## Tools and live validation
 
