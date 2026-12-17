@@ -30,8 +30,7 @@
 https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
 <p align="center">
-  An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.<br>
-  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/_fern-files/nvidia-noca.docs.buildwithfern.com/044630848d498da656dab9d921ceea12fe38bbd49f23455b10f8a8331f852f0c/_dot_dot_/assets/videos/noca.mp4"><strong>Watch in HD (2:05)</strong></a>
+  An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
 </p>
 
 ## When to use NOCA
