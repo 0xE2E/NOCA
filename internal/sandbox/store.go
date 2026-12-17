@@ -601,7 +601,7 @@ func baseImageForCreateOptions(opts CreateOptions) string {
 	}
 	if opts.AWS {
 		if opts.Codex {
-			return sandboxpkg.LegacyAWSSandboxBaseImage
+			return sandboxpkg.CodexSandboxBaseImage
 		}
 		return sandboxpkg.AWSSandboxBaseImage
 	}

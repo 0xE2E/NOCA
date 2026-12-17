@@ -82,7 +82,7 @@ OpenShell release archives and their separate official checksum manifests use fi
 
 ### 1.4 Sandbox Base Image Credentials
 
-`noca sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/noca:latest`, or `ghcr.io/nvidia/noca:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
+`noca sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/noca:latest`, or `ghcr.io/nvidia/noca:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects the locally built `noca-codex:local` image with default pull policy `never`, accepts only `noca-codex:local` as an explicit `--agent-image`, and cannot be combined with `--base-tag`, `--parser`, or `--lite`. Build the Codex image before creating a sandbox; it is not published to a container registry.
 
 When a pull is required for a `ghcr.io` image and both `NOCA_REGISTRY_USERNAME` and `NOCA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
 
@@ -184,7 +184,7 @@ noca sandbox edit <sandbox> --no-parser
 
 Behavior:
 
-1. `create --codex` creates the OpenShell sandbox from the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` image, installs the embedded Codex config, configures Codex to use the `noca/general` model alias for inference, and saves `agent_runtime: codex` in `~/.noca/sandboxes.yaml`.
+1. `create --codex` creates the OpenShell sandbox from the locally built `noca-codex:local` image, installs the embedded Codex config, configures Codex to use the `noca/general` model alias for inference, and saves `agent_runtime: codex` in `~/.noca/sandboxes.yaml`.
 2. `create --parser` creates the OpenShell sandbox, rewrites `/app/config/config.toml` so `[parser].enabled = true`, then saves `parser_enabled: true` in `~/.noca/sandboxes.yaml`.
 3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
 4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.

@@ -134,8 +134,7 @@ Lite sandboxes use the native image and are verified the same way.
 Codex images are outside this agent-key check. This is an explicit NOCA
 verification policy, not a Docker or OpenShell requirement: `verifyAgentBaseImage`
 returns before calling Cosign whenever the selected runtime is not `native`.
-`--codex` selects `codex`; `--lite` selects `native`. An explicit Codex image digest pins its contents but
-does not authenticate its publisher. See the [Codex documentation](../hosted_docs/docs/docs/managed.mdx#codex)
+`--codex` selects `codex`; `--lite` selects `native`. Codex accepts only the locally built `noca-codex:local` image. See the [Codex documentation](../hosted_docs/docs/docs/managed.mdx#codex)
 for the supported image and runtime configuration. Image verification occurs during sandbox creation.
 
 The native/Lite verification is equivalent to this command, with the public key

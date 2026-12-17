@@ -21,6 +21,7 @@ source='''def stop(process, child, force):
         pass
 '''
 namespace={'signal':signal}
+assert adapt(adapt(source)) == adapt(source)
 exec(adapt(source),namespace)
 class Process:
     def __init__(self, exited):
