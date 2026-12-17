@@ -241,7 +241,7 @@ print(json.dumps({'type':'turn.completed'}))
     script.chmod(0o700)
     monkeypatch.setattr(config.codex, 'binary', str(script))
     monkeypatch.setenv('NOCA_PROVIDER_API_KEY','test-key')
-    monkeypatch.setenv('CODEX_HOME',str(tmp_path/'home'))
+    monkeypatch.setenv('NOCA_CODEX_HOME',str(tmp_path/'home'))
     async def exercise():
         async def upstream(reader,writer):
             headers=await reader.readuntil(b'\r\n\r\n')

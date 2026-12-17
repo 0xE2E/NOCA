@@ -94,10 +94,9 @@ class AppConfig(BaseModel):
         return (PROJECT_ROOT / raw).resolve() if not Path(raw).is_absolute() else Path(raw).resolve()
 
     @property
-    def resolved_codex_home(self) -> Optional[Path]:
-        raw = os.environ.get("CODEX_HOME") or self.codex.code_home_dir
-        if not raw:
-            return None
+    def resolved_codex_home(self) -> Path:
+        # This directory is harness-owned; never overwrite an inherited Codex home.
+        raw = os.environ.get("NOCA_CODEX_HOME") or self.codex.code_home_dir or ".codex-home"
         return (PROJECT_ROOT / raw).resolve() if not Path(raw).is_absolute() else Path(raw).resolve()
 
     @property

@@ -13,7 +13,7 @@ from app.config import config
 
 @pytest.fixture
 def launch(tmp_path, monkeypatch):
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / ".codex-home"))
+    monkeypatch.setenv("NOCA_CODEX_HOME", str(tmp_path / ".codex-home"))
     monkeypatch.setattr(config, "models", {})
     captured = {}
 
@@ -53,10 +53,45 @@ def launch(tmp_path, monkeypatch):
         return captured
     return run
 
+
+@pytest.mark.parametrize('home_source', ['default', 'environment', 'config', 'unset_config'])
+def test_codex_runner_preserves_personal_home(tmp_path, monkeypatch, launch, home_source):
+    personal_home = tmp_path / 'personal-codex'
+    personal_home.mkdir()
+    personal_config = b'approval_policy = "on-request"\nsandbox_mode = "read-only"\n'
+    (personal_home / 'config.toml').write_bytes(personal_config)
+    monkeypatch.setenv('CODEX_HOME', str(personal_home))
+    monkeypatch.setenv('NOCA_PROVIDER_API_KEY', 'test-key')
+    monkeypatch.delenv('NOCA_CODEX_HOME', raising=False)
+    project_config = config.resolved_project_codex_dir
+    monkeypatch.setattr(config.codex, 'project_config_dir', str(project_config))
+    monkeypatch.setattr('app.config.PROJECT_ROOT', tmp_path)
+    expected_home = tmp_path / '.codex-home'
+    if home_source == 'environment':
+        expected_home = tmp_path / 'harness-home'
+        monkeypatch.setenv('NOCA_CODEX_HOME', str(expected_home))
+        monkeypatch.setattr(config.codex, 'code_home_dir', 'other-home')
+    elif home_source == 'config':
+        expected_home = tmp_path / 'configured-home'
+        monkeypatch.setattr(config.codex, 'code_home_dir', 'configured-home')
+    elif home_source == 'unset_config':
+        monkeypatch.setattr(config.codex, 'code_home_dir', None)
+
+    captured = launch()
+
+    assert (personal_home / 'config.toml').read_bytes() == personal_config
+    assert list(personal_home.iterdir()) == [personal_home / 'config.toml']
+    assert captured['env']['CODEX_HOME'] == str(expected_home)
+    assert (expected_home / 'config.toml').read_bytes() == (project_config / 'config.toml').read_bytes()
+    assert (expected_home / 'skills/noca-runtime/SKILL.md').is_file()
+    assert (expected_home / 'sessions').is_dir()
+    assert (expected_home / 'log').is_dir()
+
+
 def test_codex_runner_requires_provider_api_key(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "models", {})
     monkeypatch.delenv("NOCA_PROVIDER_API_KEY", raising=False)
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / ".codex-home"))
+    monkeypatch.setenv("NOCA_CODEX_HOME", str(tmp_path / ".codex-home"))
     runner = CodexRunner(workspace_dir=tmp_path / "workspace" / "task")
 
     with pytest.raises(RuntimeError, match="NOCA_PROVIDER_API_KEY"):
@@ -73,7 +108,7 @@ def test_codex_runner_requires_provider_api_key(tmp_path, monkeypatch):
 def test_codex_runner_startup_cleanup(tmp_path, monkeypatch, outcome):
     monkeypatch.setattr(config, 'models', {})
     monkeypatch.setenv('NOCA_PROVIDER_API_KEY', 'test-key')
-    monkeypatch.setenv('CODEX_HOME', str(tmp_path / '.codex-home'))
+    monkeypatch.setenv('NOCA_CODEX_HOME', str(tmp_path / '.codex-home'))
     real_exec = asyncio.create_subprocess_exec
 
     async def check():
@@ -153,7 +188,7 @@ def test_codex_runner_startup_cleanup(tmp_path, monkeypatch, outcome):
 def test_codex_runner_startup_cancellation_drains_failed_exporter(tmp_path, monkeypatch, failed_stream):
     monkeypatch.setattr(config, 'models', {})
     monkeypatch.setenv('NOCA_PROVIDER_API_KEY', 'test-key')
-    monkeypatch.setenv('CODEX_HOME', str(tmp_path / '.codex-home'))
+    monkeypatch.setenv('NOCA_CODEX_HOME', str(tmp_path / '.codex-home'))
     real_exec = asyncio.create_subprocess_exec
 
     async def check():
@@ -318,7 +353,7 @@ def test_codex_runner_uses_main_config_and_internal_proxy(tmp_path, monkeypatch,
                                                f'model_context_window = {context_window}'))
     monkeypatch.setattr(config.codex, 'project_config_dir', str(project / '.codex'))
     monkeypatch.setenv("NOCA_PROVIDER_API_KEY", "test-key")
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / ".codex-home"))
+    monkeypatch.setenv("NOCA_CODEX_HOME", str(tmp_path / ".codex-home"))
 
     if main_model:
         from noca_agent.config import ModelSettings
