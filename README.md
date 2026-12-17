@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/noca-dark.svg">
-    <img src="docs/readme/noca-light.svg" width="820" alt="NVIDIA Open Computer Agent (NOCA)">
+    <img src="docs/readme/noca-light.svg" width="820" alt="NVIDIA-Labs Open Computer Agent (NOCA)">
   </picture>
 </p>
 
