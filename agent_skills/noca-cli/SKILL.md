@@ -76,6 +76,10 @@ For broad Lite smoke tests, verify at least `noca task view`, one harmless compu
 
 ## Safety
 
+Lite records request bodies and query parameters in `lite.sqlite3`. Redaction can miss secrets in free text. Keep credentials out of `--json` and `--param`, including shell commands, URLs, keyboard input, and browser forms. If sign-in is required, pause for the user to sign in directly on the target. Resume captures only after sensitive content is off screen.
+
+Treat screenshots as sensitive. `task view` saves a copy in the sandbox even if you delete the local PNG. Keep raw responses and screenshots out of shared logs.
+
 Ask for confirmation before running destructive commands such as `sandbox destroy`, `vm destroy`, `vm remove`, or `task stop`.
 
 Also confirm `gateway destroy`. It permanently deletes every sandbox hosted by the NOCA-managed gateway across all workspaces, then removes the service, exact registration, and gateway state. The pinned OpenShell binary cache remains.
