@@ -453,6 +453,7 @@ func TestFernDocsCommandsValidateConfigurationMDXAndLinks(t *testing.T) {
 }
 
 func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
+	const pinnedInstaller = `curl -fsSL "` + repositoryURL + `/releases/download/$NOCA_TAG/install.sh" | NOCA_INSTALL_VERSION="$NOCA_TAG" sh`
 	for path, fragments := range map[string][]string{
 		"hosted_docs/docs/overview.mdx": {
 			"/docs/quickstart/installation", "/docs/quickstart", "/docs/docs/tui",
@@ -460,16 +461,16 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
-			`export PATH="$HOME/.local/bin:$PATH"`, "NOCA_TAG=$(noca version", "noca gateway status",
+			"NOCA_TAG=v", pinnedInstaller,
+			`export PATH="$HOME/.local/bin:$PATH"`, "noca version", "noca gateway status",
 			`noca vm create --service-tag "$NOCA_TAG"`, `noca vm add --service-tag "$NOCA_TAG"`,
 			`--base-tag "$NOCA_TAG" --pull-policy always`,
 			"DOCKER_HOST", "noca gateway start", "noca router provider create",
 			"noca sandbox create", "noca task start", "noca task result",
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
-			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
-			"NOCA_INSTALL_VERSION", "NOCA_INSTALL_DIR", "~/.local/bin",
+			"NOCA_TAG=v", pinnedInstaller,
+			`gh release download "$NOCA_TAG" --repo NVIDIA/NOCA`, "NOCA_INSTALL_DIR", "~/.local/bin",
 			"SHA-256", "checksums.txt", "noca version",
 			"/docs/quickstart/requirements#operator-host",
 			"noca agent-skill install", "/docs/docs/artifacts-and-skills#release-installer",
