@@ -730,7 +730,7 @@ BYOVM service packages are cached under `~/.noca/cache/services/`. Set `noca_ser
 
 ### VM Service Lifecycle
 
-Registered Windows and Linux BYOVMs expose bundle-level lifecycle commands for the packaged Computer, Browser, and Terminal services:
+Use the same lifecycle commands for the packaged Computer, Browser, and Terminal services on registered Windows, Linux, and macOS targets.
 
 ```bash
 noca vm services status windows-ax

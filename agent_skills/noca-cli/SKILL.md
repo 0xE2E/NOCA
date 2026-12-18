@@ -10,7 +10,7 @@ Use `noca` to manage NOCA computer-use sandboxes, linked VMs, tasks, logs, and r
 ## Workflow
 
 1. Check available resources with `noca sandbox list` and `noca vm list`.
-2. Inspect or control packaged Windows and Linux VM services with `noca vm services <status|start|stop|restart> <vm>`. Lifecycle operations preserve service tokens and TLS material and refuse to terminate foreign port owners.
+2. Inspect or control the packaged services on a registered Windows, Linux, or macOS target with `noca vm services <status|start|stop|restart> <vm>`. Lifecycle operations preserve service tokens and TLS material and refuse to terminate foreign port owners.
 3. Check `INTERFACE` and `LINKED_VM` in `noca sandbox list`. For direct control, follow **Lite Mode** below. For autonomous work, use a regular native or Codex sandbox linked to the intended VM.
 4. Start a new autonomous task with `noca task start <sandbox> --task-id <id> --query "<goal>"`. To resume a suspended task, omit `--query`.
 5. Inspect progress with `noca task status <sandbox> --task-id <id>`, `noca task logs <sandbox> --task-id <id>`, and `noca sandbox log <sandbox>`.

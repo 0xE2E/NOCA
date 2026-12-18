@@ -38,8 +38,8 @@
 - `noca vm add` registers an existing VM.
 - `noca vm list` lists registered VMs.
 - `noca vm services status <vm>` reports active-stage ownership, liveness, and readiness for Computer, Browser, and Terminal services.
-- `noca vm services start <vm>` starts or reconciles the active Windows or Linux service bundle without changing its token or TLS files.
-- `noca vm services stop <vm>` stops only processes owned by the active Windows or Linux service stage and refuses foreign port listeners.
+- `noca vm services start <vm>` starts or reconciles the active service bundle without changing its token or TLS files.
+- `noca vm services stop <vm>` stops only processes owned by the active service stage and refuses foreign port listeners.
 - `noca vm services restart <vm>` performs the same safe stop followed by start without rotating credentials.
 - `noca vm dashboard` opens the VM dashboard.
 - `noca vm credentials <vm>` can print SSH and VNC passwords and the controller token. Keep this output out of chat and shared logs.
