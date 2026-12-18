@@ -20,7 +20,7 @@ Angle-bracket values are positional placeholders; bracketed arguments are option
 
 ## actions
 
-List supported Lite action strings
+Show Lite service routes and request examples
 
 ```text
 noca actions [flags]
@@ -910,7 +910,7 @@ noca task logs <target> --task-id <id> [--limit N] [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--limit int` | Return only the most recent N lines (must be positive if provided) |
+| `--limit int` | Return only the most recent N events (must be positive if provided) |
 | `--task-id string` | Stable harness task identifier (required) |
 
 ### task pause
@@ -1065,13 +1065,13 @@ noca task stop <target> [flags]
 
 ### task view
 
-Capture a desktop screenshot in the running Lite session. The result includes the saved image and the state_id that computer /actions requests need. This command does not use --task-id or persisted harness task state.
+Capture a desktop screenshot in the running Lite session. Use the returned state_id for visual input. For accessibility actions, use the state_id from the retained accessibility snapshot. This command does not use --task-id or persisted harness task state.
 
 ```text
 noca task view <target> [flags]
 ```
 
-Lite only. Requires a linked target and running session. Preserve the returned state ID for computer actions.
+Lite only. Requires a linked target and running session. Use the screenshot state ID for visual input. Accessibility actions require the state ID from the same retained snapshot as the element reference.
 
 ## transfer
 

@@ -29,7 +29,7 @@ NOTES = {
     "task feedback list": "Lists input requests. Pending tool approvals are inspected through `task status`.",
     "task respond": "Use `--message` for an input request or `--decision approve|deny` for an approval. Inspect the request ID before answering; resume the task when appropriate.",
     "task send": "Lite only. Requires a linked target and running Lite session. Select a route from `sandbox tools` and inspect the response's `status_code`; HTTP errors may be returned as data.",
-    "task view": "Lite only. Requires a linked target and running session. Preserve the returned state ID for computer actions.",
+    "task view": "Lite only. Requires a linked target and running session. Use the screenshot state ID for visual input. Accessibility actions require the state ID from the same retained snapshot as the element reference.",
     "task session status": "Lite only. This inspection does not require a target link.",
     "router probe": "Repairs the owned sandbox-router policy block and tests a built-in response. It does not validate an upstream model, key, quota, or parser deployment.",
     "router provider create": "Choose one credential source. Raw `--api-key` arguments are rejected. Stdin keys remain process-local; later independent router startup still needs the configured key environment or saved reference.",

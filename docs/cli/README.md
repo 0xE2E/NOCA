@@ -380,7 +380,7 @@ See [docs/cli-protocol-spec.md](../cli-protocol-spec.md) for the implemented tas
 | `noca task start <target> --task-id <id> [--query "..."]` | Start or resume a persisted agent task |
 | `noca task status <target> --task-id <id>` | Query persisted task state |
 | `noca task events <target> --task-id <id> [--limit N]` | Read persisted task events |
-| `noca task logs <target> --task-id <id> [--limit N]` | Read raw sandbox task logs |
+| `noca task logs <target> --task-id <id> [--limit N]` | Read persisted task log events |
 | `noca task stop <target> --task-id <id>` | Stop a running task cooperatively |
 | `noca task session start <target> [--session-id <id>] [--force]` | Start a Lite session |
 | `noca task session status <target> [--session-id <id>] [--limit <n>]` | Show a Lite session and its recent requests |
@@ -700,22 +700,26 @@ NOCA agent screenshot tool
 
 The router does not send the route alias or model to the upstream parser. It uses the alias only to find the parser route and provider, validates that the route has `capability: parser`, injects the provider API key, and forwards only the image body.
 
-**Managed lite:** Creates a native-agent sandbox (same image, Cosign verification, and VM linking as the default mode) marked `lite: true`, for harnesses that do their own reasoning. Each command runs the agent's matching `lite-*` command inside the sandbox through `openshell sandbox exec`. One Lite session runs at a time; `task session start --force` ends the running session as `interrupted` before starting the replacement. `task view` captures a screenshot, saves it in the sandbox, and returns its `state_id`, which computer action routes (`/actions`, `/mouse/*`, `/keyboard/*`) require. `task send` accepts only the routes listed by `noca sandbox tools <sandbox>` and returns the service status, headers, and body as data, including HTTP error statuses. `task session status` shows the session with its recent requests, and `task session terminate` defaults to `succeeded`. Sessions and redacted request records are kept in `lite.sqlite3` in the agent state directory. Lite sandboxes created before Lite moved to the native agent show `noca (recreate required)` and are unsupported; recreate them.
+**Managed lite:** Creates a native-agent sandbox (same image, Cosign verification, and VM linking as the default mode) marked `lite: true`, for harnesses that do their own reasoning. Each command runs the agent's matching `lite-*` command inside the sandbox through `openshell sandbox exec`. One Lite session runs at a time; `task session start --force` ends the running session as `interrupted` before starting the replacement. `task view` saves a screenshot in the sandbox and returns its `state_id` for visual input. For an accessibility action, use the `state_id` and `ref` from the same retained accessibility snapshot. `task send` accepts only the routes listed by `noca sandbox tools <sandbox>` and returns the service status, headers, and body as data, including HTTP error statuses. `task session status` shows the session with its recent requests, and `task session terminate` defaults to `succeeded`. Sessions and redacted request records are kept in `lite.sqlite3` in the agent state directory. Lite sandboxes created before Lite moved to the native agent show `noca (recreate required)` and are unsupported; recreate them.
 
 `noca sandbox tools <sandbox>` asks the sandbox image for its current catalog. Codex sandboxes use `/app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.noca_runs tools`; Lite sandboxes return the allowed route catalog from the native agent's `lite-tools` command. Full native sandboxes do not support this catalog command. The command prints a table by default and returns the raw catalog with `--output json`.
 
 ```bash
-noca sandbox create --lite
-noca task session start <sandbox> [--session-id <id>] [--force]
-noca task view <sandbox>
-noca task send <sandbox> \
-  --service browser \
-  --method POST \
-  --path /navigation/go_to_url \
+noca sandbox create --lite --name lite-demo
+noca sandbox link lite-demo <registered-target>
+noca task session start lite-demo
+noca task view lite-demo
+noca task send lite-demo --service browser --method POST --path /session/initiate --json '{}'
+
+# Replace <browser-session-id> below with body.session_id from /session/initiate.
+noca task send lite-demo --service browser --method POST --path /navigation/go_to_url \
   --json '{"session_id":"<browser-session-id>","url":"https://example.com"}'
-noca task session status <sandbox>
-noca task session terminate <sandbox> \
-  [--status succeeded|failed|interrupted]
+noca task send lite-demo --service browser --method POST --path /session/cleanup \
+  --json '{"session_id":"<browser-session-id>"}'
+noca task session status lite-demo
+
+# Check status_code and body for each request. Use failed or interrupted if applicable.
+noca task session terminate lite-demo --status succeeded
 ```
 
 **BYOVM (Bring Your Own VM):** The NOCA Agent runs in an OpenShell sandbox, but controls a VM you provide. The CLI deploys the necessary API servers to your VM via SSH.
@@ -730,7 +734,7 @@ BYOVM service packages are cached under `~/.noca/cache/services/`. Set `noca_ser
 
 ### VM Service Lifecycle
 
-Registered Windows and Linux BYOVMs expose bundle-level lifecycle commands for the packaged Computer, Browser, and Terminal services:
+Use the same lifecycle commands for the packaged Computer, Browser, and Terminal services on registered Windows, Linux, and macOS targets.
 
 ```bash
 noca vm services status windows-ax
