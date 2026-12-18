@@ -460,7 +460,8 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			`git clone https://github.com/NVIDIA/NOCA.git --branch "$NOCA_TAG"`, "go build -o noca .",
+			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
+			`export PATH="$HOME/.local/bin:$PATH"`, "NOCA_TAG=$(noca version", "noca gateway status",
 			`noca vm create --service-tag "$NOCA_TAG"`, `noca vm add --service-tag "$NOCA_TAG"`,
 			`--base-tag "$NOCA_TAG" --pull-policy always`,
 			"DOCKER_HOST", "noca gateway start", "noca router provider create",
