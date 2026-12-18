@@ -57,7 +57,7 @@
 - `noca task status <sandbox> --task-id <id>` checks a task.
 - `noca task result <sandbox> --task-id <id>` reads a task result.
 - `noca task events <sandbox> --task-id <id> [--limit N]` reads persisted task events.
-- `noca task logs <sandbox> --task-id <id> [--limit N]` prints raw task logs.
+- `noca task logs <sandbox> --task-id <id> [--limit N]` prints persisted task events. `--limit` selects the most recent N events.
 - `noca task inject <sandbox> --task-id <id> --message "<correction>"` injects a user correction and triggers replanning.
 - `noca task respond <sandbox> --task-id <id> --request-id <id> --message "<answer>"` answers a question.
 - `noca task respond <sandbox> --task-id <id> --request-id <id> --decision approve|deny` records the user’s decision on a native tool request. Resume with the same task ID and no `--query`.
