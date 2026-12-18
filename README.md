@@ -1,15 +1,43 @@
-# NVIDIA Open Computer Agent (NOCA)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/noca-dark.svg">
+    <img src="docs/readme/noca-light.svg" width="820" alt="NVIDIA-Labs Open Computer Agent (NOCA)">
+  </picture>
+</p>
 
-## When to use NOCA
+<h3 align="center">Run AI agents across multiple desktops from one terminal.</h3>
 
-NOCA is an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions and outcomes.
+<!-- Replace the Paper and Blog placeholders in both rows when the URLs are available. -->
+<p align="center">
+  <a href="https://github.com/NVIDIA"><img src="docs/readme/nvidia.svg" alt="NVIDIA"></a>
+  <a href=""><img src="docs/readme/paper.svg" alt="Paper arXiv"></a>
+  <a href=""><img src="docs/readme/blog.svg" alt="Blog NVIDIA"></a>
+  <a href="LICENSE"><img src="docs/readme/license.svg" alt="License: Apache 2.0"></a>
+</p>
+
+<p align="center">
+  <strong>
+  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/overview">Docs</a> &nbsp;·&nbsp;
+  <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/quickstart">Quick Start</a> &nbsp;·&nbsp;
+  <a href="docs/cli/README.md">CLI Reference</a> &nbsp;·&nbsp;
+  <a href="examples/demos/README.md">Examples</a> &nbsp;·&nbsp;
+  <a href="">Paper</a> &nbsp;·&nbsp;
+  <a href="">Blog</a> &nbsp;·&nbsp;
+  <a href="SECURITY.md">Security</a>
+  </strong>
+</p>
+
+**NOCA** is an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions and outcomes.
 
 NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
 
-Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](examples/demos/README.md).
+https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
-[![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
+<p align="center">
+  <sub>An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.</sub>
+</p>
+
+Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](examples/demos/README.md).
 
 ## Research focus
 
@@ -117,12 +145,6 @@ https://github.com/user-attachments/assets/ab6fc91f-66b4-477d-a40b-54a517683398
 In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
 
 https://github.com/user-attachments/assets/038f621f-9bc9-4807-9cf4-c246461f04a9
-
-### Run tasks in parallel
-
-An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
-
-https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
 ## Documentation
 

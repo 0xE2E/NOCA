@@ -1,4 +1,4 @@
-# NVIDIA Open Computer Agent (NOCA) implementation documentation
+# NVIDIA-Labs Open Computer Agent (NOCA) implementation documentation
 
 These guides describe the code in this repository. The host CLI, sandbox agent, and target controllers have distinct configuration, credentials, and lifecycles.
 
