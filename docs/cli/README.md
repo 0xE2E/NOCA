@@ -656,6 +656,16 @@ Native tasks run sequentially and require tool approvals by default. Pass `--app
 
 Codex sandboxes are created with `noca sandbox create --codex`. They require the locally built `noca-codex:local` image, default to pull policy `never`, embed `/app/.codex/config.toml`, configure Codex inference through the `noca/general` model alias, set `agent_runtime: codex` in `~/.noca/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. For Codex, an explicit `--agent-image` must also be `noca-codex:local`. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
 
+Build and verify the local image from the NOCA repository root:
+
+```bash
+docker build -t noca-codex:local 3p_agents/codex
+bash 3p_agents/codex/scripts/verify-image.sh
+noca sandbox create --codex --name codex-local
+```
+
+See the [Codex build guide](../../3p_agents/codex/README.md) for platform options and prerequisites.
+
 The derived build adapts process cleanup to OpenShell’s positive-PID signal policy and rejects an unexpected runner implementation. Codex images remain outside the native/Lite signing-key check.
 
 Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `noca sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.noca/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:

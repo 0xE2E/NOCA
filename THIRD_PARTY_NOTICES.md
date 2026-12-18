@@ -102,3 +102,13 @@ This collection does not establish OSRB approval or complete service compliance.
 ## Release packaging
 
 The GitHub release workflow and GoReleaser template include `LICENSE`, `NOTICE`, `THIRD-PARTY.txt`, this notice, both dependency inventories, their license sidecars, and the collected `third_party/licenses/` tree. Validate these files against the actual toolchain and built artifacts before publishing. NVIDIA's legal review and the separate image/service inventories remain required.
+
+## Codex harness and CLI
+
+The optional harness and local-image build context are in
+[3p_agents/codex](3p_agents/codex/README.md). The image installs OpenAI's
+`@openai/codex` 0.162.1 under Apache-2.0; the Go CLI does not include the Codex
+binary. The [Codex notices](3p_agents/codex/THIRD_PARTY_NOTICES.md) retain its
+upstream LICENSE and NOTICE, the Ratatui MIT license referenced by that NOTICE,
+and immutable source URLs and hashes. The image preserves installed dependency
+notices. The native-agent image inventory does not cover the Codex additions.
