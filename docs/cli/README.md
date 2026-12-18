@@ -380,7 +380,7 @@ See [docs/cli-protocol-spec.md](../cli-protocol-spec.md) for the implemented tas
 | `noca task start <target> --task-id <id> [--query "..."]` | Start or resume a persisted agent task |
 | `noca task status <target> --task-id <id>` | Query persisted task state |
 | `noca task events <target> --task-id <id> [--limit N]` | Read persisted task events |
-| `noca task logs <target> --task-id <id> [--limit N]` | Read raw sandbox task logs |
+| `noca task logs <target> --task-id <id> [--limit N]` | Read persisted task log events |
 | `noca task stop <target> --task-id <id>` | Stop a running task cooperatively |
 | `noca task session start <target> [--session-id <id>] [--force]` | Start a Lite session |
 | `noca task session status <target> [--session-id <id>] [--limit <n>]` | Show a Lite session and its recent requests |
