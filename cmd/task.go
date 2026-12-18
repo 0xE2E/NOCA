@@ -126,7 +126,7 @@ var taskInjectCmd = &cobra.Command{
 var taskViewCmd = &cobra.Command{
 	Use:   "view <target>",
 	Short: "Capture a screenshot in the running Lite session",
-	Long:  "Capture a desktop screenshot in the running Lite session. The result includes the saved image and the state_id that computer /actions requests need. This command does not use --task-id or persisted harness task state.",
+	Long:  "Capture a desktop screenshot in the running Lite session. Use the returned state_id for visual input. For accessibility actions, use the state_id from the retained accessibility snapshot. This command does not use --task-id or persisted harness task state.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskView(cmd, args[0])
