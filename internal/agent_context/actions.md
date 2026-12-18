@@ -1,17 +1,17 @@
 Supported Lite action domains:
 
-These actions are used to control and inspect the screen, browser, and terminal of a particular virtual machine through directly exposed tool services. Send them with `noca task send <sandbox> --service <service> --method <method> --path <path> [--json ...]` inside a session (`noca task session start <sandbox>`); `noca sandbox tools <sandbox>` lists every allowed route.
+Start a Lite session with `noca task session start <sandbox>` or reuse the current one. Run `noca sandbox tools <sandbox>` to see the allowed routes.
 
 Direct service call format:
-- When calling the exposed services directly, use HTTP method + endpoint + JSON payload exactly as the tool implementation expects.
-- The shorthand strings below are a compact catalog; the real service contract is the structured request shape.
-- Browser calls are session-scoped and usually require `session_id`.
-- Computer actions act on an observed state: take a screenshot (`noca task view <sandbox>`) and pass its `state_id` with each action.
-- Terminal calls use operation-specific endpoints and payload keys like `command`, `path`, `content`, and `operation_id`.
+- `noca task send <sandbox> --service <service> --method <method> --path <path> [--json '<body>'] [--param key=value]...`
+- The shorthand below describes operations. Use the HTTP method, path and request fields when calling `task send`. Put query parameters in `--param`.
+- Browser requests use `body.session_id` from `/session/initiate`. The top-level `session_id` identifies the Lite session.
+- Use the `state_id` of the screenshot for visual actions or the retained accessibility snapshot for actions using a `ref`.
+- Check `status_code` and `body` for controller errors even if `task send` exits successfully.
 
 Browser:
-Controls the remote browser automation server. Pass the command first, then the arguments in the order shown. `index` refers to a browser element index from browser state/content introspection, `target_id` is a browser tab/session target, and `download_id` identifies a tracked download.
-`init_session | navigate <url> | go_back | click <index> | input_text <index> <text> | scroll <x> <y> | scroll_to_text <text> | get_content | get_state <query> | get_dropdown_options <index> | select_dropdown <index> <option_index> | create_new_tab [url] | switch_tab <target_id> | close_tab <target_id> | copy_element_text <index> | paste_text <index> | get_clipboard | clear_clipboard | get_download_status <download_id> | get_download_progress <download_id> | get_all_downloads | cleanup`
+Controls the remote browser automation server. `index` refers to a browser element index from browser state/content introspection, `target_id` is a browser tab/session target, and `download_id` identifies a tracked download.
+`init_session | navigate <url> | go_back | click <index> | input_text <index> <text> | scroll <x> <y> | scroll_to_text <text> | get_content | get_state | get_dropdown_options <index> | select_dropdown <index> <option_index> | create_new_tab [url] | switch_tab <target_id> | close_tab <target_id> | copy_element_text <index> | paste_text <index> | get_clipboard | clear_clipboard | get_download_status <download_id> | get_download_progress <download_id> | get_all_downloads | cleanup`
 
 Direct browser calls:
 - `POST /session/initiate` with `{"browser_args":["--enable-clipboard-read","--enable-clipboard-write"]}`
@@ -23,7 +23,7 @@ Direct browser calls:
 - `POST /session/cleanup` with `{"session_id":"<session_id>"}`
 
 Computer:
-Controls the desktop through the Computer Interaction service. Observe first: a screenshot returns `data.state.header.state_id` and geometry. Targets are `{"point":{"space":"capture_px","x":30,"y":14}}` (screenshot pixels; `desktop_px` for absolute desktop coordinates), `{"focused":true}` for keyboard input, or `{"ref":"<ref>"}` from an accessibility snapshot. Observe again after UI-changing actions.
+`noca task view <sandbox>` returns a top-level `state_id`. With `task send`, use `body.data.state.header.state_id` from `/screenshot/` or a retained `/accessibility/snapshot`. Targets are `{"point":{"space":"capture_px","x":30,"y":14}}` (screenshot pixels; `desktop_px` for absolute desktop coordinates), `{"focused":true}` for keyboard input, or `{"ref":"<ref>"}` from an accessibility snapshot. Observe again after UI-changing actions.
 `screenshot | screen | click <target> [button] [count] | move_to <point> | drag <from> <to> | scroll <target> <direction> <amount> | type <text> | key_press <key> | hotkey <key>... | key_down_up <key> <duration_ms> | actions <action>... | accessibility_snapshot | accessibility_action <ref> <action>`
 
 Direct computer calls:
@@ -37,21 +37,21 @@ Direct computer calls:
 - `POST /accessibility/snapshot` with `{"scope":{"type":"active_window"},"view":"actionable","retain":true}` to get element `ref`s
 
 Terminal:
-Controls the terminal server for command execution and file/workdir operations. Pass the operation name first, then its payload. Use `run_command` for blocking shell work, `run_command_async` for long-running tasks, and use returned `operation_id` values with status/cancel calls.
+For blocking commands, inspect `body.success` and `body.return_code`. For async commands, use `body.operation_id` for status and cancellation.
 `run_command <shell_command> | run_command_async <shell_command> [timeout] | get_working_directory | set_working_directory <path> | read_file <path> | write_file <path> <content> | exists <path> | is_directory <path> | get_operation_status <operation_id> | get_active_operations | cancel_operation <operation_id> | health_check`
 
 Direct terminal calls:
 - `POST /command/execute` with `{"command":"ls -la","timeout":300}`
 - `POST /command/execute-async` with `{"command":"npm install","timeout":300}`
 - `GET /command/working-directory`
-- `POST /command/working-directory?path=/tmp/project`
+- `POST /command/working-directory` with `--param path=/tmp/project` to select an existing directory
 - `POST /file/read` with `{"path":"config.json","encoding":"utf-8"}`
 - `POST /file/write` with `{"path":"config.json","content":"...","encoding":"utf-8"}`
 - `GET /operation/<operation_id>`
 - `DELETE /operation/<operation_id>`
 
 Recommended workflow:
-- Use `screenshot` to get the current state and `state_id` before computer actions.
+- Capture a screenshot for visual input or a retained accessibility snapshot for a `ref`.
 - Take the appropriate browser/computer/terminal action for the goal.
-- Take another `screenshot` after UI-changing computer actions for verification as needed.
-- For browser tasks, use `get_state <query>` or `get_content` when you need page understanding before acting.
+- Refresh the same type of observation after UI changes or `state_expired`.
+- Refresh browser element indices with `POST /state/get_current_state` after navigating or changing the page.

@@ -106,8 +106,8 @@ var taskEventsCmd = &cobra.Command{
 
 var taskLogsCmd = &cobra.Command{
 	Use:   "logs <target> --task-id <id> [--limit N]",
-	Short: "Read raw sandbox task logs",
-	Long:  "Read raw sandbox task logs. --task-id is required. If --limit is provided, it must be a positive integer.",
+	Short: "Read persisted task log events",
+	Long:  "Read persisted task log events. --task-id is required. If --limit is provided, it must be a positive integer.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskLogs(cmd, args[0])
@@ -126,7 +126,7 @@ var taskInjectCmd = &cobra.Command{
 var taskViewCmd = &cobra.Command{
 	Use:   "view <target>",
 	Short: "Capture a screenshot in the running Lite session",
-	Long:  "Capture a desktop screenshot in the running Lite session. The result includes the saved image and the state_id that computer /actions requests need. This command does not use --task-id or persisted harness task state.",
+	Long:  "Capture a desktop screenshot in the running Lite session. Use the returned state_id for visual input. For accessibility actions, use the state_id from the retained accessibility snapshot. This command does not use --task-id or persisted harness task state.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskView(cmd, args[0])
@@ -267,7 +267,7 @@ func init() {
 	}
 
 	taskEventsCmd.Flags().Int(limitFlagName, 0, "Return only the most recent N events (must be positive if provided)")
-	taskLogsCmd.Flags().Int(limitFlagName, 0, "Return only the most recent N lines (must be positive if provided)")
+	taskLogsCmd.Flags().Int(limitFlagName, 0, "Return only the most recent N events (must be positive if provided)")
 	taskInjectCmd.Flags().String("message", "", "Injected user correction (required)")
 	taskSendCmd.Flags().String("action", "", "Deprecated Lite action string; use --service, --method, --path, and --json")
 	_ = taskSendCmd.Flags().MarkDeprecated("action", "use --service, --method, --path, and --json")
