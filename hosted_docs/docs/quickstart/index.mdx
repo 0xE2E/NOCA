@@ -29,7 +29,7 @@ Use an Apple silicon Mac. Complete these steps in the same terminal.
 2. **Install any missing tools.** If you use Homebrew:
 
    ```bash
-   brew install go docker colima cosign
+   brew install docker colima cosign
    brew install --cask multipass
    ```
 
@@ -61,7 +61,7 @@ Use an Apple silicon Mac. Complete these steps in the same terminal.
 
    Continue when all three checks pass.
 
-Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
+Next, [install the CLI and start the gateway](#install-the-cli-and-start-the-gateway).
 
 </Tab>
 
@@ -75,7 +75,7 @@ Use an amd64 or arm64 Linux host.
 
 1. **Install the required tools.**
 
-   You need Git, Go, Docker Engine, Cosign, and `lsof`. Creating the desktop below also requires Multipass and host virtualization support.
+   Install Docker Engine, Cosign, `lsof`, `curl`, `tar` and `sha256sum`. Creating the desktop below also requires Multipass and host virtualization support.
 
 2. **Start Bash and select the Docker socket.**
 
@@ -110,7 +110,7 @@ Use an amd64 or arm64 Linux host.
 
    Continue when all checks pass.
 
-Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
+Next, [install the CLI and start the gateway](#install-the-cli-and-start-the-gateway).
 
 </Tab>
 
@@ -146,11 +146,11 @@ Run the Linux CLI inside Ubuntu on WSL2 and use a separate, existing Ubuntu desk
    bash
    ```
 
-   Run the remaining commands in this Ubuntu terminal. Keep the checkout in the Linux filesystem, such as under `~/src`.
+   Run the remaining commands in this Ubuntu terminal.
 
 4. **Install the tools and select the Docker socket.**
 
-   Install Git, Go, Docker, Cosign, and `lsof` in Ubuntu. Use a Linux Docker engine exposed through an absolute Unix socket:
+   Install Docker, Cosign, `lsof`, `curl`, `tar` and `sha256sum` in Ubuntu. Use a Linux Docker engine exposed through an absolute Unix socket:
 
    ```bash
    export DOCKER_HOST="unix:///var/run/docker.sock"
@@ -177,46 +177,42 @@ Run the Linux CLI inside Ubuntu on WSL2 and use a separate, existing Ubuntu desk
 
 At **Create the desktop target** below, follow the WSL2 registration instructions instead of running `noca vm create`.
 
-Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
+Next, [install the CLI and start the gateway](#install-the-cli-and-start-the-gateway).
 
 </Tab>
 
 </Tabs>
 
-<a name="build-the-cli-and-start-the-gateway"></a>
+<a name="install-the-cli-and-start-the-gateway"></a>
 
-### 2. Build the CLI and start the gateway
+### 2. Install the CLI and start the gateway
 
-1. **Select a release and build its CLI in the same Bash terminal.**
+Use `noca` to manage agents from your terminal. The OpenShell gateway starts and manages the sandboxes they run in.
 
-   Choose a [NOCA release](https://github.com/NVIDIA/NOCA/releases) with `noca_` CLI archives, signed `noca-controllers-` packages and `agent-image.json`. Enter its full tag, including the leading `v`. Keep this terminal open so the desktop and sandbox use the same tag. A source build alone cannot supply those artifacts.
+1. **Install the CLI for a complete release.**
+
+   This example uses [v0.0.1](https://github.com/NVIDIA/NOCA/releases/tag/v0.0.1). If you choose another [release](https://github.com/NVIDIA/NOCA/releases), check that it includes the CLI, signed controllers and `agent-image.json`. Keep the same terminal open so all three use the same tag.
 
    ```bash
-   read -r -p 'NOCA release tag: ' NOCA_TAG
+   NOCA_TAG=v0.0.1
    ```
 
-   In a fresh directory, clone the selected tag. If your checkout is already at that tag, start at `go build` in its root.
+   For a private release, follow the [authenticated download instructions](/docs/quickstart/installation#private-releases). For a public release, run the installer below. If you already have this version, skip to the version check.
 
    ```bash
-   git clone https://github.com/NVIDIA/NOCA.git --branch "$NOCA_TAG" --single-branch
-   cd NOCA
-   go build -o noca .
-   export PATH="$PWD:$PATH"
+   curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install.sh" | NOCA_INSTALL_VERSION="$NOCA_TAG" sh
    ```
 
-2. **Check the CLI version.**
+2. **Check the installed version.**
 
    ```bash
+   export PATH="$HOME/.local/bin:$PATH"
    noca version
    ```
 
-   For this source build, expect:
+   The version should match the tag without its leading `v`. For example, `v0.0.1` should print `noca 0.0.1` followed by the commit and build date.
 
-   ```text
-   noca dev (commit: none, built: unknown)
-   ```
-
-3. **[Skip this step on macOS] Configure credentials on Linux or WSL2.**
+3. **Configure credentials on Linux and WSL2 only.** On macOS, skip to the next step.
 
    Configure an unlocked Secret Service collection and check it before registering a target:
 
@@ -234,7 +230,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    noca gateway status
    ```
 
-   Status should report `connected`. NOCA downloads its pinned OpenShell runtime during gateway startup; you do not need to install OpenShell separately.
+   NOCA downloads OpenShell automatically on first use. Continue when the gateway status shows `connected`.
 
 ### 3. Configure the model endpoint
 
@@ -375,7 +371,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 2. **Create the sandbox.**
 
-   Use an unused sandbox name; this guide uses `docs-native`. Pull and verify the image for the release you selected in step 2. Development releases do not update `latest`.
+   Use an unused sandbox name; this guide uses `docs-native`. Pull and verify the image for the CLI version you installed in step 2. Development releases do not update `latest`.
 
    ```bash
    noca sandbox create --name docs-native --base-tag "$NOCA_TAG" --pull-policy always

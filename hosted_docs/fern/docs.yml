@@ -6,7 +6,7 @@ instances:
     custom-domain: docs.nvidia.com/noca
     multi-source: true
 
-title: NVIDIA Open Computer Agent (NOCA)
+title: NVIDIA-Labs Open Computer Agent (NOCA)
 global-theme: nvidia
 # Local branding fallback when access to the shared theme is unavailable.
 # The authenticated NVIDIA global theme takes precedence over these values.

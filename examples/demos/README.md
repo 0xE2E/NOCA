@@ -43,7 +43,7 @@ The first two are the quickest. The photo demo is the only one that needs no dow
      export PATH="$cli_dir:$PATH"
      ```
 
-   Run `noca version` to check the CLI. Source builds report `dev`. On Linux, [configure the credential backend](../../hosted_docs/docs/quickstart/index.mdx#2-build-the-cli-and-start-the-gateway) before registering a target.
+   Run `noca version` to check the CLI. Source builds report `dev`. On Linux, [configure the credential backend](../../hosted_docs/docs/quickstart/index.mdx#2-install-the-cli-and-start-the-gateway) before registering a target.
 
 2. **Start the gateway.**
 

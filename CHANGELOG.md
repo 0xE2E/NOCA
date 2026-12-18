@@ -26,7 +26,7 @@ Record notable NOCA changes here. Release entries should correspond to published
 
 - Require Go 1.26.12 and update `golang.org/x/net` to v0.64.0 (with `golang.org/x/crypto` v0.60.0) to address GO-2026-7049, GO-2026-7051, and GO-2026-7052. Refresh the matching distribution notices and inventories.
 
-- Use NVIDIA Open Computer Agent (NOCA) as the public project name.
+- Use NVIDIA-Labs Open Computer Agent (NOCA) as the public project name.
 - Rename the CLI commands to `noca` and `noca-agent`, CLI release archives to `noca_<version>_<os>_<arch>.tar.gz`, and the local agent skill to `noca-cli`. Update installers, help, and command examples.
 - **Breaking change** — Switch to the `NOCA_*` environment variable prefix in shell profiles, CI, service definitions and deployment scripts. In `config.yaml`, move the services version setting to `noca_services_version`. The old names are no longer read. Deploy the CLI, controller packages and agent image from the same release together. Older controllers expect different TLS and authentication variable names.
 

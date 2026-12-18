@@ -1,4 +1,4 @@
-# NVIDIA Open Computer Agent (NOCA) — controllers
+# NVIDIA-Labs Open Computer Agent (NOCA) — controllers
 
 Three independent FastAPI services expose computer, browser, and terminal operations over authenticated HTTPS. Run any controller directly from Python or as a native executable, and call it from your own HTTP client. The controllers do not require the NOCA Go CLI, an agent process, OpenShell, or a model provider. Each process owns its own state; start only the services your application needs.
 

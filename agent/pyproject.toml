@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "noca-agent"
 version = "0.1.0"
-description = "NVIDIA Open Computer Agent (NOCA) agent CLI"
+description = "NVIDIA-Labs Open Computer Agent (NOCA) agent CLI"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "third_party/licenses/*/*", "third_party/LICENSE_SOURCES.json*"]
 readme = "README.md"

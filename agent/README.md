@@ -1,4 +1,4 @@
-# NVIDIA Open Computer Agent (NOCA) — agent runtime
+# NVIDIA-Labs Open Computer Agent (NOCA) — agent runtime
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
