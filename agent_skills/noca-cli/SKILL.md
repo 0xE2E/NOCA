@@ -12,9 +12,9 @@ Use `noca` to manage NOCA computer-use sandboxes, linked VMs, tasks, logs, and r
 1. Check available resources with `noca sandbox list` and `noca vm list`.
 2. Inspect or control packaged Windows and Linux VM services with `noca vm services <status|start|stop|restart> <vm>`. Lifecycle operations preserve service tokens and TLS material and refuse to terminate foreign port owners.
 3. Check `INTERFACE` and `LINKED_VM` in `noca sandbox list`. For direct control, follow **Lite Mode** below. For autonomous work, use a regular native or Codex sandbox linked to the intended VM.
-4. Send persisted work with `noca task start <sandbox> --task-id <id> --query "<goal>"`.
+4. Start a new autonomous task with `noca task start <sandbox> --task-id <id> --query "<goal>"`. To resume a suspended task, omit `--query`.
 5. Inspect progress with `noca task status <sandbox> --task-id <id>`, `noca task logs <sandbox> --task-id <id>`, and `noca sandbox log <sandbox>`.
-6. Use `noca actions` when you need the browser, computer, or terminal action catalog exposed by the target VM services.
+6. For pending requests, follow `prompts/sandbox-task.md`. Native tasks require tool approvals by default. Codex runs without approval prompts by default.
 
 ## Lite Mode
 
@@ -76,7 +76,7 @@ For broad Lite smoke tests, verify at least `noca task view`, one harmless compu
 
 ## Safety
 
-Ask for confirmation before running destructive commands such as `sandbox destroy`, `vm destroy`, `vm remove`, `task stop`, or `task destroy`.
+Ask for confirmation before running destructive commands such as `sandbox destroy`, `vm destroy`, `vm remove`, or `task stop`.
 
 Also confirm `gateway destroy`. It permanently deletes every sandbox hosted by the NOCA-managed gateway across all workspaces, then removes the service, exact registration, and gateway state. The pinned OpenShell binary cache remains.
 
@@ -85,4 +85,4 @@ A VM can be linked to only one sandbox at a time. Reuse its existing sandbox whe
 ## References
 
 - Read `reference/commands.md` for common CLI commands.
-- Read `prompts/sandbox-task.md` for a concise task execution workflow.
+- Read `prompts/sandbox-task.md` for native and Codex tasks.
