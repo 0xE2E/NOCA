@@ -110,7 +110,7 @@ Inspect the PNG before acting. If the viewer resizes it, scale coordinates back 
 - Batch: `noca task send <sandbox> --service computer --method POST --path /actions --json '{"state_id":"<state_id>","actions":[{"action":"click","target":{"point":{"space":"capture_px","x":30,"y":14}}}]}'` (up to 20 actions)
 - Accessibility snapshot: `noca task send <sandbox> --service computer --method POST --path /accessibility/snapshot --json '{"scope":{"type":"active_window"},"view":"actionable","retain":true}'` returns element `ref`s for `{"ref":"<ref>"}` targets.
 
-Use the top-level `state_id` from `task view` for visual actions. For `task send` requests to `/screenshot/` or `/accessibility/snapshot` with retention enabled, read `body.data.state.header.state_id`. Pair accessibility references with their own snapshot ID. Keep batches entirely visual or entirely accessibility-based. Refresh the observation after UI changes or `state_expired`.
+Use the top-level `state_id` from `task view` for visual actions. For `task send` requests to `/screenshot/` or `/accessibility/snapshot` with retention enabled, read `body.data.state.header.state_id`. Pair accessibility references with their own snapshot ID. Keep batches entirely visual or entirely accessibility-based. Refresh the observation after UI changes, `state_stale`, or `state_expired`.
 
 ### Browser service
 
