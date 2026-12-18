@@ -25,7 +25,7 @@
 - `noca sandbox edit <sandbox> --parser` enables parser mode for a sandbox.
 - `noca sandbox edit <sandbox> --no-parser` disables parser mode for a sandbox.
 - `noca sandbox edit` currently applies parser flags only; `--lite` cannot be changed after creation.
-- `noca sandbox link <sandbox> <vm>` links a sandbox to a registered VM.
+- `noca sandbox link <sandbox> <vm>` links a sandbox to a registered VM. If another sandbox holds the link, finish its work and confirm before unlinking it.
 - `noca sandbox unlink <sandbox>` removes a sandbox's VM link.
 - `noca sandbox log <sandbox>` opens the interactive log viewer.
 - `noca sandbox tools <sandbox>` prints the sandbox tool catalog; for a Lite sandbox it lists every route `task send` accepts.
@@ -42,7 +42,7 @@
 - `noca vm services stop <vm>` stops only processes owned by the active Windows or Linux service stage and refuses foreign port listeners.
 - `noca vm services restart <vm>` performs the same safe stop followed by start without rotating credentials.
 - `noca vm dashboard` opens the VM dashboard.
-- `noca vm credentials <vm>` prints connection details for a VM.
+- `noca vm credentials <vm>` can print SSH and VNC passwords and the controller token. Keep this output out of chat and shared logs.
 - `noca vm tunnel <vm> --local-port <port> [--local-host 127.0.0.1] [--remote-port 6080]` forwards a VM noVNC desktop to localhost.
 - `noca vm remove <vm>` removes a VM registry entry. Confirm with the user first.
 - `noca vm destroy <vm>` destroys a managed VM. Confirm with the user first.
@@ -74,7 +74,7 @@
 
 ## Lite Service Endpoints
 
-Lite sandboxes talk to the linked VM services through the policy allowlist for ports 8000, 8001, and 8002. Start the session first with `noca task session start <sandbox>`. `noca sandbox tools <sandbox>` is the authoritative list of allowed routes; any other path fails with `unknown_route`. Path parameters such as `<operation_id>` accept 1–128 letters, digits, `_`, `.`, `:`, or `-`. Put query parameters in `--param`; paths containing `?`, `#`, `%`, `\`, `//`, or `.`/`..` segments fail with `invalid_path`. Use `noca actions` for request shapes.
+Check the interface and linked VM with `noca sandbox info <sandbox>`. Reuse the intended running Lite session or start one before calling `task send` or `task view`. `noca sandbox tools <sandbox>` is the authoritative list of allowed routes; any other path fails with `unknown_route`. Path parameters such as `<operation_id>` must start with an ASCII letter or digit. The remaining characters may also include `_`, `.`, `:`, or `-` (128 characters total). Put query parameters in `--param`; paths containing `?`, `#`, `%`, `\`, `//`, or `.`/`..` segments fail with `invalid_path`. Use `noca actions` for request shapes.
 
 Errors appear as `noca-agent: <code>: <message>`. If the CLI reports `noca-agent: no_running_session`, run `noca task session start <sandbox>`. If it reports that the sandbox's noca-agent image does not support Lite mode, or the sandbox is listed with agent `noca (recreate required)`, recreate the sandbox with `noca sandbox create --lite`.
 

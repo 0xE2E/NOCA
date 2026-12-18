@@ -11,23 +11,22 @@ Use `noca` to manage NOCA computer-use sandboxes, linked VMs, tasks, logs, and r
 
 1. Check available resources with `noca sandbox list` and `noca vm list`.
 2. Inspect or control packaged Windows and Linux VM services with `noca vm services <status|start|stop|restart> <vm>`. Lifecycle operations preserve service tokens and TLS material and refuse to terminate foreign port owners.
-3. For a new computer-use session, create or identify a VM, create a sandbox, then link the sandbox to the VM.
+3. Check `INTERFACE` and `LINKED_VM` in `noca sandbox list`. For direct control, follow **Lite Mode** below. For autonomous work, use a regular native or Codex sandbox linked to the intended VM.
 4. Send persisted work with `noca task start <sandbox> --task-id <id> --query "<goal>"`.
 5. Inspect progress with `noca task status <sandbox> --task-id <id>`, `noca task logs <sandbox> --task-id <id>`, and `noca sandbox log <sandbox>`.
 6. Use `noca actions` when you need the browser, computer, or terminal action catalog exposed by the target VM services.
 
 ## Lite Mode
 
-Lite mode sends direct Lite service requests from a Lite sandbox to the linked VM services on ports 8000, 8001, and 8002. It is useful for browser, desktop, and terminal control without creating a persisted harness task. Each command runs the sandbox's native agent (`lite-*` commands) and prints its JSON `data`; failures appear as `noca-agent: <code>: <message>`.
+Use a Lite session for direct browser, desktop, and terminal requests. Skip `task start` and `--task-id`. Direct requests need no model route. Optional screenshot parsing uses `noca/parser`.
 
-1. Create or identify a VM with ready NOCA services, then create a Lite sandbox with `noca sandbox create --lite`.
-2. Link the sandbox to the VM with `noca sandbox link <sandbox> <vm>`.
-3. Check `noca sandbox info <sandbox>` and confirm the policy allows the linked VM host on ports 8000, 8001, and 8002.
-4. Start a Lite session with `noca task session start <sandbox>`. Only one session runs at a time; use `--force` only when replacing an already-running session (it ends as `interrupted`).
-5. List the allowed routes with `noca sandbox tools <sandbox>`. `task send` rejects any other path (`unknown_route`).
-6. Use `noca task view <sandbox>` to capture a screenshot and get its `state_id`, and `noca task send <sandbox> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]` for explicit service calls. HTTP error statuses come back as data in `status_code` and `body`.
-7. Check progress with `noca task session status <sandbox>`, which lists recent requests and error counts.
-8. End the Lite session with `noca task session terminate <sandbox> [--status succeeded|failed|interrupted]`.
+1. Reuse a suitable Lite sandbox or create one with `noca sandbox create --lite`.
+2. Check `noca sandbox info <sandbox>` for `interface: lite` and the intended `linked_vm`. If unlinked, run `noca sandbox link <sandbox> <vm>`.
+3. Check `noca task session status <sandbox>`. Reuse the intended running session. If the previous session ended or status reports `session_not_found`, run `noca task session start <sandbox>`. Using `--force` interrupts the running session.
+4. List allowed routes with `noca sandbox tools <sandbox>`. To check connectivity from the sandbox, use `noca task send <sandbox> --service computer --method GET --path /health/ready`. Browser and terminal each use `GET /health`.
+5. Use `noca task view <sandbox>` to capture a screenshot and get its `state_id`, and `noca task send <sandbox> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]` for explicit service calls. HTTP error statuses come back as data in `status_code` and `body`.
+6. Check progress with `noca task session status <sandbox>`, which lists recent requests and error counts.
+7. When finished with a session you started, run `noca task session terminate <sandbox> --status <succeeded|failed|interrupted>`. Omitting `--status` records success even if a request failed.
 
 Sandboxes listed with agent `noca (recreate required)` predate Lite on the native agent; recreate them with `noca sandbox create --lite`.
 
@@ -81,9 +80,7 @@ Ask for confirmation before running destructive commands such as `sandbox destro
 
 Also confirm `gateway destroy`. It permanently deletes every sandbox hosted by the NOCA-managed gateway across all workspaces, then removes the service, exact registration, and gateway state. The pinned OpenShell binary cache remains.
 
-Do not assume a sandbox is linked. If a task command reports that no VM is linked, run `noca sandbox link <sandbox> <vm>` after checking the intended VM.
-
-Do not create multiple active sandboxes for the same VM unless the user explicitly asks for that shape.
+A VM can be linked to only one sandbox at a time. Reuse its existing sandbox when possible. Before moving a VM, confirm the change, finish any active work, then run `noca sandbox unlink <old-sandbox>` followed by `noca sandbox link <new-sandbox> <vm>`.
 
 ## References
 
