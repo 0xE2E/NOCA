@@ -43,7 +43,7 @@ Use the `state_id` from the observation that supplied the target. For screenshot
 - `POST /actions` with `{"state_id":"<state_id>","actions":[...]}` runs up to 20 actions of the same kind (visual or accessibility) against a single observation.
 - `POST /accessibility/snapshot` with `{"scope":{"type":"active_window"},"view":"actionable","retain":true}` returns element `ref`s.
 
-Refresh the relevant screenshot or accessibility snapshot after a UI change or `state_expired`. States expire after 30 seconds by default. Use `noca actions` for request shapes.
+Refresh the relevant screenshot or accessibility snapshot after a UI change, `state_stale`, or `state_expired`. States expire after 30 seconds by default. Use `noca actions` for request shapes.
 
 ### Browser service
 
