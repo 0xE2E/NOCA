@@ -52,7 +52,7 @@ Use `body.session_id` from `/session/initiate` for browser requests. The top-lev
 - `POST /session/initiate` with `{"browser_args":["--enable-clipboard-read","--enable-clipboard-write"]}` creates a browser session.
 - `POST /navigation/go_to_url` with `{"session_id":"<session_id>","url":"https://example.com"}` navigates.
 - `POST /state/get_current_state` with `{"session_id":"<session_id>"}` returns structured page state.
-- `POST /state/get_page_content` with `{"session_id":"<session_id>"}` returns page content.
+- `POST /state/get_page_content` with `{"session_id":"<session_id>"}` returns normalized text that can lose capitalization. For case-sensitive values such as receipt IDs, check `body.result.interactive_elements` from `/state/get_current_state` or verify against a screenshot.
 - `POST /interaction/click_element` with `{"session_id":"<session_id>","index":7}` clicks an indexed page element.
 - `POST /interaction/input_text` with `{"session_id":"<session_id>","index":7,"text":"hello"}` types into an indexed page element.
 - `POST /session/cleanup` with `{"session_id":"<session_id>"}` cleans up the browser session.

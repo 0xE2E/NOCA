@@ -123,6 +123,8 @@ Use the top-level `state_id` from `task view` for visual actions. For `task send
 - Input text: `noca task send <sandbox> --service browser --method POST --path /interaction/input_text --json '{"session_id":"<session_id>","index":7,"text":"hello"}'`
 - Cleanup: `noca task send <sandbox> --service browser --method POST --path /session/cleanup --json '{"session_id":"<session_id>"}'`
 
+Page content can be lowercased. For exact capitalization, check the current state or screenshot. To inspect the indexed text without printing the screenshot, pipe the current-state command into `jq '{status_code, elements: .body.result.interactive_elements}'`.
+
 Most browser endpoints require `body.session_id` from `/session/initiate`. The top-level `session_id` identifies the Lite session. For content smoke tests, prefer a normal HTTP page. `data:` URLs may navigate successfully but return an empty DOM tree from `get_page_content` in some service builds.
 
 ### Terminal service
