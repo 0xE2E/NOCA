@@ -32,7 +32,7 @@ Sandboxes listed with agent `noca (recreate required)` predate Lite on the nativ
 
 ### Computer service
 
-Use the `state_id` from the observation that supplied the target. For screenshot coordinates (`capture_px`) and focused keyboard input, use `noca task view <sandbox>`. It returns `state_id` and a base64 PNG in `screenshot`. Its `path` is inside the sandbox. For an accessibility `ref`, use the state ID from the same retained accessibility snapshot.
+Use the `state_id` from the observation that supplied the target. For screenshot coordinates (`capture_px`) and focused keyboard input, use `noca task view <sandbox>`. The returned `path` is inside the sandbox. Use the [local screenshot example](reference/commands.md#view-a-screenshot-locally) to decode `screenshot` and inspect the PNG without printing the base64 data. Use the original image dimensions when choosing coordinates. For an accessibility `ref`, use the state ID from the same retained accessibility snapshot.
 
 - `GET /screenshot/` captures the desktop; prefer `noca task view <sandbox>`, which also saves the PNG in the sandbox.
 - `POST /mouse/click` with `{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":120,"y":48}}}` clicks.

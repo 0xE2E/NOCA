@@ -80,6 +80,24 @@ Check the interface and linked VM with `noca sandbox info <sandbox>`. Reuse the 
 
 Errors appear as `noca-agent: <code>: <message>`. If the CLI reports `noca-agent: no_running_session`, run `noca task session start <sandbox>`. If it reports that the sandbox's noca-agent image does not support Lite mode, or the sandbox is listed with agent `noca (recreate required)`, recreate the sandbox with `noca sandbox create --lite`.
 
+### View a screenshot locally
+
+With a running Lite session, replace `lite-demo` with your sandbox name. This example uses Python 3 on the host to save a private temporary PNG and print its path, dimensions and matching state ID.
+
+```bash
+noca task view lite-demo | python3 -c '
+import base64, json, sys, tempfile
+
+view = json.load(sys.stdin)
+png = base64.b64decode(view["screenshot"], validate=True)
+with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as image:
+    image.write(png)
+print(image.name, view["width"], view["height"], view["state_id"])
+'
+```
+
+Inspect the PNG before acting. If the viewer resizes it, scale coordinates back to the original width and height. Use the state ID from that same capture for visual actions. Delete the local PNG when finished.
+
 ### Computer service
 
 - Service: `computer`; VM service port: usually `8000`.
