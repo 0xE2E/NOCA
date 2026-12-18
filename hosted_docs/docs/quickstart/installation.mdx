@@ -7,10 +7,20 @@ Run these commands on the operator host after checking [platform requirements](/
 
 ## Install the CLI
 
-Check [Releases](https://github.com/NVIDIA/NOCA/releases) for `noca_<version>_<os>_<arch>.tar.gz`, `checksums.txt` and `install.sh`. The following shortcut works when GitHub's latest public release contains those files. For a prerelease, [select a specific release](#select-a-cli-release). For private assets, use an [authenticated download](#private-releases).
+<a id="select-a-cli-release" />
+
+### Install a specific release
+
+Choose a [release](https://github.com/NVIDIA/NOCA/releases) with `install.sh`, `checksums.txt` and a `noca_<version>_<os>_<arch>.tar.gz` archive for your host. The latest release may contain only controllers or an agent. Set the full tag, including the leading `v`. Development releases use the form `vX.Y.Z-dev-vN`.
 
 ```bash
-curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install.sh | sh
+NOCA_TAG=v0.0.1
+```
+
+For private assets, use the [authenticated download](#private-releases). For public assets, run the following commands in the same terminal. `NOCA_INSTALL_VERSION` tells the installer to download the CLI archive from the selected release.
+
+```bash
+curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install.sh" | NOCA_INSTALL_VERSION="$NOCA_TAG" sh
 export PATH="$HOME/.local/bin:$PATH"
 noca version
 ```
@@ -21,32 +31,18 @@ Add the PATH setting to your shell configuration for future terminals. Export `N
 
 The published Intel macOS CLI has no matching managed OpenShell runtime. For gateway and sandbox workflows, use Linux amd64/arm64 or macOS arm64; see [Operator host](/docs/quickstart/requirements#operator-host).
 
-<a id="select-a-cli-release" />
-
-### Install a specific release
-
-The `latest` URL selects the repository's latest release, which may be a controller-only or agent-only release without CLI assets. To pin a CLI release, replace `X.Y.Z` below with its actual version; development versions use the form `X.Y.Z-dev-vN`:
-
-```bash
-export NOCA_INSTALL_VERSION='X.Y.Z'
-curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/v${NOCA_INSTALL_VERSION#v}/install.sh" | sh
-noca version
-```
-
-The version accepts an optional leading `v`. This command selects both the installer and CLI archive from that release. Choose a release containing `install.sh`, `checksums.txt`, and the matching CLI archive from [Releases](https://github.com/NVIDIA/NOCA/releases). The installer uses anonymous downloads; private release assets require a separate authenticated download.
-
 ## Private releases
 
-If you have access to a private release, sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. In an empty directory, download the archive and checksum file. This example uses Apple silicon. For Linux or WSL2, replace `darwin_arm64` with `linux_amd64` or `linux_arm64` to match your host.
+If you have access to a private release, sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. With `NOCA_TAG` set [above](#select-a-cli-release) or in the quickstart, download the archive and checksum file in an empty directory. This example uses Apple silicon. For Linux or WSL2, replace `darwin_arm64` with `linux_amd64` or `linux_arm64` to match your host.
 
 ```bash
-gh release download --repo NVIDIA/NOCA --pattern 'noca_*_darwin_arm64.tar.gz' --pattern checksums.txt
+archive="noca_${NOCA_TAG#v}_darwin_arm64.tar.gz"
+gh release download "$NOCA_TAG" --repo NVIDIA/NOCA --pattern "$archive" --pattern checksums.txt
 ```
 
 Verify the checksum before installing. On Linux, you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 
 ```bash
-archive=$(echo noca_*.tar.gz)
 awk -v name="$archive" '$2 == name {print}' checksums.txt | shasum -a 256 -c - &&
   mkdir -p "$HOME/.local/bin" &&
   tar -xzf "$archive" -C "$HOME/.local/bin" noca

@@ -189,25 +189,28 @@ Next, [install the CLI and start the gateway](#install-the-cli-and-start-the-gat
 
 Use `noca` to manage agents from your terminal. The OpenShell gateway starts and manages the sandboxes they run in.
 
-1. **Install the latest release.**
+1. **Install the CLI for a complete release.**
 
-   Already installed NOCA? Skip to the version check. If the repository is private, follow the [authenticated installation instructions](/docs/quickstart/installation#private-releases) instead.
+   This example uses [v0.0.1](https://github.com/NVIDIA/NOCA/releases/tag/v0.0.1). If you choose another [release](https://github.com/NVIDIA/NOCA/releases), check that it includes the CLI, signed controllers and `agent-image.json`. Keep the same terminal open so all three use the same tag.
 
    ```bash
-   curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install.sh | sh
+   NOCA_TAG=v0.0.1
    ```
 
-   The installer verifies the archive checksum and installs `noca` in `~/.local/bin`.
+   For a private release, follow the [authenticated download instructions](/docs/quickstart/installation#private-releases). For a public release, run the installer below. If you already have this version, skip to the version check.
 
-2. **Check the version and save the release tag.**
+   ```bash
+   curl -fsSL "https://github.com/NVIDIA/NOCA/releases/download/$NOCA_TAG/install.sh" | NOCA_INSTALL_VERSION="$NOCA_TAG" sh
+   ```
+
+2. **Check the installed version.**
 
    ```bash
    export PATH="$HOME/.local/bin:$PATH"
    noca version
-   NOCA_TAG=$(noca version | awk '{print "v" $2}')
    ```
 
-   Expect a release version such as `noca 0.0.1`. If you see `noca dev`, install the released CLI before continuing. Keep this terminal open so the desktop and agent use the same release.
+   The version should match the tag without its leading `v`. For example, `v0.0.1` should print `noca 0.0.1` followed by the commit and build date.
 
 3. **Configure credentials on Linux and WSL2 only.** On macOS, skip to the next step.
 
