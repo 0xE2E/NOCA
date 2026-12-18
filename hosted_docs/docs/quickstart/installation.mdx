@@ -7,7 +7,7 @@ Run these commands on the operator host after checking [platform requirements](/
 
 ## Install the CLI
 
-Check [Releases](https://github.com/NVIDIA/NOCA/releases) for `noca_<version>_<os>_<arch>.tar.gz`, `checksums.txt` and `install.sh`. The following shortcut works when GitHub's latest public release contains those files. For a prerelease, [select a specific release](#select-a-cli-release). For private assets, use an authenticated download or [build from source](#build-from-source).
+Check [Releases](https://github.com/NVIDIA/NOCA/releases) for `noca_<version>_<os>_<arch>.tar.gz`, `checksums.txt` and `install.sh`. The following shortcut works when GitHub's latest public release contains those files. For a prerelease, [select a specific release](#select-a-cli-release). For private assets, use an [authenticated download](#private-releases).
 
 ```bash
 curl -fsSL https://github.com/NVIDIA/NOCA/releases/latest/download/install.sh | sh
@@ -34,6 +34,25 @@ noca version
 ```
 
 The version accepts an optional leading `v`. This command selects both the installer and CLI archive from that release. Choose a release containing `install.sh`, `checksums.txt`, and the matching CLI archive from [Releases](https://github.com/NVIDIA/NOCA/releases). The installer uses anonymous downloads; private release assets require a separate authenticated download.
+
+## Private releases
+
+If you have access to a private release, sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. In an empty directory, download the archive and checksum file. This example uses Apple silicon. For Linux or WSL2, replace `darwin_arm64` with `linux_amd64` or `linux_arm64` to match your host.
+
+```bash
+gh release download --repo NVIDIA/NOCA --pattern 'noca_*_darwin_arm64.tar.gz' --pattern checksums.txt
+```
+
+Verify the checksum before installing. On Linux, you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
+
+```bash
+archive=$(echo noca_*.tar.gz)
+awk -v name="$archive" '$2 == name {print}' checksums.txt | shasum -a 256 -c - &&
+  mkdir -p "$HOME/.local/bin" &&
+  tar -xzf "$archive" -C "$HOME/.local/bin" noca
+```
+
+Return to the [quickstart](/docs/quickstart#install-the-cli-and-start-the-gateway) and check the installed version.
 
 ## Install the local-agent skill
 
