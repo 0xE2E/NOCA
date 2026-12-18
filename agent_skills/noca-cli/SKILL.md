@@ -24,7 +24,7 @@ Use a Lite session for direct browser, desktop, and terminal requests. Skip `tas
 2. Check `noca sandbox info <sandbox>` for `interface: lite` and the intended `linked_vm`. If unlinked, run `noca sandbox link <sandbox> <vm>`.
 3. Check `noca task session status <sandbox>`. Reuse the intended running session. If the previous session ended or status reports `session_not_found`, run `noca task session start <sandbox>`. Using `--force` interrupts the running session.
 4. List allowed routes with `noca sandbox tools <sandbox>`. To check connectivity from the sandbox, use `noca task send <sandbox> --service computer --method GET --path /health/ready`. Browser and terminal each use `GET /health`.
-5. Use `noca task view <sandbox>` to capture a screenshot and get its `state_id`, and `noca task send <sandbox> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]` for explicit service calls. HTTP error statuses come back as data in `status_code` and `body`.
+5. Use `noca task view <sandbox>` to capture a screenshot and get its `state_id`, and `noca task send <sandbox> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]` for explicit service calls. Check `status_code` and `body` even when the CLI exits successfully. After a timeout, inspect the target before repeating an action that may already have run.
 6. Check progress with `noca task session status <sandbox>`, which lists recent requests and error counts.
 7. When finished with a session you started, run `noca task session terminate <sandbox> --status <succeeded|failed|interrupted>`. Omitting `--status` records success even if a request failed.
 
@@ -32,7 +32,7 @@ Sandboxes listed with agent `noca (recreate required)` predate Lite on the nativ
 
 ### Computer service
 
-Computer service calls target the VM Computer Interaction service, usually port 8000. Actions act on an observed state: pass the `state_id` from `noca task view` (or `GET /screenshot/`, under `data.state.header.state_id`) with every action. Targets are `{"point":{"space":"capture_px","x":120,"y":48}}` (screenshot pixels), `{"focused":true}` for keyboard input, or `{"ref":"<ref>"}` from an accessibility snapshot.
+Use the `state_id` from the observation that supplied the target. For screenshot coordinates (`capture_px`) and focused keyboard input, use `noca task view <sandbox>`. It returns `state_id` and a base64 PNG in `screenshot`. Its `path` is inside the sandbox. For an accessibility `ref`, use the state ID from the same retained accessibility snapshot.
 
 - `GET /screenshot/` captures the desktop; prefer `noca task view <sandbox>`, which also saves the PNG in the sandbox.
 - `POST /mouse/click` with `{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":120,"y":48}}}` clicks.
@@ -40,16 +40,16 @@ Computer service calls target the VM Computer Interaction service, usually port 
 - `POST /keyboard/type` with `{"state_id":"<state_id>","target":{"focused":true},"text":"hello world"}` types text.
 - `POST /keyboard/keyPress` with `{"state_id":"<state_id>","target":{"focused":true},"key":"enter"}` presses one key.
 - `POST /keyboard/hotkey` with `{"state_id":"<state_id>","target":{"focused":true},"keys":["ctrl","c"]}` presses a key chord.
-- `POST /actions` with `{"state_id":"<state_id>","actions":[...]}` runs up to 20 actions in one request.
+- `POST /actions` with `{"state_id":"<state_id>","actions":[...]}` runs up to 20 actions of the same kind (visual or accessibility) against a single observation.
 - `POST /accessibility/snapshot` with `{"scope":{"type":"active_window"},"view":"actionable","retain":true}` returns element `ref`s.
 
-Observe again after UI-changing actions; a `state_id` describes one screenshot. Run `noca actions` for more request shapes. The computer service health routes are `GET /health/live` and `GET /health/ready`.
+Refresh the relevant screenshot or accessibility snapshot after a UI change or `state_expired`. States expire after 30 seconds by default. Use `noca actions` for request shapes.
 
 ### Browser service
 
-Browser service calls target the VM browser automation service, usually port 8001. Most browser endpoints require a `session_id`; create it first.
+Use `body.session_id` from `/session/initiate` for browser requests. The top-level `session_id` identifies the Lite session. Refresh element indices with `/state/get_current_state` after the page changes.
 
-- `POST /session/initiate` with `{"browser_args":["--enable-clipboard-read","--enable-clipboard-write"]}` creates a browser session and returns `session_id`.
+- `POST /session/initiate` with `{"browser_args":["--enable-clipboard-read","--enable-clipboard-write"]}` creates a browser session.
 - `POST /navigation/go_to_url` with `{"session_id":"<session_id>","url":"https://example.com"}` navigates.
 - `POST /state/get_current_state` with `{"session_id":"<session_id>"}` returns structured page state.
 - `POST /state/get_page_content` with `{"session_id":"<session_id>"}` returns page content.
@@ -61,12 +61,12 @@ For content smoke tests, prefer a normal HTTP page. `data:` URLs may navigate su
 
 ### Terminal service
 
-Terminal service calls target the VM terminal service, usually port 8002.
+Check `body.success` and `body.return_code` for blocking commands. An HTTP 200 response alone does not mean the command succeeded.
 
 - `GET /command/working-directory` reads the current terminal working directory.
 - `POST /command/working-directory` with `--param path=/tmp/project` changes the working directory. Put query parameters in `--param`; paths containing `?` are rejected.
 - `POST /command/execute` with `{"command":"printf lite-ok","timeout":30}` runs a blocking shell command.
-- `POST /command/execute-async` with `{"command":"sleep 5 && printf done","timeout":30}` starts a long operation and returns an `operation_id`.
+- `POST /command/execute-async` with `{"command":"sleep 5 && printf done","timeout":30}` starts a long operation and returns `body.operation_id`.
 - `GET /operation/<operation_id>` checks async operation status.
 - `DELETE /operation/<operation_id>` cancels an async operation.
 - `POST /file/read` with `{"path":"config.json","encoding":"utf-8"}` reads a file.

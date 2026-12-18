@@ -90,7 +90,7 @@ Errors appear as `noca-agent: <code>: <message>`. If the CLI reports `noca-agent
 - Batch: `noca task send <sandbox> --service computer --method POST --path /actions --json '{"state_id":"<state_id>","actions":[{"action":"click","target":{"point":{"space":"capture_px","x":30,"y":14}}}]}'` (up to 20 actions)
 - Accessibility snapshot: `noca task send <sandbox> --service computer --method POST --path /accessibility/snapshot --json '{"scope":{"type":"active_window"},"view":"actionable","retain":true}'` returns element `ref`s for `{"ref":"<ref>"}` targets.
 
-Actions require the `state_id` of an observed screenshot; capture a fresh one with `noca task view` after UI-changing actions. The computer service health routes are `GET /health/live` and `GET /health/ready`.
+Use the top-level `state_id` from `task view` for visual actions. For `task send` requests to `/screenshot/` or `/accessibility/snapshot` with retention enabled, read `body.data.state.header.state_id`. Pair accessibility references with their own snapshot ID. Keep batches entirely visual or entirely accessibility-based. Refresh the observation after UI changes or `state_expired`.
 
 ### Browser service
 
@@ -103,15 +103,15 @@ Actions require the `state_id` of an observed screenshot; capture a fresh one wi
 - Input text: `noca task send <sandbox> --service browser --method POST --path /interaction/input_text --json '{"session_id":"<session_id>","index":7,"text":"hello"}'`
 - Cleanup: `noca task send <sandbox> --service browser --method POST --path /session/cleanup --json '{"session_id":"<session_id>"}'`
 
-Most browser endpoints require the `session_id` returned by `/session/initiate`. For content smoke tests, prefer a normal HTTP page. `data:` URLs may navigate successfully but return an empty DOM tree from `get_page_content` in some service builds.
+Most browser endpoints require `body.session_id` from `/session/initiate`. The top-level `session_id` identifies the Lite session. For content smoke tests, prefer a normal HTTP page. `data:` URLs may navigate successfully but return an empty DOM tree from `get_page_content` in some service builds.
 
 ### Terminal service
 
 - Service: `terminal`; VM service port: usually `8002`.
 - Working directory: `noca task send <sandbox> --service terminal --method GET --path /command/working-directory`
 - Set working directory: `noca task send <sandbox> --service terminal --method POST --path /command/working-directory --param path=/tmp/project`
-- Execute command: `noca task send <sandbox> --service terminal --method POST --path /command/execute --json '{"command":"printf lite-ok","timeout":30}'`
-- Execute async: `noca task send <sandbox> --service terminal --method POST --path /command/execute-async --json '{"command":"sleep 5 && printf done","timeout":30}'`
+- Execute command: `noca task send <sandbox> --service terminal --method POST --path /command/execute --json '{"command":"printf lite-ok","timeout":30}'` Inspect `body.success` and `body.return_code`.
+- Execute async: `noca task send <sandbox> --service terminal --method POST --path /command/execute-async --json '{"command":"sleep 5 && printf done","timeout":30}'` Use `body.operation_id` for status and cancellation.
 - Operation status: `noca task send <sandbox> --service terminal --method GET --path /operation/<operation_id>`
 - Cancel operation: `noca task send <sandbox> --service terminal --method DELETE --path /operation/<operation_id>`
 - Read file: `noca task send <sandbox> --service terminal --method POST --path /file/read --json '{"path":"config.json","encoding":"utf-8"}'`
