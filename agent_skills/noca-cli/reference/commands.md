@@ -18,7 +18,8 @@
 
 ## Sandboxes
 
-- `noca sandbox create [--codex] [--parser] [--lite] [--base-tag <tag>] [--agent-image <image>]` creates a managed sandbox. `--lite` creates a Lite sandbox on the native agent image; it cannot be combined with `--codex`.
+- `noca sandbox create` creates a native sandbox. Add `--lite` for direct controller requests. Both modes support optional `--parser`, `--base-tag <tag>`, and `--agent-image <image>`.
+- `noca sandbox create --codex` requires `noca-codex:local` on the local Docker daemon and defaults to pull policy `never`. Omit `--lite` and `--parser`. Configure `noca/general` with a provider that supports `/v1/responses`.
 - `noca sandbox list` lists tracked sandboxes, link state, parser state, agent runtime, and image.
 - `noca sandbox status <sandbox>` shows parsed sandbox state.
 - `noca sandbox info <sandbox>` shows sandbox config and interface mode.
@@ -28,9 +29,8 @@
 - `noca sandbox link <sandbox> <vm>` links a sandbox to a registered VM. If another sandbox holds the link, finish its work and confirm before unlinking it.
 - `noca sandbox unlink <sandbox>` removes a sandbox's VM link.
 - `noca sandbox log <sandbox>` opens the interactive log viewer.
-- `noca sandbox tools <sandbox>` prints the sandbox tool catalog; for a Lite sandbox it lists every route `task send` accepts.
-- `noca sandbox model <sandbox> --list` and `noca sandbox model <sandbox> --set alias=provider/model` are reserved for per-sandbox model overrides and may be unavailable in the current build.
-- `noca sandbox destroy <sandbox>` tears down a sandbox pair. Confirm with the user first.
+- `noca sandbox tools <sandbox>` lists allowed routes on Lite and the tool catalog on Codex. Regular native sandboxes do not expose a tool catalog.
+- `noca sandbox destroy <sandbox>` destroys the sandbox. Confirm with the user first.
 
 ## VMs
 
@@ -49,28 +49,30 @@
 
 ## Tasks
 
+### Native and Codex tasks
+
 - `noca task list <sandbox>` lists persisted tasks for a target.
-- `noca task start <sandbox> --task-id <id> --query "<goal>"` starts a new persisted task.
+- `noca task start <sandbox> --task-id <id> --query "<goal>"` starts a new persisted task. Only new native tasks accept `--approve-tools`. Use it only with explicit authorization to pre-approve all tools. Codex rejects the flag.
 - `noca task start <sandbox> --task-id <id>` resumes an existing persisted task.
 - `noca task status <sandbox> --task-id <id>` checks a task.
 - `noca task result <sandbox> --task-id <id>` reads a task result.
 - `noca task events <sandbox> --task-id <id> [--limit N]` reads persisted task events.
 - `noca task logs <sandbox> --task-id <id> [--limit N]` prints raw task logs.
 - `noca task inject <sandbox> --task-id <id> --message "<correction>"` injects a user correction and triggers replanning.
-- `noca task respond <sandbox> --task-id <id> --request-id <id> --message "<answer>"` answers a feedback request.
+- `noca task respond <sandbox> --task-id <id> --request-id <id> --message "<answer>"` answers a question.
+- `noca task respond <sandbox> --task-id <id> --request-id <id> --decision approve|deny` records the user’s decision on a native tool request. Resume with the same task ID and no `--query`.
 - `noca task feedback list <sandbox> --task-id <id>` lists feedback requests for a task.
 - `noca task feedback show <sandbox> --task-id <id> --request-id <id>` shows one feedback request.
-- `noca task plan list <sandbox> --task-id <id>` lists plan versions for a task.
-- `noca task plan show <sandbox> --task-id <id> --latest` shows the latest plan.
-- `noca task plan show <sandbox> --task-id <id> --version <version>` shows one plan version.
+- `noca task pause <sandbox> --task-id <id>` pauses a task cooperatively. Confirm with the user first.
+- `noca task stop <sandbox> --task-id <id>` stops a task. Confirm with the user first.
+
+### Lite sessions
+
 - `noca task session start <sandbox> [--session-id <id>] [--force]` starts a Lite session. This requires a linked Lite sandbox. Only one session runs at a time: without `--force` the start fails while a session is running; `--force` ends the running session as interrupted and starts the new one.
 - `noca task session status <sandbox> [--session-id <id>] [--limit <n>]` shows the running (or given, or latest) Lite session with its request and error counts and recent requests (default 20).
 - `noca task session terminate <sandbox> [--status succeeded|failed|interrupted]` terminates the running Lite session. The default status is `succeeded`.
 - `noca task view <sandbox>` captures a screenshot through the linked VM computer service, saves the PNG in the sandbox, and returns it with its `state_id`. This requires a linked Lite sandbox and a running Lite session.
 - `noca task send <sandbox> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]` sends one Lite service request. This requires a linked Lite sandbox and a running Lite session. `--path` must be a route listed by `noca sandbox tools <sandbox>`; HTTP error statuses are returned in `status_code` and `body`, not as command errors.
-- `noca task pause <sandbox> --task-id <id>` pauses a task cooperatively. Confirm with the user first.
-- `noca task stop <sandbox> --task-id <id>` stops a task. Confirm with the user first.
-- `noca task destroy <sandbox> --task-id <id>` deletes task state. Confirm with the user first.
 
 ## Lite Service Endpoints
 
