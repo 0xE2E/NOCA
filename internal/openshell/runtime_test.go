@@ -274,37 +274,7 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 		compat: Compatibility{OpenShellVersion: Version},
 		asset:  Asset{Platform: platform},
 	}
-	dockerDir := t.TempDir()
-	dockerBody := `case "$1 $2" in
-  "build --tag") echo "$3" > "$DOCKER_TAGS" ;;
-  "image inspect")
-    echo "$5" >> "$DOCKER_TAGS"
-    printf '{"id":"%s","os":"linux","architecture":"arm64"}' "$IMAGE_ID" ;;
-  *) exit 1 ;;
-esac
-`
-	docker := "#!/bin/sh\n" + dockerBody
-	if runtime.GOOS == "windows" {
-		// Windows PATH resolution only matches PATHEXT names, so a .bat shim
-		// launches the POSIX fake and shadows any real docker.exe. cmd and msys
-		// mangle quote-bearing arguments in %*, so the shim hands the raw
-		// argument tail over in the environment and the script re-splits it.
-		docker = "#!/bin/sh\nset -- $NOCA_DOCKER_ARGS\n" + dockerBody
-	}
-	tagsPath := filepath.Join(dockerDir, "tags")
-	imageID := "sha256:" + strings.Repeat("a", 64)
-	t.Setenv("DOCKER_TAGS", tagsPath)
-	t.Setenv("IMAGE_ID", imageID)
-	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte(docker), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if runtime.GOOS == "windows" {
-		shim := "@echo off\r\nset \"NOCA_DOCKER_ARGS=%*\"\r\nsh \"%~dp0docker\"\r\n"
-		if err := os.WriteFile(filepath.Join(dockerDir, "docker.bat"), []byte(shim), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	tagsPath, imageID := writeDockerFake(t)
 	packagePath := t.TempDir()
 	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNOCA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -344,6 +314,46 @@ esac
 	if !strings.Contains(strings.Join(args, "\n"), "--env\nNOCA_SKILLS_DIR=/app/skills\n") {
 		t.Fatalf("create args = %#v, missing workload skills directory", args)
 	}
+}
+
+// writeDockerFake installs a fake docker script (plus the Windows .bat shim
+// that launches it through msys sh) in a fresh directory that is placed
+// first on PATH, and returns the tags file path and the image ID the fake
+// reports for inspection.
+func writeDockerFake(t *testing.T) (tagsPath, imageID string) {
+	t.Helper()
+	dockerDir := t.TempDir()
+	dockerBody := `case "$1 $2" in
+  "build --tag") echo "$3" > "$DOCKER_TAGS" ;;
+  "image inspect")
+    echo "$5" >> "$DOCKER_TAGS"
+    printf '{"id":"%s","os":"linux","architecture":"arm64"}' "$IMAGE_ID" ;;
+  *) exit 1 ;;
+esac
+`
+	docker := "#!/bin/sh\n" + dockerBody
+	if runtime.GOOS == "windows" {
+		// Windows PATH resolution only matches PATHEXT names, so a .bat shim
+		// launches the POSIX fake and shadows any real docker.exe. cmd and msys
+		// mangle quote-bearing arguments in %*, so the shim hands the raw
+		// argument tail over in the environment and the script re-splits it.
+		docker = "#!/bin/sh\nset -- $NOCA_DOCKER_ARGS\n" + dockerBody
+	}
+	tagsPath = filepath.Join(dockerDir, "tags")
+	imageID = "sha256:" + strings.Repeat("a", 64)
+	t.Setenv("DOCKER_TAGS", tagsPath)
+	t.Setenv("IMAGE_ID", imageID)
+	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte(docker), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		shim := "@echo off\r\nset \"NOCA_DOCKER_ARGS=%*\"\r\nsh \"%~dp0docker\"\r\n"
+		if err := os.WriteFile(filepath.Join(dockerDir, "docker.bat"), []byte(shim), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return tagsPath, imageID
 }
 
 func TestRunStreamsAndCapturesOutput(t *testing.T) {

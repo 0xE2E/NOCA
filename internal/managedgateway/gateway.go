@@ -859,12 +859,8 @@ func validateCredentialSet(ctx context.Context, value Manifest) error {
 			return fmt.Errorf("gateway credential set is partial: %s is missing", path)
 		}
 		if privateFiles[path] {
-			broad, err := filePermissionsTooBroad(path, info)
-			if err != nil {
-				return fmt.Errorf("validate gateway private credential %s: %w", path, err)
-			}
-			if broad {
-				return fmt.Errorf("gateway private credential %s must not be group/world accessible", path)
+			if err := validatePrivateCredentialFile(path, info); err != nil {
+				return err
 			}
 		}
 	}
@@ -880,6 +876,13 @@ func validateCredentialSet(ctx context.Context, value Manifest) error {
 	if err != nil {
 		return fmt.Errorf("parse gateway server certificate: %w", err)
 	}
+	return validateServerCertificateHostnames(cert)
+}
+
+// validateServerCertificateHostnames verifies the gateway server
+// certificate carries SANs for host.openshell.internal, localhost, and
+// 127.0.0.1.
+func validateServerCertificateHostnames(cert *x509.Certificate) error {
 	if err := cert.VerifyHostname("host.openshell.internal"); err != nil {
 		return errors.New("gateway server certificate lacks host.openshell.internal SAN")
 	}
@@ -888,6 +891,19 @@ func validateCredentialSet(ctx context.Context, value Manifest) error {
 	}
 	if err := cert.VerifyHostname("127.0.0.1"); err != nil {
 		return errors.New("gateway server certificate lacks 127.0.0.1 SAN")
+	}
+	return nil
+}
+
+// validatePrivateCredentialFile rejects a private credential file whose
+// permissions are too broad for its group/world access class.
+func validatePrivateCredentialFile(path string, info os.FileInfo) error {
+	broad, err := filePermissionsTooBroad(path, info)
+	if err != nil {
+		return fmt.Errorf("validate gateway private credential %s: %w", path, err)
+	}
+	if broad {
+		return fmt.Errorf("gateway private credential %s must not be group/world accessible", path)
 	}
 	return nil
 }

@@ -150,7 +150,7 @@ func TestWindowsInstallerScriptsMirrorReleasePackaging(t *testing.T) {
 	t.Run("install.ps1", func(t *testing.T) {
 		script := readRepositoryFile(t, "scripts/install.ps1")
 		assertInstallerSPDXHeader(t, script)
-		for _, want := range []string{
+		assertScriptContainsAll(t, "install.ps1", script, []string{
 			"checksums.txt",
 			"Get-FileHash",
 			"-Algorithm SHA256",
@@ -173,11 +173,7 @@ func TestWindowsInstallerScriptsMirrorReleasePackaging(t *testing.T) {
 			// ';' and control characters are rejected in $InstallDir so a
 			// single validated segment is appended to the User PATH.
 			`$InstallDir -match '[\x00-\x1F;]'`,
-		} {
-			if !strings.Contains(script, want) {
-				t.Errorf("install.ps1 missing %q", want)
-			}
-		}
+		})
 		// goreleaser renders noca_<version>_windows_amd64.zip for windows.
 		if !regexp.MustCompile(`noca_[^\r\n]*windows_amd64\.zip`).MatchString(script) {
 			t.Error("install.ps1 must build the goreleaser Windows archive name noca_<version>_windows_amd64.zip")
@@ -195,7 +191,7 @@ func TestWindowsInstallerScriptsMirrorReleasePackaging(t *testing.T) {
 	t.Run("install-agent-skill.ps1", func(t *testing.T) {
 		script := readRepositoryFile(t, "scripts/install-agent-skill.ps1")
 		assertInstallerSPDXHeader(t, script)
-		for _, want := range []string{
+		assertScriptContainsAll(t, "install-agent-skill.ps1", script, []string{
 			"checksums.txt",
 			"Get-FileHash",
 			"-Algorithm SHA256",
@@ -213,16 +209,23 @@ func TestWindowsInstallerScriptsMirrorReleasePackaging(t *testing.T) {
 			// The inbox bsdtar under System32 is used, not whatever tar.exe
 			// resolves first on PATH.
 			`System32\tar.exe`,
-		} {
-			if !strings.Contains(script, want) {
-				t.Errorf("install-agent-skill.ps1 missing %q", want)
-			}
-		}
+		})
 		if strings.Contains(script, "Get-Command tar.exe") {
 			t.Error("install-agent-skill.ps1 must not resolve tar.exe through PATH via Get-Command")
 		}
 		assertVerifiedBeforeUnpack(t, script, "Get-FileHash", "& $TarPath -xzf")
 	})
+}
+
+// assertScriptContainsAll verifies script contains every wanted fragment,
+// naming scriptName in each failure message.
+func assertScriptContainsAll(t *testing.T, scriptName, script string, wants []string) {
+	t.Helper()
+	for _, want := range wants {
+		if !strings.Contains(script, want) {
+			t.Errorf("%s missing %q", scriptName, want)
+		}
+	}
 }
 
 func assertInstallerSPDXHeader(t *testing.T, script string) {

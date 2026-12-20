@@ -118,9 +118,11 @@ func TestSaveRegistryUses0600AndAtomicReplacement(t *testing.T) {
 		t.Fatalf("Open() before error = %v", err)
 	}
 	before, err := beforeFile.Stat()
-	beforeFile.Close()
 	if err != nil {
 		t.Fatalf("Stat() before error = %v", err)
+	}
+	if err := beforeFile.Close(); err != nil {
+		t.Fatalf("Close() before error = %v", err)
 	}
 
 	reg := Registry{Servers: map[string]RegistryServer{}}

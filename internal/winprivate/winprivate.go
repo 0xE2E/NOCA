@@ -232,14 +232,6 @@ func scanACEs(acl *windows.ACL, user *windows.SID) (bool, int) {
 	base := unsafe.Pointer(acl)
 	size := uintptr((*rawACL)(unsafe.Pointer(acl)).aclSize)
 	headerSize := uintptr(unsafe.Sizeof(windows.ACE_HEADER{}))
-	// sidOffset is the start of SidStart within an ACCESS_ALLOWED_ACE
-	// (ACE_HEADER 4 bytes + Mask 4 bytes).
-	sidOffset := uintptr(unsafe.Offsetof(windows.ACCESS_ALLOWED_ACE{}.SidStart))
-	// sidHeaderSize is the fixed Windows SID header: Revision (1 byte) +
-	// SubAuthorityCount (1 byte) + IdentifierAuthority (6 bytes).
-	const sidHeaderSize = 8
-	// maxSubAuthorities is SID_MAX_SUB_AUTHORITIES.
-	const maxSubAuthorities = 15
 	offset := uintptr(unsafe.Sizeof(*acl))
 	grants := 0
 	for range int(acl.AceCount) {
@@ -255,29 +247,10 @@ func scanACEs(acl *windows.ACL, user *windows.SID) (bool, int) {
 		}
 		switch header.AceType {
 		case windows.ACCESS_ALLOWED_ACE_TYPE:
-			aceSize := uintptr(header.AceSize)
-			// Every Windows ACE size is DWORD-aligned.
-			if aceSize%4 != 0 {
+			trustee, ok := allowedACETrustee(base, offset, size, header)
+			if !ok {
 				return false, grants
 			}
-			// The fixed ACE body and the fixed SID header must fit inside
-			// the declared ACE before SidStart is dereferenced.
-			if aceSize < sidOffset+sidHeaderSize {
-				return false, grants
-			}
-			subAuthCount := *(*uint8)(unsafe.Add(base, offset+sidOffset+1))
-			if subAuthCount > maxSubAuthorities {
-				return false, grants
-			}
-			sidLen := sidHeaderSize + 4*uintptr(subAuthCount)
-			if aceSize < sidOffset+sidLen {
-				return false, grants
-			}
-			if offset+sidOffset+sidLen > size {
-				return false, grants
-			}
-			body := (*windows.ACCESS_ALLOWED_ACE)(unsafe.Add(base, offset))
-			trustee := (*windows.SID)(unsafe.Pointer(&body.SidStart))
 			if !trustee.Equals(user) {
 				return false, grants
 			}
@@ -292,6 +265,44 @@ func scanACEs(acl *windows.ACL, user *windows.SID) (bool, int) {
 		offset += uintptr(header.AceSize)
 	}
 	return true, grants
+}
+
+// allowedACETrustee returns the trustee SID of the Access-Allowed ACE at
+// offset after validating alignment and that the fixed ACE body and the
+// complete SID fit inside both the ACE and the ACL. ok is false for any
+// truncated or malformed ACE.
+func allowedACETrustee(base unsafe.Pointer, offset, aclSize uintptr, header *windows.ACE_HEADER) (trustee *windows.SID, ok bool) {
+	aceSize := uintptr(header.AceSize)
+	// sidOffset is the start of SidStart within an ACCESS_ALLOWED_ACE
+	// (ACE_HEADER 4 bytes + Mask 4 bytes).
+	sidOffset := uintptr(unsafe.Offsetof(windows.ACCESS_ALLOWED_ACE{}.SidStart))
+	// sidHeaderSize is the fixed Windows SID header: Revision (1 byte) +
+	// SubAuthorityCount (1 byte) + IdentifierAuthority (6 bytes).
+	const sidHeaderSize = 8
+	// maxSubAuthorities is SID_MAX_SUB_AUTHORITIES.
+	const maxSubAuthorities = 15
+	// Every Windows ACE size is DWORD-aligned.
+	if aceSize%4 != 0 {
+		return nil, false
+	}
+	// The fixed ACE body and the fixed SID header must fit inside
+	// the declared ACE before SidStart is dereferenced.
+	if aceSize < sidOffset+sidHeaderSize {
+		return nil, false
+	}
+	subAuthCount := *(*uint8)(unsafe.Add(base, offset+sidOffset+1))
+	if subAuthCount > maxSubAuthorities {
+		return nil, false
+	}
+	sidLen := sidHeaderSize + 4*uintptr(subAuthCount)
+	if aceSize < sidOffset+sidLen {
+		return nil, false
+	}
+	if offset+sidOffset+sidLen > aclSize {
+		return nil, false
+	}
+	body := (*windows.ACCESS_ALLOWED_ACE)(unsafe.Add(base, offset))
+	return (*windows.SID)(unsafe.Pointer(&body.SidStart)), true
 }
 
 // matchesDefaultOwner reports whether owner is the token's default owner

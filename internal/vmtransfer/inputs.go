@@ -62,7 +62,13 @@ func RecordInput(directory, instance, destination, source string, sourceDirector
 	if err = f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(f.Name(), filename); err != nil {
+	return publishInputFile(f.Name(), filename)
+}
+
+// publishInputFile atomically renames the temporary upload file into its
+// final name and restricts the published file's permissions.
+func publishInputFile(temporary, filename string) error {
+	if err := os.Rename(temporary, filename); err != nil {
 		return err
 	}
 	return restrictPrivateFile(filename)

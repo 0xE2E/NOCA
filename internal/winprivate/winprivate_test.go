@@ -305,17 +305,26 @@ func TestDACLGrantsOnlyUserFailClosedAndBounds(t *testing.T) {
 	}
 
 	// A well-formed Access-Denied ACE is accepted but grants nothing.
-	{
-		sidLen := int(everyone.Len())
-		aceSize := uint16(acePrefix + uintptr(sidLen))
-		buf := make([]byte, aclHeaderSize+uintptr(aceSize))
-		synthACL(buf, 1, uint16(aclHeaderSize)+aceSize)
-		writeACEHeader(buf, aclHeaderSize, windows.ACCESS_DENIED_ACE_TYPE, aceSize)
-		writeSID(t, buf, aclHeaderSize+acePrefix, everyone)
-		private, grants := daclGrantsOnlyUser((*windows.ACL)(unsafe.Pointer(&buf[0])), user)
-		if !private || grants != 0 {
-			t.Fatalf("deny-only ACL: got (%t, %d), want (true, 0)", private, grants)
-		}
+	assertSyntheticDenyOnlyACLAccepted(t, user, everyone)
+}
+
+// assertSyntheticDenyOnlyACLAccepted verifies a synthetic ACL carrying a
+// well-formed Access-Denied ACE is accepted but grants nothing.
+func assertSyntheticDenyOnlyACLAccepted(t *testing.T, user, everyone *windows.SID) {
+	t.Helper()
+	aclHeaderSize := uintptr(unsafe.Sizeof(windows.ACL{}))
+	aceHeaderSize := uintptr(unsafe.Sizeof(windows.ACE_HEADER{}))
+	// ACCESS_ALLOWED_ACE prefix = ACE_HEADER + Mask + SidStart.
+	acePrefix := aceHeaderSize + unsafe.Sizeof(uint32(0))
+	sidLen := int(everyone.Len())
+	aceSize := uint16(acePrefix + uintptr(sidLen))
+	buf := make([]byte, aclHeaderSize+uintptr(aceSize))
+	synthACL(buf, 1, uint16(aclHeaderSize)+aceSize)
+	writeACEHeader(buf, aclHeaderSize, windows.ACCESS_DENIED_ACE_TYPE, aceSize)
+	writeSID(t, buf, aclHeaderSize+acePrefix, everyone)
+	private, grants := daclGrantsOnlyUser((*windows.ACL)(unsafe.Pointer(&buf[0])), user)
+	if !private || grants != 0 {
+		t.Fatalf("deny-only ACL: got (%t, %d), want (true, 0)", private, grants)
 	}
 }
 
