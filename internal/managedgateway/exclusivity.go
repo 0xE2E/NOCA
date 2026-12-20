@@ -555,7 +555,7 @@ func (m *Manager) serviceLoaded(ctx context.Context, manager, identity string) b
 }
 
 func removeManagedLink(path, root string) error {
-	target, err := os.Readlink(path)
+	target, err := readManagedLink(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -578,7 +578,7 @@ func installManagedLink(path, target, root string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	current, err := os.Readlink(path)
+	current, err := readManagedLink(path)
 	if err == nil {
 		if !filepath.IsAbs(current) {
 			current = filepath.Join(filepath.Dir(path), current)
@@ -595,7 +595,7 @@ func installManagedLink(path, target, root string) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("refuse to replace non-symlink service entry %s", path)
 	}
-	return os.Symlink(target, path)
+	return createManagedLink(target, path)
 }
 
 func containedPath(root, path string) bool {

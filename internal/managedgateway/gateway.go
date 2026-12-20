@@ -331,8 +331,7 @@ func (m Manifest) validateOwnedArtifacts() error {
 	if strings.TrimSpace(m.ServiceIdentity) == "" || !filepath.IsAbs(m.ServiceFile) {
 		return errors.New("incomplete managed gateway service identity")
 	}
-	dockerURL, err := url.Parse(m.DockerHost)
-	if err != nil || dockerURL.Scheme != "unix" || !filepath.IsAbs(dockerURL.Path) || strings.TrimSpace(m.DockerArchitecture) == "" {
+	if !validDockerHost(m.DockerHost) || strings.TrimSpace(m.DockerArchitecture) == "" {
 		return errors.New("invalid managed gateway Docker metadata")
 	}
 	return nil
@@ -500,6 +499,9 @@ func canonicalGatewayRoot(create bool) (string, error) {
 		if err := os.MkdirAll(root, 0o700); err != nil {
 			return "", err
 		}
+		if err := restrictPrivateDirectory(root); err != nil {
+			return "", err
+		}
 	}
 	realRoot, err := filepath.EvalSymlinks(root)
 	if err == nil {
@@ -557,7 +559,7 @@ func AtomicWrite(path string, data []byte, mode os.FileMode) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	if err := os.Chmod(dir, 0o700); err != nil {
+	if err := secureDirectory(dir); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(dir, ".gateway-*")
@@ -567,6 +569,10 @@ func AtomicWrite(path string, data []byte, mode os.FileMode) error {
 	tmp := f.Name()
 	defer func() { _ = os.Remove(tmp) }()
 	if err := f.Chmod(mode); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := restrictPrivateFile(tmp); err != nil {
 		_ = f.Close()
 		return err
 	}
@@ -584,12 +590,7 @@ func AtomicWrite(path string, data []byte, mode os.FileMode) error {
 	if err := os.Rename(tmp, path); err != nil {
 		return err
 	}
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = d.Close() }()
-	return d.Sync()
+	return syncDirectory(dir)
 }
 
 // AtomicCreate publishes a fully written file only if the destination does not
@@ -600,7 +601,7 @@ func AtomicCreate(path string, data []byte, mode os.FileMode) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	if err := os.Chmod(dir, 0o700); err != nil {
+	if err := secureDirectory(dir); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(dir, ".gateway-create-*")
@@ -610,6 +611,10 @@ func AtomicCreate(path string, data []byte, mode os.FileMode) error {
 	tmp := f.Name()
 	defer func() { _ = os.Remove(tmp) }()
 	if err := f.Chmod(mode); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := restrictPrivateFile(tmp); err != nil {
 		_ = f.Close()
 		return err
 	}
@@ -630,12 +635,7 @@ func AtomicCreate(path string, data []byte, mode os.FileMode) error {
 	if err := os.Remove(tmp); err != nil {
 		return err
 	}
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = d.Close() }()
-	return d.Sync()
+	return syncDirectory(dir)
 }
 
 func HashFile(path string) (string, error) {
@@ -645,18 +645,6 @@ func HashFile(path string) (string, error) {
 	}
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), nil
-}
-
-func DockerHost() (string, error) {
-	raw := strings.TrimSpace(os.Getenv("DOCKER_HOST"))
-	if raw == "" {
-		raw = "unix:///var/run/docker.sock"
-	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "unix" || !filepath.IsAbs(u.Path) {
-		return "", errors.New("DOCKER_HOST must be an absolute unix:// endpoint")
-	}
-	return "unix://" + filepath.Clean(u.Path), nil
 }
 
 func AllocatePort() (int, error) {
@@ -792,6 +780,9 @@ func (m *Manager) generateCertificates(ctx context.Context, value Manifest) erro
 	generated := value
 	generated.TLSDir = bootstrap
 	generated.JWTDir = filepath.Join(bootstrap, "jwt")
+	if err := secureGeneratedCredentials(generated); err != nil {
+		return fmt.Errorf("secure generated gateway credentials: %w", err)
+	}
 	if err := validateCredentialSet(ctx, generated); err != nil {
 		return fmt.Errorf("validate generated gateway credentials: %w", err)
 	}
@@ -809,6 +800,9 @@ func persistLegacyGeneratedCredentials(ctx context.Context, value Manifest, boot
 		return err
 	}
 	if err := os.MkdirAll(value.TLSDir, 0o700); err != nil {
+		return err
+	}
+	if err := restrictPrivateDirectory(value.TLSDir); err != nil {
 		return err
 	}
 	for _, name := range []string{"server", "client"} {
@@ -864,8 +858,14 @@ func validateCredentialSet(ctx context.Context, value Manifest) error {
 		if err != nil || !info.Mode().IsRegular() {
 			return fmt.Errorf("gateway credential set is partial: %s is missing", path)
 		}
-		if privateFiles[path] && info.Mode().Perm()&0o077 != 0 {
-			return fmt.Errorf("gateway private credential %s must not be group/world accessible", path)
+		if privateFiles[path] {
+			broad, err := filePermissionsTooBroad(path, info)
+			if err != nil {
+				return fmt.Errorf("validate gateway private credential %s: %w", path, err)
+			}
+			if broad {
+				return fmt.Errorf("gateway private credential %s must not be group/world accessible", path)
+			}
 		}
 	}
 	data, err := os.ReadFile(filepath.Join(value.TLSDir, "server", tlsCertificateFilename))
@@ -988,11 +988,15 @@ func ensureManagedDirectory(path string) error {
 	if err != nil {
 		return err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+	if linkedPath(info) || !info.IsDir() {
 		return fmt.Errorf("managed gateway directory path is not a directory: %s", path)
 	}
-	if info.Mode().Perm()&0o077 != 0 {
-		if err := os.Chmod(path, 0o700); err != nil {
+	broad, err := directoryPermissionsTooBroad(path, info)
+	if err != nil {
+		return fmt.Errorf("secure managed gateway directory %s: %w", path, err)
+	}
+	if broad {
+		if err := secureDirectory(path); err != nil {
 			return fmt.Errorf("secure managed gateway directory %s: %w", path, err)
 		}
 	}
@@ -1004,10 +1008,14 @@ func validatePlannedArtifact(artifact plannedGatewayArtifact) error {
 	if err != nil {
 		return err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
+	if linkedPath(info) || !info.Mode().IsRegular() {
 		return fmt.Errorf("managed gateway artifact is not a regular file: %s", artifact.Path)
 	}
-	if info.Mode().Perm()&0o077 != 0 {
+	broad, err := filePermissionsTooBroad(artifact.Path, info)
+	if err != nil {
+		return fmt.Errorf("validate managed gateway artifact %s: %w", artifact.Path, err)
+	}
+	if broad {
 		return fmt.Errorf("managed gateway artifact is group/world accessible: %s", artifact.Path)
 	}
 	got, err := HashFile(artifact.Path)
@@ -1515,6 +1523,13 @@ func (m *Manager) startService(ctx context.Context, v *Manifest, observed Servic
 	case "standalone":
 		return m.startStandalone(v)
 	case systemdUserManager:
+		if m.GOOS == "windows" {
+			// Windows has no systemd; entering startSystemdService would
+			// install a .config\systemd\user link (relative to the working
+			// directory when HOME is unset) before falling back to
+			// standalone, so start standalone directly.
+			return m.startStandalone(v)
+		}
 		return m.startSystemdService(ctx, v, found, managedRoot, root)
 	default:
 		return errors.New("unknown managed gateway service manager")
@@ -1684,8 +1699,15 @@ func launchStandaloneProcess(v *Manifest) (int, error) {
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return 0, err
 	}
+	if err := restrictPrivateDirectory(filepath.Dir(logPath)); err != nil {
+		return 0, err
+	}
 	log, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
+		return 0, err
+	}
+	if err := restrictPrivateFile(logPath); err != nil {
+		_ = log.Close()
 		return 0, err
 	}
 	defer func() { _ = log.Close() }()

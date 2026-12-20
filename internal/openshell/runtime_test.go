@@ -90,6 +90,7 @@ func TestResolveRuntimeRejectsUnsupportedPlatform(t *testing.T) {
 
 func TestEnsureBinaryDownloadsVerifiesAndExtracts(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	archive := makeArchive(t, "openshell", versionedScript("printf binary"))
 	checksum := sha256.Sum256(archive)
@@ -141,13 +142,20 @@ func TestEnsureBinaryDownloadsVerifiesAndExtracts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Stat() error = %v", err)
 	}
-	if got := info.Mode().Perm(); got != 0o700 {
-		t.Fatalf("binary permissions = %o, want 700", got)
+	// Windows has no per-file executable bits; 0700 keeps its owner write bit,
+	// which Windows reports as the ordinary writable 0666 mode.
+	wantPerm := os.FileMode(0o700)
+	if runtime.GOOS == "windows" {
+		wantPerm = 0o666
+	}
+	if got := info.Mode().Perm(); got != wantPerm {
+		t.Fatalf("binary permissions = %o, want %o", got, wantPerm)
 	}
 }
 
 func TestEnsureBinaryFailsChecksumMismatch(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	archive := makeArchive(t, "openshell", versionedScript("printf binary"))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -188,6 +196,7 @@ func TestEnsureBinaryFailsChecksumMismatch(t *testing.T) {
 
 func TestEnsureBinaryReusesCachedBinary(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
@@ -213,6 +222,7 @@ func TestEnsureBinaryReusesCachedBinary(t *testing.T) {
 
 func TestEnsureBinaryPreservesCacheWhenVersionProbeTimesOut(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	platform := "probe-timeout"
 	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, platform)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -244,6 +254,7 @@ func TestEnsureBinaryPreservesCacheWhenVersionProbeTimesOut(t *testing.T) {
 
 func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("NEMOCLAW_OPENSHELL_BIN", "")
 	argsPath := filepath.Join(t.TempDir(), "args")
 	t.Setenv("ARGS_FILE", argsPath)
@@ -264,8 +275,7 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 		asset:  Asset{Platform: platform},
 	}
 	dockerDir := t.TempDir()
-	docker := `#!/bin/sh
-case "$1 $2" in
+	dockerBody := `case "$1 $2" in
   "build --tag") echo "$3" > "$DOCKER_TAGS" ;;
   "image inspect")
     echo "$5" >> "$DOCKER_TAGS"
@@ -273,12 +283,26 @@ case "$1 $2" in
   *) exit 1 ;;
 esac
 `
+	docker := "#!/bin/sh\n" + dockerBody
+	if runtime.GOOS == "windows" {
+		// Windows PATH resolution only matches PATHEXT names, so a .bat shim
+		// launches the POSIX fake and shadows any real docker.exe. cmd and msys
+		// mangle quote-bearing arguments in %*, so the shim hands the raw
+		// argument tail over in the environment and the script re-splits it.
+		docker = "#!/bin/sh\nset -- $NOCA_DOCKER_ARGS\n" + dockerBody
+	}
 	tagsPath := filepath.Join(dockerDir, "tags")
 	imageID := "sha256:" + strings.Repeat("a", 64)
 	t.Setenv("DOCKER_TAGS", tagsPath)
 	t.Setenv("IMAGE_ID", imageID)
 	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte(docker), 0755); err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		shim := "@echo off\r\nset \"NOCA_DOCKER_ARGS=%*\"\r\nsh \"%~dp0docker\"\r\n"
+		if err := os.WriteFile(filepath.Join(dockerDir, "docker.bat"), []byte(shim), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	packagePath := t.TempDir()
@@ -324,6 +348,7 @@ esac
 
 func TestRunStreamsAndCapturesOutput(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
@@ -362,6 +387,7 @@ func TestRunStreamsAndCapturesOutput(t *testing.T) {
 
 func TestRunDoesNotAttachStdinForNonInteractiveCommands(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
@@ -391,6 +417,7 @@ func TestRunDoesNotAttachStdinForNonInteractiveCommands(t *testing.T) {
 
 func TestRunAttachesStdinForSandboxConnect(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
@@ -420,6 +447,7 @@ func TestRunAttachesStdinForSandboxConnect(t *testing.T) {
 
 func TestIsSandboxReadyUsesQuietStructuredGet(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	cacheDir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
@@ -489,6 +517,7 @@ func TestDeletionPollingCapturesOutput(t *testing.T) {
 func checkDeletionPollingOutput(t *testing.T, message string) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	dir := filepath.Join(os.Getenv("HOME"), ".noca", "openshell", Version, "darwin-arm64")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)

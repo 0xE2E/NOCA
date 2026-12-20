@@ -302,7 +302,7 @@ func (r *Runtime) installComponentOverride(ctx context.Context, cacheDir, path, 
 
 func (r *Runtime) validateCachedComponent(ctx context.Context, path, binaryName string, probeOnHost bool) (bool, error) {
 	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+	if err != nil || !info.Mode().IsRegular() || !hasExecutableBit(info) {
 		return false, nil
 	}
 	if probeOnHost {
@@ -414,12 +414,7 @@ func writeAtomicFile(path string, data []byte, mode os.FileMode) error {
 	if err := os.Rename(tmp, path); err != nil {
 		return err
 	}
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = d.Close() }()
-	return d.Sync()
+	return syncDirectory(dir)
 }
 
 func installCacheSymlink(cacheDir, binaryPath, target string) error {
@@ -441,12 +436,7 @@ func installCacheSymlink(cacheDir, binaryPath, target string) error {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("install OpenShell binary link: %w", err)
 	}
-	dir, err := os.Open(cacheDir)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = dir.Close() }()
-	return dir.Sync()
+	return syncDirectory(cacheDir)
 }
 
 func discoverExternalBinary(ctx context.Context, version, cachePath string, probeTimeout time.Duration) string {
@@ -455,10 +445,10 @@ func discoverExternalBinary(ctx context.Context, version, cachePath string, prob
 		candidates = append(candidates, explicit)
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		candidates = append(candidates, filepath.Join(home, ".local", "bin", "openshell"))
+		candidates = append(candidates, externalBinaryNames(filepath.Join(home, ".local", "bin"), "openshell")...)
 	}
 	if xdgBin := strings.TrimSpace(os.Getenv("XDG_BIN_HOME")); filepath.IsAbs(xdgBin) {
-		candidates = append(candidates, filepath.Join(xdgBin, "openshell"))
+		candidates = append(candidates, externalBinaryNames(xdgBin, "openshell")...)
 	}
 	if path, err := exec.LookPath("openshell"); err == nil {
 		candidates = append(candidates, path)
@@ -473,7 +463,7 @@ func discoverExternalBinary(ctx context.Context, version, cachePath string, prob
 		}
 		seen[resolved] = true
 		info, err := os.Stat(resolved)
-		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+		if err != nil || !info.Mode().IsRegular() || !hasExecutableBit(info) {
 			continue
 		}
 		err = binaryReportsVersionWithTimeout(ctx, resolved, version, probeTimeout)
@@ -510,7 +500,7 @@ func isConfirmedVersionMismatch(err error) bool {
 }
 
 func binaryReportsVersion(ctx context.Context, path, version string) error {
-	out, err := exec.CommandContext(ctx, path, "--version").CombinedOutput()
+	out, err := newCommand(ctx, path, "--version").CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("probe OpenShell binary %s: %w", path, err)
 	}
@@ -558,7 +548,7 @@ func (r *Runtime) RunWithInput(ctx context.Context, input io.Reader, args ...str
 	if err != nil {
 		return Result{}, err
 	}
-	command := exec.CommandContext(ctx, binary, args...)
+	command := newCommand(ctx, binary, args...)
 	command.Stdin = input
 	var stdout bytes.Buffer
 	command.Stdout = &stdout
@@ -581,7 +571,7 @@ func (r *Runtime) RunWithEnv(ctx context.Context, env map[string]string, args ..
 	if err != nil {
 		return Result{}, err
 	}
-	cmd := exec.CommandContext(ctx, binaryPath, args...)
+	cmd := newCommand(ctx, binaryPath, args...)
 	cmd.Env = os.Environ()
 	for key, value := range env {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -649,7 +639,7 @@ func (r *Runtime) CreateSandboxOwnedAtGatewayWithEnv(ctx context.Context, gatewa
 		args = append(args, "--label", key+"="+labels[key])
 	}
 	args = append(args, outputFlag, "json")
-	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd := newCommand(ctx, binary, args...)
 	cmd.Env = os.Environ()
 	for key, value := range env {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -736,7 +726,13 @@ func (r *Runtime) download(ctx context.Context, url string) ([]byte, error) {
 		return nil, err
 	}
 
-	resp, err := r.httpClient.Do(req)
+	// A hand-constructed Runtime may omit the client; ResolveRuntime always
+	// installs http.DefaultClient, so mirror that default here.
+	client := r.httpClient
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -878,21 +874,12 @@ func writeArchiveBinary(reader io.Reader, dstDir string) (string, error) {
 	return tmp, nil
 }
 
-func syncDirectory(path string) error {
-	dir, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = dir.Close() }()
-	return dir.Sync()
-}
-
 func (r *Runtime) runCommand(ctx context.Context, binary string, args ...string) (Result, error) {
 	return r.runCommandWithIO(ctx, binary, r.stdout, r.stderr, args...)
 }
 
 func (r *Runtime) runCommandWithIO(ctx context.Context, binary string, stdoutWriter, stderrWriter io.Writer, args ...string) (Result, error) {
-	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd := newCommand(ctx, binary, args...)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	if shouldAttachStdin(args) {
@@ -926,7 +913,7 @@ func (r *Runtime) createSandboxUntilReady(ctx context.Context, binary, id, packa
 	policyPath := filepath.Join(packagePath, "policy.yaml")
 	args := []string{"sandbox", "create", "--name", id, "--from", fromPath, "--policy", policyPath, "--no-tty", "--no-auto-providers", outputFlag, "json"}
 	args = append(args, sandboxEnvArgs(packagePath)...)
-	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd := newCommand(ctx, binary, args...)
 	cmd.Env = os.Environ()
 	for key, value := range env {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -1001,7 +988,7 @@ func (r *Runtime) buildSandboxImage(ctx context.Context, packagePath string, env
 		return "", fmt.Errorf("hash sandbox build context: %w", err)
 	}
 	image := "localhost/noca/agent:" + hash
-	cmd := exec.CommandContext(ctx, "docker", "build", "--tag", image, "--file", filepath.Join(packagePath, "Dockerfile"), packagePath)
+	cmd := newCommand(ctx, "docker", "build", "--tag", image, "--file", filepath.Join(packagePath, "Dockerfile"), packagePath)
 	cmd.Env = os.Environ()
 	for key, value := range env {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -1011,7 +998,7 @@ func (r *Runtime) buildSandboxImage(ctx context.Context, packagePath string, env
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("build sandbox image: %w", err)
 	}
-	inspect := exec.CommandContext(ctx, "docker", "image", "inspect", "--format", `{"id":"{{.Id}}","os":"{{.Os}}","architecture":"{{.Architecture}}"}`, image)
+	inspect := newCommand(ctx, "docker", "image", "inspect", "--format", `{"id":"{{.Id}}","os":"{{.Os}}","architecture":"{{.Architecture}}"}`, image)
 	inspect.Env = cmd.Env
 	data, err := inspect.Output()
 	if err != nil {

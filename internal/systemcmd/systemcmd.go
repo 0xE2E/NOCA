@@ -6,7 +6,6 @@ package systemcmd
 import (
 	"fmt"
 	"os"
-	"runtime"
 )
 
 var trustedLSOFPaths = []string{
@@ -72,7 +71,7 @@ func GitHubCLIPath() (string, error) {
 func trustedExecutablePath(name string, paths []string) (string, error) {
 	for _, path := range paths {
 		info, err := os.Stat(path)
-		if err == nil && info.Mode().IsRegular() && (runtime.GOOS == "windows" || info.Mode().Perm()&0o111 != 0) {
+		if err == nil && info.Mode().IsRegular() && hasExecutableBit(info) {
 			return path, nil
 		}
 	}

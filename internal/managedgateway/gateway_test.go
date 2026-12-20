@@ -16,6 +16,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -31,6 +32,23 @@ type fakeStateInspector struct {
 	listeners   []int
 	processes   map[int]ProcessState
 	err         error
+}
+
+// symlinkOrSkip installs a filesystem symlink, skipping the test when an
+// unprivileged Windows host denies symlink creation (ERROR_PRIVILEGE_NOT_HELD,
+// 1314) because SeCreateSymbolicLinkPrivilege and Developer Mode are absent.
+func symlinkOrSkip(t *testing.T, target, link string) {
+	t.Helper()
+	err := os.Symlink(target, link)
+	if err != nil && runtime.GOOS == "windows" {
+		var errno syscall.Errno
+		if errors.As(err, &errno) && errno == 1314 {
+			t.Skip("unprivileged Windows host cannot create symlinks (ERROR_PRIVILEGE_NOT_HELD)")
+		}
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 type fakeManagedRuntime struct {
@@ -260,6 +278,7 @@ func testOwnedManifest(t *testing.T, goos string) Manifest {
 	credentialStorageEnabled = func(string) bool { return false }
 	t.Cleanup(func() { credentialStorageEnabled = previous })
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	root := config.OpenShellGatewayDir()
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		t.Fatal(err)
@@ -442,6 +461,7 @@ func TestExistingStableLifecycleManifestsStillRoundTrip(t *testing.T) {
 func TestNewOwnedPersistsProvisioningManifestBeforeCredentialGeneration(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("DOCKER_HOST", "unix:///tmp/noca-test-docker.sock")
 	binDir := filepath.Join(home, "bin")
 	if err := os.MkdirAll(binDir, 0o700); err != nil {
@@ -497,6 +517,7 @@ func testNewOwnedResumeAfterArtifactInterruption(t *testing.T, failAt int) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("DOCKER_HOST", "unix:///tmp/noca-test-docker.sock")
 	runtime := artifactInterruptionRuntime(t, home)
 	inspector := &fakeStateInspector{alive: map[int]bool{}, processes: map[int]ProcessState{}}
@@ -615,6 +636,7 @@ func TestSaveNewDoesNotReplaceExistingManifest(t *testing.T) {
 
 func TestPreflightNewRefusesManifestlessGatewayStateWithoutMutation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	root, err := canonicalGatewayRoot(true)
 	if err != nil {
 		t.Fatal(err)
@@ -706,9 +728,7 @@ func TestLaunchdInventoryIncludesUnloadedManagedDefinition(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(manifest.ServiceFile, link); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, manifest.ServiceFile, link)
 	inspector := systemStateInspector{goos: "darwin", run: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
 		if out, ok := gatewayReadCommandFixture(name, args); ok {
 			return out, nil
@@ -733,6 +753,7 @@ func TestLaunchdInventoryIncludesUnloadedManagedDefinition(t *testing.T) {
 
 func TestSystemdInventoryFallsBackOnlyWhenUserManagerIsUnavailable(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	unavailable := systemStateInspector{goos: "linux", run: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
 		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
 			return out, nil
@@ -983,9 +1004,7 @@ func TestRemoveServiceAcceptsUnloadedInstalledDefinitionThenRemovesLink(t *testi
 	if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(manifest.ServiceFile, link); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, manifest.ServiceFile, link)
 	inspector := &fakeStateInspector{services: []ServiceState{state}, alive: map[int]bool{}, processes: map[int]ProcessState{}}
 	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
 		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
@@ -1639,6 +1658,7 @@ func TestRenderEnvAllowsAuthenticatedSandboxCallbacks(t *testing.T) {
 
 func TestRenderLaunchdServiceEscapesXMLValues(t *testing.T) {
 	t.Setenv("HOME", filepath.Join(t.TempDir(), "A&B <Test>"))
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	root := config.OpenShellGatewayDir()
 	v := Manifest{
 		GatewayBinary: filepath.Join(root, `bin & <gateway>`),
@@ -1724,10 +1744,16 @@ func TestRenderEnvQuotesSpecialPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Windows joins the SQLite path with backslashes, which systemd-style
+	// quoting then doubles; the slash form remains the Unix contract.
+	dbURL := `OPENSHELL_DB_URL="sqlite:/home/A B/data/openshell.db"`
+	if runtime.GOOS == "windows" {
+		dbURL = `OPENSHELL_DB_URL="sqlite:\\home\\A B\\data\\openshell.db"`
+	}
 	for _, want := range []string{
 		`DOCKER_HOST="unix:///tmp/docker socket"`,
 		`OPENSHELL_GATEWAY_CONFIG="/home/A B/gateway\"config"`,
-		`OPENSHELL_DB_URL="sqlite:/home/A B/data/openshell.db"`,
+		dbURL,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("gateway.env missing %q:\n%s", want, got)
@@ -1737,6 +1763,7 @@ func TestRenderEnvQuotesSpecialPaths(t *testing.T) {
 
 func TestManifestRejectsUnknownFieldsAndEscapingOwnedPaths(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	root := config.OpenShellGatewayDir()
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		t.Fatal(err)
@@ -1749,7 +1776,10 @@ func TestManifestRejectsUnknownFieldsAndEscapingOwnedPaths(t *testing.T) {
 		t.Fatalf("Load() error = %v, want unknown-field rejection", err)
 	}
 	now := time.Now().UTC()
-	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "noca-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.noca.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
+	// Outside paths must be absolute on every host OS; Windows requires a drive
+	// letter, so anchor them beside the gateway root instead of /tmp.
+	outside := filepath.Dir(root)
+	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "noca-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: filepath.Join(outside, "openshell"), CLIHash: strings.Repeat("a", 64), GatewayBinary: filepath.Join(outside, "gateway"), GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.noca.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: filepath.Join(outside, "escape.toml"), ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
 	if err := v.ValidateCompatible(); err == nil || !strings.Contains(err.Error(), "escapes") {
 		t.Fatalf("Validate() error = %v, want containment failure", err)
 	}
@@ -1795,15 +1825,15 @@ func TestCanonicalGatewayRootTreatsSymlinkedHomeAsSameRoot(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(realHome, ".noca", "openshell", "gateway"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(realHome, linkedHome); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, realHome, linkedHome)
 	t.Setenv("HOME", linkedHome)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	linkedRoot, err := canonicalGatewayRoot(false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", realHome)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	realRoot, err := canonicalGatewayRoot(false)
 	if err != nil {
 		t.Fatal(err)
@@ -1901,6 +1931,7 @@ func TestConfigurationPreflightFailureDoesNotLaunchGateway(t *testing.T) {
 
 func TestSystemdUnitEnvironmentSupportsInspectionAndSpecialPaths(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	root := config.OpenShellGatewayDir()
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		t.Fatal(err)
@@ -1941,5 +1972,56 @@ func TestSystemdUnitEnvironmentSupportsInspectionAndSpecialPaths(t *testing.T) {
 	installed := installedSystemdServices(nil)
 	if len(installed) != 1 || installed[0].Environment["OPENSHELL_REPLICA_ID"] != v.Name {
 		t.Fatalf("installed unit lost its managed identity: %+v", installed)
+	}
+}
+
+// A Windows gateway start must go straight to standalone: the systemd path
+// used to install a .config\systemd\user link (relative to the working
+// directory when HOME is unset) before falling back to standalone.
+func TestWindowsStartServiceGoesDirectlyToStandalone(t *testing.T) {
+	t.Setenv("NOCA_CREDENTIAL_ROOT", t.TempDir())
+	manifest := testOwnedManifest(t, "windows")
+	if manifest.ServiceManager != systemdUserManager {
+		t.Fatalf("planned service manager = %q, want systemd-user", manifest.ServiceManager)
+	}
+	// Reproduce the unset-HOME condition that made the stray link land in
+	// the working directory; NOCA_CREDENTIAL_ROOT keeps config paths stable.
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	workDir := t.TempDir()
+	t.Chdir(workDir)
+
+	var commands []string
+	launched := false
+	manager := Manager{
+		GOOS:         "windows",
+		saveManifest: func(Manifest) error { return nil },
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			commands = append(commands, command)
+			return nil, errors.New("systemctl unavailable")
+		},
+		launchStandaloneProcess: func(*Manifest) (int, error) {
+			launched = true
+			return 4242, nil
+		},
+	}
+	if err := manager.startService(context.Background(), &manifest, ServiceState{}, false); err != nil {
+		t.Fatal(err)
+	}
+	if !launched {
+		t.Fatal("standalone launch did not run")
+	}
+	if manifest.ServiceManager != "standalone" {
+		t.Fatalf("service manager = %q, want standalone", manifest.ServiceManager)
+	}
+	if manifest.ProcessID != 4242 {
+		t.Fatalf("process id = %d, want 4242", manifest.ProcessID)
+	}
+	if len(commands) != 0 {
+		t.Fatalf("startService ran commands %v, want none", commands)
+	}
+	stray := filepath.Join(workDir, ".config", "systemd", "user")
+	if _, err := os.Lstat(stray); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("stray %s exists after windows start: %v", stray, err)
 	}
 }
