@@ -37,7 +37,7 @@ NOTES = {
     "guardrail configure": "Requires the service to be stopped. Its endpoint is a direct API base including `/v1`; it is independent of task router aliases.",
     "guardrail stop": "Stops the service while router enforcement remains enabled. Protected requests fail closed until the service returns or checks are explicitly disabled.",
     "mcp relay": "Native autonomous sandboxes only. Ensures a managed worker when linked, or serves foreground discovery when unlinked. Uses the default registry.",
-    "credentials": "These protected-backend commands target Linux. References do not contain secret values. See [Credentials](/docs/docs/credentials) for backend and migration requirements.",
+    "credentials": "These protected-backend commands target Linux and Windows. On Windows the default backend is `windows-dpapi`; the options below show Linux defaults. References do not contain secret values. See [Credentials](/docs/docs/credentials) for backend and migration requirements.",
     "credentials read": "Requires `--raw` and explicitly reveals secret bytes to stdout.",
     "credentials delete": "Verify consumers before retirement. `--force` bypasses local reference checks; external and remote consumers require separate verification.",
 }

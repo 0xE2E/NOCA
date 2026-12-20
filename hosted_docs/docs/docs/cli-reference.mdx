@@ -82,7 +82,7 @@ Subcommands: `configure`, `delete`, `doctor`, `generations`, `inspect`, `migrate
 | --- | --- |
 | `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
-These protected-backend commands target Linux and Windows. References do not contain secret values. See [Credentials](/docs/docs/credentials) for backend and migration requirements.
+These protected-backend commands target Linux and Windows. On Windows the default backend is `windows-dpapi`; the options below show Linux defaults. References do not contain secret values. See [Credentials](/docs/docs/credentials) for backend and migration requirements.
 
 ### credentials configure
 
@@ -92,7 +92,7 @@ noca credentials configure [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--backend string` | windows-dpapi, secret-service, or systemd; existing stores cannot be silently switched (default "windows-dpapi" on Windows, "secret-service" elsewhere) |
+| `--backend string` | secret-service or systemd; existing stores cannot be silently switched (default "secret-service") |
 | `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.noca") |
 
 ### credentials delete
