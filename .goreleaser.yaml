@@ -18,14 +18,22 @@ builds:
     goos:
       - linux
       - darwin
+      - windows
     goarch:
       - amd64
       - arm64
+    # Windows packaging targets x64 only; arm64 stays Linux/macOS-only.
+    ignore:
+      - goos: windows
+        goarch: arm64
 
 archives:
   - id: default
     format: tar.gz
     name_template: "noca_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        format: zip
     files:
       - LICENSE
       - NOTICE

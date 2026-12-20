@@ -80,6 +80,7 @@ func runInstallerFixture(t *testing.T, fixture installerFixture, version, outcom
 	server := httptest.NewServer(installerHandler(archiveName, archive, checksums, outcome, version))
 	defer server.Close()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv(fixture.baseEnv, server.URL)
 	t.Setenv(fixture.tagEnv, version)
 	t.Setenv("NOCA_INSTALL_DIR", filepath.Join(home, "bin"))

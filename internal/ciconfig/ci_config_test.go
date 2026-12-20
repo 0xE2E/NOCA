@@ -670,7 +670,10 @@ func TestGoToolchainSecurityBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	match := regexp.MustCompile(`(?m)^go (\S+)$`).FindStringSubmatch(string(data))
+	// Windows checkouts may carry CRLF line endings; the multiline regex
+	// anchors on \n, so normalize before matching.
+	content := strings.ReplaceAll(string(data), "\r\n", "\n")
+	match := regexp.MustCompile(`(?m)^go (\S+)$`).FindStringSubmatch(content)
 	if len(match) != 2 {
 		t.Fatal("go.mod has no Go version directive")
 	}
