@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite" // Pure-Go driver keeps release builds CGO-free.
@@ -44,8 +46,7 @@ func OpenLedger(ctx context.Context, registry string) (*Ledger, error) {
 	if err = ensureLedgerFiles(path); err != nil {
 		return nil, err
 	}
-	u := url.URL{Scheme: "file", Path: filepath.ToSlash(path), RawQuery: "_pragma=busy_timeout(10000)&_pragma=secure_delete(ON)"}
-	db, err := sql.Open("sqlite", u.String())
+	db, err := sql.Open("sqlite", sqliteFileDSNForOS(runtime.GOOS, path))
 	if err != nil {
 		return nil, err
 	}
@@ -57,6 +58,33 @@ func OpenLedger(ctx context.Context, registry string) (*Ledger, error) {
 		return nil, err
 	}
 	return s, nil
+}
+
+// sqliteFileDSNForOS builds the SQLite file: DSN for path on goos.
+func sqliteFileDSNForOS(goos, path string) string {
+	const pragma = "_pragma=busy_timeout(10000)&_pragma=secure_delete(ON)"
+	slashPath := filepath.ToSlash(path)
+	if goos != "windows" {
+		u := url.URL{Scheme: "file", Path: slashPath, RawQuery: pragma}
+		return u.String()
+	}
+	// Windows: url.URL serializes a drive-letter path such as C:/dir/db as
+	// file://C:/dir/db, which SQLite parses as URI authority "C:" ("invalid
+	// uri authority"). A leading slash forces the file:///C:/dir/db form that
+	// SQLite accepts. UNC paths (//server/share/dir/db) instead use the
+	// standard file://server/share/dir/db authority form; a leading slash on
+	// the whole path would serialize as file://///server/..., so the UNC host
+	// is split into URL.Host explicitly. Paths such as the \\?\ extended
+	// prefix keep the leading-slash form.
+	if strings.HasPrefix(slashPath, "//") {
+		rest := slashPath[2:]
+		if idx := strings.Index(rest, "/"); idx > 0 && !strings.HasPrefix(rest, "?/") {
+			u := url.URL{Scheme: "file", Host: rest[:idx], Path: rest[idx:], RawQuery: pragma}
+			return u.String()
+		}
+	}
+	u := url.URL{Scheme: "file", Path: "/" + slashPath, RawQuery: pragma}
+	return u.String()
 }
 
 func ensureLedgerFiles(path string) error {

@@ -148,12 +148,7 @@ func WritePrivate(path string, data []byte) error {
 	if err := os.Rename(f.Name(), path); err != nil {
 		return ErrUnavailable
 	}
-	parent, err := os.Open(dir)
-	if err != nil {
-		return ErrUnavailable
-	}
-	defer func() { _ = parent.Close() }()
-	if err := parent.Sync(); err != nil {
+	if err := syncDirectory(dir); err != nil {
 		return ErrUnavailable
 	}
 	return nil

@@ -45,12 +45,7 @@ func (s *Store) ProtectFile(ctx context.Context, path, family, resource string) 
 	if err := os.Rename(temporary, path); err != nil {
 		return ErrDenied
 	}
-	parent, err := os.Open(dir)
-	if err != nil {
-		return ErrDenied
-	}
-	defer func() { _ = parent.Close() }()
-	return parent.Sync()
+	return syncProtectedDirectory(dir)
 }
 
 func (s *Store) ReleaseProtectedFile(path string) error {
