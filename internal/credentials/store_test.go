@@ -8,8 +8,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 )
 
@@ -146,6 +148,10 @@ func TestPrivateReadRejectsSymlinkWithoutChmoddingTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(target, link); err != nil {
+		var errno syscall.Errno
+		if runtime.GOOS == "windows" && errors.As(err, &errno) && errno == 1314 {
+			t.Skip("unprivileged Windows host cannot create symlinks (ERROR_PRIVILEGE_NOT_HELD)")
+		}
 		t.Fatal(err)
 	}
 	if _, err := ReadPrivate(link, true); err == nil {

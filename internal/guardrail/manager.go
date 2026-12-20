@@ -30,6 +30,13 @@ var dockerExecutablePath = systemcmd.DockerPath
 var hostUserIDs = func() (int, int) { return os.Getuid(), os.Getgid() }
 var credentialStorageEnabled = credentials.Enabled
 
+// runtimeCredentialEnabled reports whether runtime key materialization is
+// attempted for this store: secrets at rest still use credentialStorageEnabled,
+// but Materialize only works where a memory-backed runtime directory exists.
+func runtimeCredentialEnabled(root string) bool {
+	return credentials.RuntimeSupported() && credentialStorageEnabled(root)
+}
+
 var ErrCredentialMigrationRequired = errors.New("guardrail credential migration required: run noca credentials migrate")
 
 // SetCredentialStorageForTesting selects the explicit legacy adapter for tests
@@ -104,7 +111,7 @@ func (m Manager) Setup(ctx context.Context, python string, out, errOut io.Writer
 	if err := os.MkdirAll(m.Root, 0o700); err != nil {
 		return fmt.Errorf("create guardrail directory: %w", err)
 	}
-	if err := os.Chmod(m.Root, 0o700); err != nil {
+	if err := secureDirectory(m.Root); err != nil {
 		return fmt.Errorf("secure guardrail directory: %w", err)
 	}
 	if err := m.installPolicy(); err != nil {
@@ -546,7 +553,7 @@ func releaseFailedRuntimeCredential(prepared, started bool) {
 	}
 }
 func (m Manager) credentialArguments(key string, args []string) ([]string, []string, bool, error) {
-	if !credentialStorageEnabled(filepath.Dir(m.Root)) {
+	if !runtimeCredentialEnabled(filepath.Dir(m.Root)) {
 		return args, []string{"NVIDIA_API_KEY=" + key}, false, nil
 	}
 	file, err := credentials.Materialize("guardrail-api-key", []byte(key))
@@ -582,7 +589,7 @@ func secureGuardrailArguments(args []string, file string) []string {
 }
 
 func (m Manager) releaseStoppedRuntimeCredential(ctx context.Context) error {
-	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+	if runtimeCredentialEnabled(filepath.Dir(m.Root)) {
 		observed, err := inspectContainer(ctx)
 		if err != nil {
 			return err
@@ -598,7 +605,7 @@ func (m Manager) releaseStoppedRuntimeCredential(ctx context.Context) error {
 }
 
 func (m Manager) releaseRuntimeCredential() error {
-	if credentialStorageEnabled(filepath.Dir(m.Root)) {
+	if runtimeCredentialEnabled(filepath.Dir(m.Root)) {
 		return credentials.ReleaseRuntime("guardrail-api-key")
 	}
 	return nil

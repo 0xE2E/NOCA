@@ -246,14 +246,6 @@ func TestSetupFilesAndSavedKeyStayPrivate(t *testing.T) {
 	}
 }
 
-func assertMode(t *testing.T, path string, mode os.FileMode) {
-	t.Helper()
-	info, err := os.Stat(path)
-	if err != nil || info.Mode().Perm() != mode {
-		t.Fatalf("path %s: info=%v err=%v, want mode=%o", path, info, err, mode)
-	}
-}
-
 func TestSetupPreservesEditedPolicy(t *testing.T) {
 	m := Manager{Root: filepath.Join(t.TempDir(), "guardrails")}
 	if err := m.installPolicy(); err != nil {

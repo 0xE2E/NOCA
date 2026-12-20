@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"runtime"
 
 	"github.com/NVIDIA/NOCA/internal/credentials"
 	"github.com/NVIDIA/NOCA/internal/managedgateway"
@@ -69,6 +70,11 @@ func migrateOwnedCredentials(ctx context.Context, store *credentials.Store, agen
 	if err := credentials.MigrateOwned(ctx, store, agentConfig); err != nil {
 		return err
 	}
+	// Runtime key files are never materialized on Windows, so the gateway
+	// manifest never needs runtime credential preparation there.
+	if !credentials.RuntimeSupported() {
+		return nil
+	}
 	manifest := filepath.Join(store.Root, "openshell", "gateway", "manifest.yaml")
 	if _, err := os.Lstat(manifest); os.IsNotExist(err) {
 		return nil
@@ -107,7 +113,13 @@ func newCredentialConfigureCommand(store func() *credentials.Store) *cobra.Comma
 		}
 		return json.NewEncoder(cmd.OutOrStdout()).Encode(cfg)
 	}}
-	configure.Flags().String("backend", "secret-service", "secret-service or systemd; existing stores cannot be silently switched")
+	defaultBackend := "secret-service"
+	backendUsage := "secret-service or systemd; existing stores cannot be silently switched"
+	if runtime.GOOS == "windows" {
+		defaultBackend = "windows-dpapi"
+		backendUsage = "windows-dpapi, secret-service or systemd; existing stores cannot be silently switched"
+	}
+	configure.Flags().String("backend", defaultBackend, backendUsage)
 	return configure
 }
 

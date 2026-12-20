@@ -37,6 +37,18 @@ const MaxBytes = 1024 * 1024
 var referencePattern = regexp.MustCompile(`^ncu1:[a-f0-9]{32}:[a-z][a-z0-9_-]{0,31}:[a-f0-9]{64}:[a-f0-9]{32}$`)
 var familyPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
 
+// validBackendName accepts every backend name on every host. Reading
+// tolerates windows-dpapi everywhere so a copied store stays readable,
+// while Configure refuses to create such a store off Windows.
+func validBackendName(backend string) bool {
+	switch backend {
+	case "secret-service", "systemd", "windows-dpapi":
+		return true
+	default:
+		return false
+	}
+}
+
 type Backend interface {
 	Read(context.Context, string) ([]byte, error)
 	Create(context.Context, string, []byte) error
@@ -63,7 +75,10 @@ func ValidReference(ref string) bool { return referencePattern.MatchString(ref) 
 func (s *Store) Configure(ctx context.Context, backend string) (Config, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	if backend != "secret-service" && backend != "systemd" {
+	if !validBackendName(backend) {
+		return Config{}, ErrUnsupported
+	}
+	if backend == "windows-dpapi" && runtime.GOOS != "windows" {
 		return Config{}, ErrUnsupported
 	}
 	if err := EnsureDirectory(s.Root); err != nil {
@@ -115,7 +130,7 @@ func (s *Store) Configuration() (Config, error) {
 	if _, err := hex.DecodeString(cfg.Namespace); err != nil {
 		return Config{}, ErrCorrupt
 	}
-	if cfg.Backend != "secret-service" && cfg.Backend != "systemd" {
+	if !validBackendName(cfg.Backend) {
 		return Config{}, ErrUnsupported
 	}
 	return cfg, nil
@@ -126,12 +141,12 @@ func (s *Store) configured(ctx context.Context, create bool) (Config, Backend, e
 	if errors.Is(err, ErrMissing) && create {
 		backend := s.Backend
 		if backend == nil {
-			backend = newSecretService()
+			backend = newDefaultBackend(s.Root)
 		}
 		if err := backend.Probe(ctx); err != nil {
 			return Config{}, nil, err
 		}
-		cfg, err = s.Configure(ctx, "secret-service")
+		cfg, err = s.Configure(ctx, defaultBackendName())
 	}
 	if err != nil {
 		return Config{}, nil, err
@@ -145,6 +160,8 @@ func (s *Store) configured(ctx context.Context, create bool) (Config, Backend, e
 		backend = newSecretService()
 	case "systemd":
 		backend = &systemdBackend{Root: filepath.Join(s.Root, "encrypted-credentials")}
+	case "windows-dpapi":
+		backend = newDPAPIBackend(s.Root)
 	}
 	return cfg, backend, nil
 }
@@ -238,12 +255,24 @@ func randomID() (string, error) {
 	return hex.EncodeToString(value[:]), err
 }
 
-// Enabled is true by default on Linux. An explicit configured store also enables
+// Enabled is true by default on Linux and Windows, whose hosts now have a
+// native OS-backed credential store. An explicit configured store also enables
 // references on other hosts; there is no implicit plaintext backend.
 func Enabled(root string) bool {
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS == "linux" || runtime.GOOS == "windows" {
 		return true
 	}
 	_, err := os.Lstat(filepath.Join(root, "credential-store.json"))
 	return err == nil
 }
+
+// RuntimeSupported reports whether runtime key material can be memory-backed
+// on this host. Windows has no memory-backed runtime directory, so runtime key
+// files are never materialized there; other hosts keep their existing
+// behaviour.
+func RuntimeSupported() bool { return runtime.GOOS != "windows" }
+
+// RuntimeEnabled reports whether runtime materialization is attempted for the
+// store rooted at root: the credential store must be enabled and the host
+// must support a memory-backed runtime directory.
+func RuntimeEnabled(root string) bool { return RuntimeSupported() && Enabled(root) }
