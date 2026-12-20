@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import asdict
+import errno
 import json
 import os
 from pathlib import Path
@@ -34,6 +35,23 @@ TRANSITIONS = {
     "awaiting_input": {"planning", "running", "pausing", "paused", "failed", "stopped", "interrupted"},
     "interrupted": {"planning", "running", "awaiting_input", "failed", "stopped"},
 }
+
+
+def _lock_windows(handle) -> None:
+    """Hold the runner lock on Windows, which has no flock.
+
+    A non-blocking byte-range lock on the lock file gives the same exclusion
+    between processes and is released when the handle closes.
+    """
+    import msvcrt
+
+    handle.seek(0)
+    try:
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as error:
+        if error.errno in (errno.EACCES, errno.EDEADLK):
+            raise BlockingIOError(error.errno, "runner lock is held") from None
+        raise
 
 
 class StoreError(Exception):
@@ -227,14 +245,19 @@ class Store:
         try:
             import fcntl
         except ImportError:
-            raise StoreError("runner_platform_unsupported") from None
+            fcntl = None  # Windows: _lock_windows holds the runner lock instead.
+            if os.name != "nt":
+                raise StoreError("runner_platform_unsupported") from None
         handle = None
         token = uuid4().hex
         claimed = False
         try:
             try:
                 handle = (self.root / "runner.lock").open("a+b")
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if fcntl is not None:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                else:
+                    _lock_windows(handle)
             except BlockingIOError:
                 raise StoreError("runner_active", retryable=True) from None
             except OSError:

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import stat
 import sys
+import tempfile
 
 from .clients import ServiceError
 
@@ -20,6 +21,9 @@ OUTPUT_LIMIT = 1024 * 1024  # Per stream, retained in tool history.
 def task_workspace(identity: Path) -> Path:
     """The trusted executor workspace identifies the task, never a model argument."""
     key = hashlib.sha256(os.fsencode(identity.resolve())).hexdigest()
+    if os.name == 'nt':
+        # No /tmp or numeric uid; the per-user temp directory is already account-scoped.
+        return Path(tempfile.gettempdir()).resolve() / 'noca-agent' / key
     return Path('/tmp').resolve() / f'noca-agent-{os.getuid()}' / key
 
 
