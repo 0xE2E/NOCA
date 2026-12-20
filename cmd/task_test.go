@@ -52,6 +52,7 @@ func installSuccessfulTaskLinker(t *testing.T, sandboxID string) *fakeSandboxLin
 func installTaskSandboxRecord(t *testing.T, record sandbox.Record) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(record); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
@@ -115,6 +116,7 @@ func TestCodexUnlinkedStartAndResumeDoNotExecute(t *testing.T) {
 
 func TestTaskStartLaunchesHarnessCommand(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
@@ -168,6 +170,7 @@ func TestTaskStartLaunchesHarnessCommand(t *testing.T) {
 
 func TestTaskStartUsesCanonicalRunsDirOverStaleMetadata(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
@@ -240,6 +243,7 @@ func TestTaskEventsRejectsNonPositiveLimit(t *testing.T) {
 func TestTaskLogsReadsCodexSQLiteEvents(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	t.Cleanup(func() {
@@ -284,6 +288,7 @@ func TestTaskLogsReadsCodexSQLiteEvents(t *testing.T) {
 func TestTaskStopUsesHarnessCommand(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -502,6 +507,7 @@ func TestTaskClientRejectsIncompleteGatewayBinding(t *testing.T) {
 
 func TestTaskViewRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -515,6 +521,7 @@ func TestTaskViewRequiresLiteSandbox(t *testing.T) {
 
 func TestTaskSendRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -529,6 +536,7 @@ func TestTaskSendRequiresLiteSandbox(t *testing.T) {
 func TestTaskSendInvokesAgentLiteRequestWithDirectServiceFlags(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -573,6 +581,7 @@ func TestTaskSendInvokesAgentLiteRequestWithDirectServiceFlags(t *testing.T) {
 func TestTaskSendPassesLiteQueryParams(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -604,6 +613,7 @@ func TestTaskSendPassesLiteQueryParams(t *testing.T) {
 
 func TestTaskSendRejectsInvalidJSONBodyBeforeExec(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -629,6 +639,7 @@ func TestTaskSendRejectsInvalidJSONBodyBeforeExec(t *testing.T) {
 
 func TestTaskViewRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
 	defer func() { resolveGatewayRuntime = oldResolver }()
@@ -657,6 +668,7 @@ func TestTaskViewRequiresLinkedLiteSandbox(t *testing.T) {
 
 func TestTaskSendRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
 	defer func() { resolveGatewayRuntime = oldResolver }()
@@ -690,6 +702,7 @@ func TestTaskSendRequiresLinkedLiteSandbox(t *testing.T) {
 func TestTaskViewInvokesAgentLiteScreenshotRequest(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -724,6 +737,7 @@ func TestTaskViewInvokesAgentLiteScreenshotRequest(t *testing.T) {
 
 func TestTaskSessionStartRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -737,6 +751,7 @@ func TestTaskSessionStartRequiresLiteSandbox(t *testing.T) {
 
 func TestTaskSessionTerminateRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -750,6 +765,7 @@ func TestTaskSessionTerminateRequiresLiteSandbox(t *testing.T) {
 
 func TestTaskSessionStartRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
 	defer func() { resolveGatewayRuntime = oldResolver }()
@@ -779,6 +795,7 @@ func TestTaskSessionStartRequiresLinkedLiteSandbox(t *testing.T) {
 
 func TestTaskSessionTerminateRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
 	defer func() { resolveGatewayRuntime = oldResolver }()
@@ -809,6 +826,7 @@ func TestTaskSessionTerminateRequiresLinkedLiteSandbox(t *testing.T) {
 func TestTaskSessionStartInvokesAgentLiteStart(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -847,6 +865,7 @@ func TestTaskSessionStartInvokesAgentLiteStart(t *testing.T) {
 func TestTaskSessionStartPassesForceToAgentLiteStart(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -887,6 +906,7 @@ func TestTaskSessionStartPassesForceToAgentLiteStart(t *testing.T) {
 func TestTaskSessionTerminateInvokesAgentLiteTerminateWithDefaults(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
@@ -923,6 +943,7 @@ func TestTaskSessionTerminateInvokesAgentLiteTerminateWithDefaults(t *testing.T)
 
 func TestTaskSessionTerminateRejectsInvalidFlagsBeforeRuntime(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
@@ -945,6 +966,7 @@ func TestTaskSessionTerminateRejectsInvalidFlagsBeforeRuntime(t *testing.T) {
 func TestNativeLiteSandboxUsesAgentLiteCommands(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"ok":true,"data":{"status_code":200}}`}}
@@ -1232,6 +1254,7 @@ func TestLoginReturnsNotImplemented(t *testing.T) {
 func TestAgentSkillInstallWritesSelectedSkill(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	if err := agentSkillCmd.PersistentFlags().Set("agent", "codex"); err != nil {
 		t.Fatalf("Set(agent) error = %v", err)
 	}
@@ -1303,6 +1326,7 @@ func resetTaskSessionStatusFlags(t *testing.T) {
 func TestTaskSessionStatusUsesAgentLiteStatus(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"ok":true,"data":{"session_id":"s1","request_count":2}}`}}
@@ -1332,6 +1356,7 @@ func TestTaskSessionStatusUsesAgentLiteStatus(t *testing.T) {
 
 func TestTaskSessionStatusRejectsInvalidLimitBeforeRuntime(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {

@@ -14,7 +14,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/NVIDIA/NOCA/internal/openshell"
@@ -84,6 +86,10 @@ func TestUploadSkillValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.Symlink("/outside", filepath.Join(p, "linked")); err != nil {
+		var errno syscall.Errno
+		if runtime.GOOS == "windows" && errors.As(err, &errno) && errno == 1314 {
+			t.Skip("unprivileged Windows host cannot create symlinks (ERROR_PRIVILEGE_NOT_HELD)")
+		}
 		t.Fatal(err)
 	}
 	if err := validateUploadSkill(p, true); err == nil {

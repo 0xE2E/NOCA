@@ -21,6 +21,7 @@ import (
 
 func TestGuardrailConfigureUpdatesRouterWithoutEnablingIt(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	installFakeDockerForCommand(t)
 	mgr := guardrailManager()
 	configPath := filepath.Join(mgr.Root, "config.yaml")
@@ -61,6 +62,7 @@ func TestGuardrailConfigureUpdatesRouterWithoutEnablingIt(t *testing.T) {
 
 func TestGuardrailConfigureRejectsNVIDIAEndpointWithoutV1(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	installFakeDockerForCommand(t)
 	mgr := guardrailManager()
 	path := filepath.Join(mgr.Root, "config.yaml")
@@ -80,6 +82,7 @@ func TestGuardrailConfigureRejectsNVIDIAEndpointWithoutV1(t *testing.T) {
 
 func TestGuardrailDisablePreservesSettingsAndEnableRequiresRunningService(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	path := config.RouterConfigPath()
 	routerCfg, err := router.LoadConfig(path)
 	if err != nil {
@@ -114,6 +117,7 @@ func TestGuardrailDisablePreservesSettingsAndEnableRequiresRunningService(t *tes
 
 func TestGuardrailCommandsToggleRouterPolicy(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("NVIDIA_API_KEY", "test-key")
 	installFakeDockerForCommand(t)
 	mgr := guardrailManager()

@@ -6,6 +6,7 @@ package cmd
 import (
 	"context"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -24,6 +25,7 @@ func seedRouterConfig(t *testing.T, routes map[string]router.Route) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	cfgPath := filepath.Join(home, ".noca", "router.yaml")
 	cfg := router.Config{
@@ -163,6 +165,7 @@ func TestRouterRouteUpdateAliasCollisionIsRejected(t *testing.T) {
 
 func TestRouterProbeUsesManagedSandboxScope(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "probe", Mode: "managed", Workspace: "other"}); err != nil {
 		t.Fatal(err)
@@ -207,6 +210,7 @@ func TestRouterProbeUsesManagedSandboxScope(t *testing.T) {
 
 func TestRouterProbeRejectsBindingDriftBeforeStartingRouter(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "probe", Mode: "managed", GatewayName: "external", GatewayEndpoint: "https://external"}); err != nil {
 		t.Fatal(err)

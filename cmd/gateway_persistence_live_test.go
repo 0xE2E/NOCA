@@ -40,6 +40,7 @@ func TestLiveGatewayRestartPreservesSandbox(t *testing.T) {
 	defer cancel()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("AWS_ENV", "1")
 

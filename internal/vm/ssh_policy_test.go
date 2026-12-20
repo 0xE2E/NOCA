@@ -43,17 +43,29 @@ func TestManagedSSHBaselineParsesWithOpenSSH(t *testing.T) {
 	if err := os.WriteFile(keyPath, pem.EncodeToMemory(block), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// OpenSSH rejects key files whose access is broader than owner-only; on
+	// Windows the protected DACL is the 0600 equivalent.
+	if err := restrictPrivateFile(keyPath); err != nil {
+		t.Fatal(err)
+	}
 	configPath := filepath.Join(dir, "sshd_config")
 	baseline := fmt.Sprintf("Ciphers %s\nKexAlgorithms %s\nMACs %s\n", managedSSHCiphers, managedSSHKEX, managedSSHMACs)
 	if err := os.WriteFile(configPath, []byte(baseline), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := restrictPrivateFile(configPath); err != nil {
 		t.Fatal(err)
 	}
 	output, err := exec.Command(sshd, "-T", "-f", configPath, "-h", keyPath).CombinedOutput()
 	if err != nil {
 		t.Fatalf("sshd rejected baseline: %v: %s", err, output)
 	}
+	// Windows OpenSSH prints effective keywords with their configured
+	// casing (Ciphers, KexAlgorithms, Macs) and CRLF line endings; compare
+	// case- and line-ending-insensitively.
+	effective := strings.ReplaceAll(strings.ToLower(string(output)), "\r\n", "\n")
 	for _, line := range strings.Split(strings.TrimSpace(strings.ToLower(baseline)), "\n") {
-		if !strings.Contains(string(output), line+"\n") {
+		if !strings.Contains(effective, line+"\n") {
 			t.Errorf("effective sshd configuration is missing %q", line)
 		}
 	}
@@ -61,6 +73,7 @@ func TestManagedSSHBaselineParsesWithOpenSSH(t *testing.T) {
 
 func TestSSHInspectNegotiatesManagedBaselineWithoutRemoteCommands(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	signer := testSSHSigner(t)
 	host, port := startInspectSSHServer(t, signer)
 	if err := TrustHostKey(host, port, signer.PublicKey()); err != nil {
@@ -86,6 +99,7 @@ func TestSSHInspectNegotiatesManagedBaselineWithoutRemoteCommands(t *testing.T) 
 
 func TestSSHInspectRejectsUnexpectedPinnedHostKey(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	host, port := startInspectSSHServer(t, testSSHSigner(t))
 	if err := TrustHostKey(host, port, testSSHSigner(t).PublicKey()); err != nil {
 		t.Fatal(err)
@@ -119,6 +133,7 @@ func TestManagedSSHBaselineRejectsNonAEADCipher(t *testing.T) {
 
 func TestTrustHostKeyValidatesAddresses(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	key := testSSHSigner(t).PublicKey()
 	for _, host := range []string{"", "vm\nother", "*.example", "vm,other", "|1|hash", "[::1]"} {
 		if err := TrustHostKey(host, 22, key); err == nil {
@@ -237,6 +252,7 @@ func TestSSHInspectHonorsCancelledContext(t *testing.T) {
 
 func TestSSHInspectPrefersPinnedKeyOnMultiKeyServer(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)

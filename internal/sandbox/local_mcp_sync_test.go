@@ -57,7 +57,7 @@ func TestManagerSyncLocalMCPReconcilesChangedPolicyBeforeUploadingRegistry(t *te
 
 func TestManagerSyncLocalMCPUploadsValidatedPrivateSnapshot(t *testing.T) {
 	tempRoot := t.TempDir()
-	t.Setenv("TMPDIR", tempRoot)
+	setLocalMCPTempRoot(t, tempRoot)
 	registryPath := writeLocalMCPRegistry(t, validLocalMCPRegistryYAMLWithAuthorization(testAuthorizationSecret))
 	runtime := newLocalMCPSyncRuntime(t, "sbx_snapshot", registryPath)
 	runtime.tempRoot = tempRoot
@@ -101,8 +101,8 @@ func TestManagerSyncLocalMCPUploadsValidatedPrivateSnapshot(t *testing.T) {
 	if uploaded.Servers["documents"].Authorization != "" || uploaded.Servers["documents"].Relay == nil || uploaded.Servers["documents"].Relay.Server != "documents" {
 		t.Fatal("uploaded registry must use a credential-free relay route")
 	}
-	if len(runtime.uploadModes) != 1 || runtime.uploadModes[0] != 0o600 {
-		t.Fatalf("uploaded snapshot mode = %#o, want 0600", runtime.uploadModes)
+	if len(runtime.uploadPrivate) != 1 || !runtime.uploadPrivate[0] {
+		t.Fatal("uploaded snapshot is not 0600-private")
 	}
 	assertPathsRemoved(t, runtime.uploadSourcePaths)
 }
@@ -125,6 +125,7 @@ func TestManagerSyncLocalMCPUploadsEmptyRegistryBeforeStalePolicyRemoval(t *test
 func testEmptyLocalMCPDesiredState(t *testing.T, writeRegistry bool) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	if writeRegistry {
 		writeRegistryFile(t, registryPath, "servers: {}\n")
@@ -185,6 +186,7 @@ func TestManagerSyncLocalMCPRejectsInvalidRegistryBeforeRuntimeCalls(t *testing.
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
+			t.Setenv("USERPROFILE", os.Getenv("HOME"))
 			registryPath := config.MCPServersRegistryPath()
 			test.setup(t, registryPath)
 			runtime := newLocalMCPSyncRuntime(t, "sbx_invalid", registryPath)
@@ -225,8 +227,9 @@ func TestManagerSyncLocalMCPExactPolicySkipsApplyAndStillUploadsRegistry(t *test
 
 func TestManagerSyncLocalMCPNoEndpointsSkipsHostResolution(t *testing.T) {
 	tempRoot := t.TempDir()
-	t.Setenv("TMPDIR", tempRoot)
+	setLocalMCPTempRoot(t, tempRoot)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	runtime := newLocalMCPSyncRuntime(t, "sbx_no_endpoints", registryPath)
 	runtime.tempRoot = tempRoot
@@ -274,8 +277,9 @@ func TestManagerSyncLocalMCPWrapsRuntimeErrorsByStage(t *testing.T) {
 func testLocalMCPSyncRuntimeError(t *testing.T, test localMCPSyncErrorCase) {
 	t.Helper()
 	tempRoot := t.TempDir()
-	t.Setenv("TMPDIR", tempRoot)
+	setLocalMCPTempRoot(t, tempRoot)
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	if test.hasServers {
 		writeRegistryFile(t, registryPath, validLocalMCPRegistryYAML())
@@ -327,7 +331,7 @@ func TestManagerSyncLocalMCPRejectsInvalidRuntimeOutputWithoutLaterCalls(t *test
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			tempRoot := t.TempDir()
-			t.Setenv("TMPDIR", tempRoot)
+			setLocalMCPTempRoot(t, tempRoot)
 			registryPath := writeLocalMCPRegistry(t, validLocalMCPRegistryYAML())
 			runtime := newLocalMCPSyncRuntime(t, "sbx_output", registryPath)
 			runtime.tempRoot = tempRoot
@@ -355,6 +359,7 @@ func TestManagerSyncLocalMCPRejectsInvalidRuntimeOutputWithoutLaterCalls(t *test
 
 func TestManagerSyncLocalMCPRejectsNilEntryBeforeRegistryLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	if err := os.MkdirAll(registryPath, 0o700); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
@@ -379,7 +384,7 @@ func TestManagerSyncLocalMCPRejectsNilEntryBeforeRegistryLoad(t *testing.T) {
 
 func TestManagerSyncLocalMCPRetryConvergesAfterUploadFailure(t *testing.T) {
 	tempRoot := t.TempDir()
-	t.Setenv("TMPDIR", tempRoot)
+	setLocalMCPTempRoot(t, tempRoot)
 	registryPath := writeLocalMCPRegistry(t, validLocalMCPRegistryYAML())
 	runtime := newLocalMCPSyncRuntime(t, "sbx_retry_upload", registryPath)
 	runtime.tempRoot = tempRoot
@@ -418,6 +423,7 @@ func TestManagerSyncLocalMCPRetryConvergesAfterUploadFailure(t *testing.T) {
 
 func TestManagerSyncLocalMCPRetryConvergesAfterEmptyPolicyApplyFailure(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	runtime := newLocalMCPSyncRuntime(t, "sbx_retry_empty", registryPath)
 	runtime.policyOutput = policyCommandOutput(staleLocalMCPPolicyYAML())
@@ -448,6 +454,7 @@ func TestManagerSyncLocalMCPRetryConvergesAfterEmptyPolicyApplyFailure(t *testin
 func TestManagerSyncLocalMCPSerializesRegistrySnapshotsForSameSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	writeRegistryFile(t, registryPath, validLocalMCPRegistryYAML())
 
@@ -542,7 +549,7 @@ type localMCPSyncRuntime struct {
 	snapshotPathsSeen   []string
 	uploadSourcePaths   []string
 	uploadContents      [][]byte
-	uploadModes         []os.FileMode
+	uploadPrivate       []bool
 }
 
 type registrySyncRuntime struct {
@@ -669,7 +676,9 @@ func (f *localMCPSyncRuntime) Run(_ context.Context, args ...string) (openshell.
 		}
 		f.uploadSourcePaths = append(f.uploadSourcePaths, args[3])
 		f.uploadContents = append(f.uploadContents, content)
-		f.uploadModes = append(f.uploadModes, info.Mode().Perm())
+		// The snapshot is removed when SyncLocalMCP returns, so capture its
+		// platform privacy enforcement while the file still exists.
+		f.uploadPrivate = append(f.uploadPrivate, snapshotUploadIsPrivate(f.t, args[3], info))
 	}
 
 	var result openshell.Result
@@ -751,9 +760,19 @@ func (f *localMCPSyncRuntime) matchStage(args []string) string {
 	}
 }
 
+// setLocalMCPTempRoot pins the production temp root for registry snapshots.
+// os.TempDir consults TMPDIR on Unix and %TMP% on Windows; setting both keeps
+// the fixture identical on every platform (TMP is ignored on Unix).
+func setLocalMCPTempRoot(t *testing.T, dir string) {
+	t.Helper()
+	t.Setenv("TMPDIR", dir)
+	t.Setenv("TMP", dir)
+}
+
 func writeLocalMCPRegistry(t *testing.T, contents string) string {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registryPath := config.MCPServersRegistryPath()
 	writeRegistryFile(t, registryPath, contents)
 	return registryPath

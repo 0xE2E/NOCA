@@ -35,6 +35,7 @@ func testHostPublicKey(t *testing.T) []byte {
 
 func TestVMTrustPinsOnePublicKeyAndRejectsReplacement(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldOutput := output
 	output = "json"
 	t.Cleanup(func() { output = oldOutput })

@@ -345,7 +345,9 @@ func TestDashboardCSSMakes1x1GridFillViewport(t *testing.T) {
 		t.Fatalf("ReadFile(app.css) error = %v", err)
 	}
 
-	css := string(body)
+	// Windows checkouts may embed CRLF assets; the fragments anchor on \n,
+	// so normalize before comparing.
+	css := strings.ReplaceAll(string(body), "\r\n", "\n")
 	for _, fragment := range []string{
 		".app-shell {\n  min-height: 100vh;\n  display: grid;\n  grid-template-rows: auto minmax(0, 1fr) auto;",
 		".grid {\n  display: grid;\n  gap: 16px;\n  padding: 16px 20px 24px;\n  min-height: 0;\n  height: 100%;",

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -934,6 +935,7 @@ func TestManagerCreateManagedContinuesWithWarningWhenLocalMCPSyncFails(t *testin
 
 func TestManagerCreateManagedReconcilesMissingLocalMCPRegistryWithoutWarning(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	var syncStages []string
 	runtime := &fakeReadyRuntime{
@@ -1288,6 +1290,7 @@ func TestManagerCreateManagedRetainsRecoveryRecordForUnstructuredCreateOutput(t 
 func testUnstructuredCreateOutput(t *testing.T, stdout string) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeReadyRuntime{createResult: openshell.Result{Stdout: stdout}}
 	manager := NewManager(store, runtime, fakePackages{}, io.Discard)
@@ -1310,6 +1313,7 @@ func testUnstructuredCreateOutput(t *testing.T, stdout string) {
 
 func TestManagerCreateManagedRollsBackUnstructuredSuccessfulCreateAfterOwnedReadback(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1340,6 +1344,7 @@ func TestManagerCreateManagedRollsBackUnstructuredSuccessfulCreateAfterOwnedRead
 
 func TestManagerCreateManagedRollsBackNotReadyIdentity(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1370,6 +1375,7 @@ func TestManagerCreateManagedRollsBackNotReadyIdentity(t *testing.T) {
 
 func TestManagerCreateManagedRetriesReadbackWithCleanupContext(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1405,6 +1411,7 @@ func TestManagerCreateManagedRetriesReadbackWithCleanupContext(t *testing.T) {
 
 func TestManagerCreateManagedRefusesRollbackAfterObjectIdentityChanges(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1440,6 +1447,7 @@ func TestManagerCreateManagedRefusesRollbackAfterObjectIdentityChanges(t *testin
 
 func TestManagerCreateManagedRetainsVerifiedRecordWhenRollbackDeleteFails(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1475,6 +1483,7 @@ func TestManagerCreateManagedRetainsVerifiedRecordWhenRollbackDeleteFails(t *tes
 
 func TestManagerCreateManagedFinalizationPreservesConcurrentMetadata(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1512,6 +1521,7 @@ func TestManagerCreateManagedFinalizationPreservesConcurrentMetadata(t *testing.
 
 func TestManagerCreateManagedRetainsChangedGenerationAfterFinalizationFailure(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1564,6 +1574,7 @@ func finalizationFailureRuntime(store *Store, identity string) *fakeReadyRuntime
 
 func TestManagerCreateManagedPreflightsGatewayIdentityBeforeCreating(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &incompleteGatewayReadyRuntime{}
 	manager := NewManager(store, runtime, fakePackages{}, io.Discard)
@@ -1583,6 +1594,7 @@ func TestManagerCreateManagedPreflightsGatewayIdentityBeforeCreating(t *testing.
 
 func TestManagerCreateManagedRequiresImmutableOwnershipCreateSupport(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &unownedCreateRuntime{}
 	manager := NewManager(store, runtime, fakePackages{}, io.Discard)
@@ -1602,6 +1614,7 @@ func TestManagerCreateManagedRequiresImmutableOwnershipCreateSupport(t *testing.
 
 func TestManagerCreateManagedCleanupIgnoresCancelledCallerContext(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1654,6 +1667,7 @@ func cancelledCleanupRuntime(t *testing.T, identity string, callerCtx context.Co
 
 func TestManagerCreateManagedDoesNotDeleteForeignSameNameAfterCreateError(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1687,6 +1701,7 @@ func TestManagerCreateManagedDoesNotDeleteForeignSameNameAfterCreateError(t *tes
 
 func TestManagerCreateManagedTreatsMissingSandboxAsCompletedRollback(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	installationID, err := InstallationID()
 	if err != nil {
@@ -1717,6 +1732,7 @@ func TestManagerCreateManagedTreatsMissingSandboxAsCompletedRollback(t *testing.
 
 func TestManagerCreateManagedRefusesToReplaceIDInsertedAfterAllocation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	existing := Record{ID: "sbx_raced", State: "ready", LinkedVM: "vm-existing"}
 	runtime := &fakeReadyRuntime{}
@@ -1949,6 +1965,7 @@ func TestManagerListMatchesCompleteSandboxIdentity(t *testing.T) {
 
 func TestManagerListRecoversOnlySandboxOwnedByThisInstallation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	installationID, err := InstallationID()
 	if err != nil {
 		t.Fatalf("InstallationID() error = %v", err)
@@ -1994,6 +2011,7 @@ func TestManagerListRecoversOnlySandboxOwnedByThisInstallation(t *testing.T) {
 
 func TestManagerListMergesConcurrentRegistryMutations(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	installationID, err := InstallationID()
 	if err != nil {
 		t.Fatalf("InstallationID() error = %v", err)
@@ -2316,11 +2334,13 @@ func (f *fakeRuntime) ManagedGatewayIdentity() (string, string) {
 }
 
 func (f *fakeRuntime) CreateSandboxOwnedWithEnv(ctx context.Context, id, packagePath string, _ map[string]string, _ map[string]string) (openshell.Result, error) {
+	// The fixture package path is a container-side POSIX path; joining it
+	// with filepath on Windows would rewrite /tmp to \tmp.
 	return f.Run(ctx,
 		"sandbox", "create",
 		"--name", id,
-		"--from", filepath.Join(packagePath, "Dockerfile"),
-		"--policy", filepath.Join(packagePath, "policy.yaml"),
+		"--from", path.Join(packagePath, "Dockerfile"),
+		"--policy", path.Join(packagePath, "policy.yaml"),
 	)
 }
 

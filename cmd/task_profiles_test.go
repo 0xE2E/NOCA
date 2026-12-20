@@ -13,6 +13,7 @@ import (
 
 func TestTaskModelProfilesUseProviderTypesAndCurrentRoutes(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	profiles, err := taskModelProfiles()
 	if err != nil || profiles != nil {
 		t.Fatal("missing router should leave explicit profiles alone", err)
@@ -51,6 +52,7 @@ func TestTaskModelProfilesRejectsInvalidRouterConfig(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
+			t.Setenv("USERPROFILE", os.Getenv("HOME"))
 			if err := os.MkdirAll(config.Dir(), 0700); err != nil {
 				t.Fatal(err)
 			}

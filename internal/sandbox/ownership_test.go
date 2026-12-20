@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 
 func TestInstallationIDConcurrentFirstUseReturnsOnePersistentIdentity(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	const callers = 64
 	start := make(chan struct{})
@@ -82,6 +84,7 @@ func (r *blockingOwnedRuntime) Run(_ context.Context, args ...string) (openshell
 
 func TestCreateManagedPersistsCreatingIntentBeforeWaitingForReady(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	entered := make(chan struct{})
 	release := make(chan struct{})
 	rt := &blockingOwnedRuntime{entered: entered, release: release}

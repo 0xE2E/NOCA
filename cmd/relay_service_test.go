@@ -15,6 +15,7 @@ import (
 
 func TestSyncSkipsSandboxesWithoutManagedRelay(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(configPathSandboxes())
 	for _, record := range []sandbox.Record{
 		{ID: "unlinked", AgentRuntime: sandboxpkg.RuntimeNative},
@@ -38,6 +39,7 @@ func TestSyncSkipsSandboxesWithoutManagedRelay(t *testing.T) {
 
 func TestRelayWatchIgnoresMCPChangesAndStopsOnlyDeletedSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	registry := config.MCPServersRegistryPath()
 	if err := os.MkdirAll(filepath.Dir(registry), 0700); err != nil {
 		t.Fatal(err)

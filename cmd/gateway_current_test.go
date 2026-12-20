@@ -139,6 +139,7 @@ func (w *gatewayDestroySignalWriter) Write(p []byte) (int, error) {
 
 func TestGatewayStopIsIdempotentWhenManifestIsAlreadyStopped(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalLoad, originalService := loadGatewayManifest, gatewayServiceManager
 	defer func() {
 		loadGatewayManifest = originalLoad
@@ -254,6 +255,7 @@ func TestOperationalRuntimeResolversRejectEveryNonRunningLifecycle(t *testing.T)
 
 func TestGatewaySelectRejectsTransitionalLifecycleBeforeRegistrationMutation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalLoad, originalResolve := loadGatewayManifest, resolveGatewayRuntime
 	t.Cleanup(func() { loadGatewayManifest, resolveGatewayRuntime = originalLoad, originalResolve })
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) {
@@ -280,6 +282,7 @@ func TestGatewaySelectRejectsTransitionalLifecycleBeforeRegistrationMutation(t *
 
 func TestGatewayStartIgnoresExternalRegistrationsAndCreatesManagedGateway(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
 		resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager = originalResolve, originalLoad, originalSave, originalService
@@ -321,6 +324,7 @@ func TestGatewayStartIgnoresExternalRegistrationsAndCreatesManagedGateway(t *tes
 
 func TestGatewayStartReusesOnlyManagedManifest(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
 		resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager = originalResolve, originalLoad, originalSave, originalService
@@ -355,6 +359,7 @@ func TestGatewayStartReusesOnlyManagedManifest(t *testing.T) {
 
 func TestGatewaySelectAcceptsOnlyManagedManifestName(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve, originalLoad := resolveGatewayRuntime, loadGatewayManifest
 	t.Cleanup(func() { resolveGatewayRuntime, loadGatewayManifest = originalResolve, originalLoad })
 	managed := managedgateway.Manifest{Name: "noca-owned", Endpoint: "https://127.0.0.1:18080", Ownership: managedgateway.OwnershipOwned, TLSDir: "/tmp/tls"}
@@ -383,6 +388,7 @@ func TestGatewaySelectAcceptsOnlyManagedManifestName(t *testing.T) {
 
 func TestGatewaySelectWaitsForDestroyAndCannotRecreateRegistration(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
@@ -504,6 +510,7 @@ func TestGatewayStatusAndInfoAreManifestScoped(t *testing.T) {
 func TestGatewayStopRestartPreservesSandboxRegistryIdentity(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
 		resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager = originalResolve, originalLoad, originalSave, originalService
@@ -547,6 +554,7 @@ func TestGatewayStopRestartPreservesSandboxRegistryIdentity(t *testing.T) {
 func TestGatewayDestroyDeletesEverySandboxAndRetainsCache(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
@@ -628,6 +636,7 @@ func requireRuntimeCalls(t *testing.T, history [][]string, wants ...string) {
 
 func TestGatewayDestroyRequiresYesAndRejectsRegistrationDriftWithoutMutation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve, originalLoad, originalService := resolveGatewayRuntime, loadGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
 		resolveGatewayRuntime, loadGatewayManifest, gatewayServiceManager = originalResolve, originalLoad, originalService
@@ -657,6 +666,7 @@ func TestGatewayDestroyRequiresYesAndRejectsRegistrationDriftWithoutMutation(t *
 
 func TestGatewayDestroyCancellationPerformsNoGatewayMutation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve, originalLoad, originalInteractive, originalPrompt := resolveGatewayRuntime, loadGatewayManifest, isInteractiveSession, promptForConfirmation
 	t.Cleanup(func() {
 		resolveGatewayRuntime, loadGatewayManifest, isInteractiveSession, promptForConfirmation = originalResolve, originalLoad, originalInteractive, originalPrompt
@@ -686,6 +696,7 @@ func TestGatewayDestroyCancellationPerformsNoGatewayMutation(t *testing.T) {
 
 func TestGatewayDestroyRestartsStoppedGatewayBeforeInventory(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
@@ -719,6 +730,7 @@ func TestGatewayDestroyRestartsStoppedGatewayBeforeInventory(t *testing.T) {
 
 func TestGatewayDestroyUsesObservedStoppedStateInsteadOfRunningManifest(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
@@ -749,6 +761,7 @@ func TestGatewayDestroyUsesObservedStoppedStateInsteadOfRunningManifest(t *testi
 
 func TestGatewayDestroyResumesRegistrationStageWithoutConfirmation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService, originalInteractive, originalPrompt := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager, isInteractiveSession, promptForConfirmation
 	t.Cleanup(func() {
@@ -791,6 +804,7 @@ func TestGatewayDestroyResumesRegistrationStageWithoutConfirmation(t *testing.T)
 
 func TestGatewayDestroySupersedesProvisioningWithoutCreatingRegistration(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
@@ -882,6 +896,7 @@ func TestGatewayDestroyFailuresRetainCurrentDurableStage(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
+			t.Setenv("USERPROFILE", os.Getenv("HOME"))
 			originalResolve, originalLoad, originalSave, originalService, originalPrompt := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager, promptForConfirmation
 			t.Cleanup(func() {
 				resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager, promptForConfirmation = originalResolve, originalLoad, originalSave, originalService, originalPrompt
@@ -915,6 +930,7 @@ func TestGatewayDestroyFailuresRetainCurrentDurableStage(t *testing.T) {
 
 func TestGatewayDestroyRetriesAfterRegistrationWasRemovedBeforeStageSave(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager
 	t.Cleanup(func() {
@@ -957,6 +973,7 @@ func TestGatewayDestroyRetriesAfterRegistrationWasRemovedBeforeStageSave(t *test
 
 func TestGatewayDestroyStateRemovalFailureRetainsFinalStage(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubGatewayDestroyOperation(t)
 	originalResolve, originalLoad, originalSave, originalService, originalRemove := resolveGatewayRuntime, loadGatewayManifest, saveGatewayManifest, gatewayServiceManager, removeGatewayState
 	t.Cleanup(func() {
@@ -982,6 +999,7 @@ func TestGatewayDestroyStateRemovalFailureRetainsFinalStage(t *testing.T) {
 
 func TestGatewayDestroyResumesFinalStateFromOperation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve := resolveGatewayRuntime
 	originalLoad := loadGatewayManifest
 	originalLoadOperation := loadGatewayDestroyOperation
@@ -1058,6 +1076,7 @@ func TestGatewayDestroyResumesFinalStateFromOperation(t *testing.T) {
 
 func TestGatewayDestroyRetainsOperationUntilStateRemovalSucceeds(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalResolve := resolveGatewayRuntime
 	originalLoad := loadGatewayManifest
 	originalLoadOperation := loadGatewayDestroyOperation
@@ -1120,6 +1139,7 @@ func TestGatewayDestroyRetainsOperationUntilStateRemovalSucceeds(t *testing.T) {
 
 func TestGatewayStatusAndStartRecognizeDestroyOperation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	originalLoad := loadGatewayManifest
 	originalLoadOperation := loadGatewayDestroyOperation
 	originalResolve := resolveGatewayRuntime
@@ -1257,6 +1277,7 @@ func TestGatewayStatusRendersLocalLifecycleWhenRuntimeIsUnavailable(t *testing.T
 
 func TestDeleteAllLiveSandboxesInventoriesEveryPageBeforeDeleting(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	items := make([]liveSandboxIdentity, 100)
 	for i := range items {
 		items[i] = liveSandboxIdentity{ID: fmt.Sprintf("obj-%d", i), Name: fmt.Sprintf("sandbox-%d", i), Workspace: "default", Phase: "ready"}
@@ -1290,6 +1311,7 @@ func TestDeleteAllLiveSandboxesInventoriesEveryPageBeforeDeleting(t *testing.T) 
 
 func TestDeleteAllLiveSandboxesReconcilesSandboxCreatedAfterInitialInventory(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.SaveRegistry([]sandbox.Record{{ID: "initial"}, {ID: "late"}}); err != nil {
 		t.Fatal(err)

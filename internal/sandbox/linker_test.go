@@ -21,6 +21,7 @@ import (
 
 func TestLinkRejectsObsoleteRuntimeBeforeMutation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	for _, agentRuntime := range []string{"", "legacy"} {
 		store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 		if err := store.UpsertSandbox(Record{ID: "sandbox", AgentRuntime: agentRuntime}); err != nil {
@@ -40,6 +41,7 @@ func TestLinkRejectsObsoleteRuntimeBeforeMutation(t *testing.T) {
 
 func TestCodexLinkAndUnlinkUseSharedServicesConfig(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	if err := store.UpsertSandbox(Record{ID: "codex", AgentRuntime: sandboxpkg.RuntimeCodex}); err != nil {
 		t.Fatal(err)
@@ -111,6 +113,7 @@ func TestLinkerLinkUpdatesRegistriesAndRewritesConfig(t *testing.T) {
 
 func TestLinkerLinkUploadsCAAndConfiguresHTTPSForTLSVM(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `base_host = "10.0.0.20"`}}
@@ -926,6 +929,7 @@ func TestLinkerUnlinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 
 func TestLinkerLinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	original := Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-serial-link"}
@@ -982,6 +986,7 @@ func TestLinkerLinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 
 func TestLinkerUnlinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	original := Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-serial-unlink", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}

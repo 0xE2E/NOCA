@@ -30,6 +30,7 @@ func TestLiveServiceLifecycle(t *testing.T) {
 		t.Skip("set NOCA_LIFECYCLE_TEST_VM to authorize a live lifecycle test")
 	}
 	t.Setenv("HOME", liveTestHome)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	home := liveTestHome
 	store := NewStore(filepath.Join(home, ".noca", "vms.yaml"))
 	v, e := store.Get(id)
@@ -448,6 +449,7 @@ func liveTestRecord(t *testing.T) Record {
 		t.Skip("live VM opt in")
 	}
 	t.Setenv("HOME", liveTestHome)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	v, err := NewStore(filepath.Join(liveTestHome, ".noca", "vms.yaml")).Get(id)
 	if err != nil {
 		t.Fatal(err)

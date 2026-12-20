@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -16,12 +15,14 @@ import (
 	"github.com/NVIDIA/NOCA/internal/openshell"
 	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
 	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/scriptsh"
 	"github.com/NVIDIA/NOCA/internal/vm"
 )
 
 // Execute the real config scripts and CA copies against a temporary sandbox.
 // Inject failures after mutations, including cancellation of the caller.
 type recoveryRuntime struct {
+	t          *testing.T
 	dir        string
 	policy     *policyMemoryRuntime
 	failStage  string
@@ -56,7 +57,7 @@ func (r *recoveryRuntime) Run(ctx context.Context, args ...string) (openshell.Re
 		script := strings.ReplaceAll(args[len(args)-1], sandboxcfg.ConfigPath, filepath.Join(r.dir, "config.toml"))
 		script = strings.ReplaceAll(script, sandboxcfg.ServiceTLSCAPath, filepath.Join(r.dir, "ca.pem"))
 		var out []byte
-		out, err = exec.CommandContext(ctx, "sh", "-c", script).CombinedOutput()
+		out, err = scriptsh.Command(r.t, ctx, "-c", script).CombinedOutput()
 		result.Stdout = string(out)
 	}
 	if err == nil && !r.failed && r.failStage == stage {
@@ -72,6 +73,7 @@ func (r *recoveryRuntime) Run(ctx context.Context, args ...string) (openshell.Re
 func recoveryFixture(t *testing.T, agentRuntime string) (*Linker, *recoveryRuntime) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	dir := t.TempDir()
 	lite := agentRuntime == "lite"
 	if lite {
@@ -101,7 +103,7 @@ func recoveryFixture(t *testing.T, agentRuntime string) (*Linker, *recoveryRunti
 			t.Fatal(err)
 		}
 	}
-	runtime := &recoveryRuntime{dir: dir, policy: &policyMemoryRuntime{policy: files["policy.yaml"]}, primary: errors.New("injected operation failure")}
+	runtime := &recoveryRuntime{t: t, dir: dir, policy: &policyMemoryRuntime{policy: files["policy.yaml"]}, primary: errors.New("injected operation failure")}
 	linker := NewLinker(sandboxes, vms, runtime)
 	if _, err := linker.Link(t.Context(), "sandbox", "a"); err != nil {
 		t.Fatal(err)

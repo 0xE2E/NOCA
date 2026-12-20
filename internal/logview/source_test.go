@@ -133,6 +133,7 @@ func TestSimulatedSandboxLogSourceLoadReadsContainerAndExecutionLogs(t *testing.
 
 func TestManagedSandboxLogSourceLoadsHarnessLog(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: "codex", ActiveTaskID: "task-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -162,6 +163,7 @@ func TestManagedSandboxLogSourceLoadsHarnessLog(t *testing.T) {
 
 func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{
 		ID:                "demo",
@@ -283,6 +285,7 @@ func TestDecodeManagedExecutionEventsIgnoresNonStringEnvelopeTaskID(t *testing.T
 
 func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{
 		ID:                "demo",
@@ -314,6 +317,7 @@ func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 
 func TestManagedSandboxLogSourceLoadsCodexActiveTaskLogs(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: "codex", ActiveTaskID: "task-1", ActiveTaskRunsDir: "/runs"}); err != nil {
 		t.Fatal(err)
@@ -356,6 +360,7 @@ func TestManagedSandboxLogSourceWithoutActiveTask(t *testing.T) {
 func testManagedLogSourceWithoutActiveTask(t *testing.T, agentRuntime string, empty bool) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: agentRuntime}); err != nil {
 		t.Fatal(err)

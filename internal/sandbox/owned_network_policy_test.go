@@ -101,6 +101,7 @@ func TestOwnedPolicyCompositionRelinkAndUnlink(t *testing.T) {
 
 func TestRouterPolicyRepairPreservesVMAndMCPAndIsIdempotent(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	r := &policyMemoryRuntime{policy: `version: 1
 filesystem_policy: {read_only: [/usr]}
 network_policies:

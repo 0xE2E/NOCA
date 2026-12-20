@@ -5,11 +5,31 @@ package sandboxpkg
 
 import (
 	"os/exec"
+	"runtime"
 	"testing"
 )
 
+// pythonCommand selects a Python interpreter. Windows installs commonly
+// expose it as "python" rather than "python3", so fall back to it there.
+func pythonCommand(t *testing.T) string {
+	t.Helper()
+	names := []string{"python3"}
+	if runtime.GOOS == "windows" {
+		names = append(names, "python")
+	}
+	for _, name := range names {
+		if path, err := exec.LookPath(name); err == nil {
+			return path
+		}
+	}
+	t.Fatalf("no Python interpreter found among %v", names)
+	return ""
+}
+
 func TestCodexSignalAdapterPreservesChildCleanup(t *testing.T) {
-	const script = `import runpy, signal
+	const script = `import runpy, signal, types
+if not hasattr(signal, "SIGKILL"):
+    signal = types.SimpleNamespace(SIGKILL=9, SIGTERM=signal.SIGTERM)
 adapt=runpy.run_path('assets/prepare_codex_runtime.py')['adapt']
 source='''def stop(process, child, force):
     child.create_time()
@@ -46,7 +66,7 @@ for invalid in ('',source+source,source.replace('child.create_time()', 'pass')):
         continue
     raise AssertionError('unexpected source accepted')
 `
-	output, err := exec.Command("python3", "-c", script).CombinedOutput()
+	output, err := exec.Command(pythonCommand(t), "-c", script).CombinedOutput()
 	if err != nil {
 		t.Fatalf("Codex signal adaptation: %v\n%s", err, output)
 	}

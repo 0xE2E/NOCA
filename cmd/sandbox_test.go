@@ -144,6 +144,7 @@ func TestSandboxLogCommandReturnsRunnerError(t *testing.T) {
 
 func TestRunSandboxLogViewerUsesManagedManifestScopeForEveryLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "logs", Mode: "managed", Workspace: "other"}); err != nil {
 		t.Fatal(err)
@@ -192,6 +193,7 @@ func TestRunSandboxLogViewerUsesManagedManifestScopeForEveryLoad(t *testing.T) {
 
 func TestRunSandboxLogViewerRejectsManagedBindingDrift(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "logs", Mode: "managed", GatewayName: "external", GatewayEndpoint: "https://external"}); err != nil {
 		t.Fatal(err)
@@ -353,6 +355,7 @@ func TestSandboxMCPSyncReportsRestartFailure(t *testing.T) {
 func TestSandboxToolsRunsNOCAAgentCatalogForFullSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	registryPath := config.MCPServersRegistryPath()
 	if err := os.MkdirAll(filepath.Dir(registryPath), 0o700); err != nil {
@@ -404,6 +407,7 @@ func TestSandboxToolsRunsNOCAAgentCatalogForFullSandbox(t *testing.T) {
 func TestSandboxToolsRunsNOCAAgentCatalogForLiteSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lite: true, AgentRuntime: sandboxpkg.RuntimeNative}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
@@ -484,6 +488,7 @@ func TestSandboxCreateCommandExposesNameFlag(t *testing.T) {
 
 func TestSandboxCreateSerializesWithGatewayDestroyMutation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	oldFactory := newSandboxLifecycleManager
 	oldPostCreateLink := postCreateSandboxVMLink
 	t.Cleanup(func() {
@@ -817,6 +822,7 @@ func TestSandboxCreatePassesPullPolicyToLifecycleManager(t *testing.T) {
 
 func TestSandboxCreateSkipVerificationFlagReachesLifecycleManager(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("AWS_ENV", "")
 	oldFactory, oldPostCreateLink := newSandboxLifecycleManager, postCreateSandboxVMLink
 	t.Cleanup(func() {
@@ -1520,6 +1526,7 @@ func TestSandboxUnlinkDelegatesToLinker(t *testing.T) {
 
 func TestProductionSandboxLinkerResolvesRecordWorkspaceScope(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	record := sandbox.Record{ID: "sbx-linked", Mode: "managed", Workspace: "other"}
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(record); err != nil {
@@ -1552,6 +1559,7 @@ func TestProductionSandboxLinkerResolvesRecordWorkspaceScope(t *testing.T) {
 
 func TestSandboxEditEnablesParserAndPersistsFlag(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
@@ -1596,6 +1604,7 @@ func TestSandboxEditEnablesParserAndPersistsFlag(t *testing.T) {
 
 func TestSandboxEditDisablesParserAndPersistsFlag(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
@@ -1630,6 +1639,7 @@ func TestSandboxEditDisablesParserAndPersistsFlag(t *testing.T) {
 
 func TestSandboxEditDoesNotPersistWhenRewriteFails(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()

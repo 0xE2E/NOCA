@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/NVIDIA/NOCA/internal/openshell"
+	"github.com/NVIDIA/NOCA/internal/scriptsh"
 )
 
 type configWriteRecorder struct{ args []string }
@@ -90,7 +91,7 @@ func TestFailedConfigFieldEditLeavesOriginalAndCleansTemporaryFiles(t *testing.T
 		t.Fatal(err)
 	}
 	script := strings.ReplaceAll(BuildNativeServicesRewriteScript("10.0.0.1", "", "", ""), ConfigPath, path)
-	if err := exec.CommandContext(t.Context(), "sh", "-c", script).Run(); err == nil {
+	if err := scriptsh.Command(t, t.Context(), "-c", script).Run(); err == nil {
 		t.Fatal("missing services section accepted")
 	}
 	data, err := os.ReadFile(path)

@@ -40,6 +40,7 @@ func newTestSSHPublicKey(t *testing.T) ssh.PublicKey {
 func TestManagedHostKeyCallbackPersistsFirstUse(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	key := newTestSSHPublicKey(t)
 	addr := "10.0.0.10:2222"
@@ -58,25 +59,14 @@ func TestManagedHostKeyCallbackPersistsFirstUse(t *testing.T) {
 		t.Fatalf("known_hosts contents = %q, want %q", string(contents), want)
 	}
 
-	info, err := os.Stat(config.KnownHostsPath())
-	if err != nil {
-		t.Fatalf("Stat() error = %v", err)
-	}
-	if got := info.Mode().Perm(); got != 0o600 {
-		t.Fatalf("known_hosts mode = %o, want %o", got, 0o600)
-	}
-	dirInfo, err := os.Stat(filepath.Dir(config.KnownHostsPath()))
-	if err != nil {
-		t.Fatalf("Stat(dir) error = %v", err)
-	}
-	if got := dirInfo.Mode().Perm(); got != 0o700 {
-		t.Fatalf("known_hosts dir mode = %o, want %o", got, 0o700)
-	}
+	assertPrivateMode(t, config.KnownHostsPath(), 0o600)
+	assertPrivateMode(t, filepath.Dir(config.KnownHostsPath()), 0o700)
 }
 
 func TestManagedHostKeyCallbackAcceptsRepeatedSameKey(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	key := newTestSSHPublicKey(t)
 	addr := "10.0.0.10:2222"
@@ -102,6 +92,7 @@ func TestManagedHostKeyCallbackAcceptsRepeatedSameKey(t *testing.T) {
 func TestManagedHostKeyCallbackRejectsMismatchedKey(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	addr := "10.0.0.10:2222"
 	firstKey := newTestSSHPublicKey(t)
@@ -132,6 +123,7 @@ func TestManagedHostKeyCallbackRejectsMismatchedKey(t *testing.T) {
 func TestSSHValidatorValidateUsesManagedHostKeyCallback(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	key := newTestSSHPublicKey(t)
 	addr := "10.0.0.10:2222"
@@ -164,6 +156,7 @@ func TestSSHValidatorValidateUsesManagedHostKeyCallback(t *testing.T) {
 func TestSSHDesktopProvisionerUsesManagedHostKeyCallback(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	key := newTestSSHPublicKey(t)
 	addr := "10.0.0.10:22"

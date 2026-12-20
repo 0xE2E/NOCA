@@ -48,10 +48,7 @@ func TestGenericMCPRegistrationLifecycle(t *testing.T) {
 	if reg.Servers["docs"].HeadersEnv["Authorization"] != "DOCS_AUTH" {
 		t.Fatal("missing header reference")
 	}
-	info, _ := os.Stat(path)
-	if info.Mode().Perm() != 0o600 {
-		t.Fatal(info.Mode())
-	}
+	assertRegistryFilePrivate(t, path)
 	out, err := runMCPTestCommand(t, newMCPListCommand(), path)
 	if err != nil || !strings.Contains(out, "docs\thttp\tSearch documentation") {
 		t.Fatalf("%s: %v", out, err)

@@ -30,6 +30,11 @@ func TestMain(m *testing.M) {
 		_ = os.RemoveAll(home)
 		os.Exit(1)
 	}
+	if err := os.Setenv("USERPROFILE", home); err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "set sandbox test home: %v\n", err)
+		_ = os.RemoveAll(home)
+		os.Exit(1)
+	}
 	code := m.Run()
 	_ = os.RemoveAll(home)
 	os.Exit(code)
@@ -37,6 +42,7 @@ func TestMain(m *testing.M) {
 
 func TestWithSandboxPolicyLockSerializesSameSandboxAndAllowsDifferentSandboxes(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	holderCtx, cancelHolder := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelHolder()
@@ -103,6 +109,7 @@ func TestWithSandboxPolicyLockSerializesSameSandboxAndAllowsDifferentSandboxes(t
 
 func TestWithSandboxPolicyLockCanceledWaitDoesNotExecuteCallback(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	holderCtx, cancelHolder := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelHolder()
@@ -158,6 +165,7 @@ func TestWithSandboxPolicyLockCanceledWaitDoesNotExecuteCallback(t *testing.T) {
 
 func TestWithSandboxPolicyLockWaitsForExternalFlock(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	lockPath := sandboxPolicyLockPath("sbx-external")
 	if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
@@ -197,6 +205,7 @@ func TestWithSandboxPolicyLockWaitsForExternalFlock(t *testing.T) {
 
 func TestSandboxPolicyLockUsesPrivateHashedPathAndPermissions(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	rawSandboxID := "../../sandbox/with credentials=distinctive-secret"
 	lockPath := sandboxPolicyLockPath(rawSandboxID)
 	wantDir := filepath.Join(config.Dir(), "policy-locks")
@@ -211,23 +220,11 @@ func TestSandboxPolicyLockUsesPrivateHashedPathAndPermissions(t *testing.T) {
 	}
 
 	err := withSandboxPolicyLock(context.Background(), rawSandboxID, func() error {
-		lockInfo, err := os.Stat(lockPath)
-		if err != nil {
-			return err
-		}
-		if got := lockInfo.Mode().Perm(); got != 0o600 {
-			t.Fatalf("lock file mode = %#o, want 0600", got)
-		}
+		assertPrivateMode(t, lockPath, 0o600)
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("withSandboxPolicyLock() error = %v", err)
 	}
-	dirInfo, err := os.Stat(wantDir)
-	if err != nil {
-		t.Fatalf("Stat(lock directory) error = %v", err)
-	}
-	if got := dirInfo.Mode().Perm(); got != 0o700 {
-		t.Fatalf("lock directory mode = %#o, want 0700", got)
-	}
+	assertPrivateMode(t, wantDir, 0o700)
 }

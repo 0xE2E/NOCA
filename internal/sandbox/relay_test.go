@@ -3,6 +3,7 @@ package sandbox
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 
 func TestLinkReconcilesRelayAfterConfiguration(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	machines := vm.NewFileStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	if err := store.UpsertSandbox(Record{ID: "sandbox", AgentRuntime: sandboxpkg.RuntimeNative, OpenShellObjectID: "instance"}); err != nil {

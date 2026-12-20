@@ -48,6 +48,7 @@ func TestRouterLogPath(t *testing.T) {
 func TestKnownHostsPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	got := KnownHostsPath()
 	want := filepath.Join(home, ".noca", "known_hosts")
@@ -59,6 +60,7 @@ func TestKnownHostsPath(t *testing.T) {
 func TestVMsPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	got := VMsPath()
 	want := filepath.Join(home, ".noca", "vms.yaml")
@@ -70,6 +72,7 @@ func TestVMsPath(t *testing.T) {
 func TestCredentialsPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	got := CredentialsPath()
 	want := filepath.Join(home, ".noca", "credentials.json")
@@ -81,6 +84,7 @@ func TestCredentialsPath(t *testing.T) {
 func TestServicePackagesCacheDir(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	got := ServicePackagesCacheDir()
 	want := filepath.Join(tmpHome, ".noca", "cache", "services")
@@ -92,6 +96,7 @@ func TestServicePackagesCacheDir(t *testing.T) {
 func TestMCPPaths(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 
 	tests := []struct {
 		name string
@@ -113,6 +118,7 @@ func TestMCPPaths(t *testing.T) {
 func TestOperationsDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	if got, want := OperationsDir(), filepath.Join(home, ".noca", "operations"); got != want {
 		t.Fatalf("OperationsDir() = %q, want %q", got, want)
 	}

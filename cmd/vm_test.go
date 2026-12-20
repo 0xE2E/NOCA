@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -25,6 +24,7 @@ import (
 	"github.com/NVIDIA/NOCA/internal/sandbox"
 	"github.com/NVIDIA/NOCA/internal/sandboxcfg"
 	"github.com/NVIDIA/NOCA/internal/sandboxpkg"
+	"github.com/NVIDIA/NOCA/internal/scriptsh"
 	"github.com/NVIDIA/NOCA/internal/vm"
 	"go.yaml.in/yaml/v3"
 )
@@ -974,6 +974,7 @@ func TestNewVMManagerUsesConfiguredServicePackageEndpoints(t *testing.T) {
 
 func TestNewVMManagerResetsSandboxThroughManagedManifestScope(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx-linked", AgentRuntime: sandboxpkg.RuntimeNative, Mode: "managed", Workspace: "other", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatal(err)
@@ -1028,6 +1029,7 @@ func TestVMRemovalUnlinksConfigAndPolicyForEveryRuntime(t *testing.T) {
 }
 
 type vmRemovalRuntime struct {
+	t                       *testing.T
 	path, policy, oldPolicy string
 	failPolicy, failed      bool
 	primary                 error
@@ -1053,13 +1055,14 @@ func (r *vmRemovalRuntime) run(args []string) (openshell.Result, error) {
 		return openshell.Result{}, nil
 	}
 	script := strings.ReplaceAll(args[len(args)-1], sandboxcfg.ConfigPath, r.path)
-	out, err := exec.Command("sh", "-c", script).CombinedOutput()
+	out, err := scriptsh.Command(r.t, context.Background(), "-c", script).CombinedOutput()
 	return openshell.Result{Stdout: string(out)}, err
 }
 
 func vmRemovalFixture(t *testing.T, agentRuntime string, failPolicy bool) (*vm.Manager, *vmRemovalRuntime) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	stubManagedGatewayManifest(t)
 	lite := agentRuntime == "lite"
 	if lite {
@@ -1080,7 +1083,7 @@ func vmRemovalFixture(t *testing.T, agentRuntime string, failPolicy bool) (*vm.M
 		t.Fatal(err)
 	}
 	policy := "version: 1\nnetwork_policies:\n  noca_vm_services:\n    endpoints:\n      - host: 10.0.0.10\n        port: 8000\n  noca_router:\n    endpoints:\n      - host: host.openshell.internal\n        port: 8090\n  custom:\n    endpoints:\n      - host: example.com\n        port: 443\n"
-	runtime := &vmRemovalRuntime{path: path, policy: policy, oldPolicy: policy, failPolicy: failPolicy, primary: errors.New("policy activation failed")}
+	runtime := &vmRemovalRuntime{t: t, path: path, policy: policy, oldPolicy: policy, failPolicy: failPolicy, primary: errors.New("policy activation failed")}
 	fake := &fakeGatewayRuntime{runFn: runtime.run}
 	originalResolve := resolveGatewayRuntime
 	t.Cleanup(func() { resolveGatewayRuntime = originalResolve })

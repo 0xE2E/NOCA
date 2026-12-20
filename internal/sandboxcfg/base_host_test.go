@@ -5,10 +5,11 @@ package sandboxcfg
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/NVIDIA/NOCA/internal/scriptsh"
 )
 
 func TestBuildServicesRewriteScriptAddsAuthFields(t *testing.T) {
@@ -278,7 +279,7 @@ func runParserRewriteScript(t *testing.T, input string, enabled bool) (string, s
 	}
 
 	script := strings.ReplaceAll(BuildParserEnabledRewriteScript(enabled), ConfigPath, configPath)
-	cmd := exec.Command("sh", "-lc", script)
+	cmd := scriptsh.Command(t, t.Context(), "-lc", script)
 	stdout, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("rewrite script failed: %v", err)
@@ -306,7 +307,7 @@ func runRewriteScript(t *testing.T, input, script string) (string, string) {
 	}
 
 	script = strings.ReplaceAll(script, ConfigPath, configPath)
-	cmd := exec.Command("sh", "-lc", script)
+	cmd := scriptsh.Command(t, t.Context(), "-lc", script)
 	stdout, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("rewrite script failed: %v", err)
