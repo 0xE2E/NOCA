@@ -76,6 +76,32 @@ After that, choose a task from the [repeatable examples](examples/demos/README.m
 
 For example, the photo colour-grading task applies the style of an original/edited reference pair to another image.
 
+## Native Windows (this fork)
+
+This fork's `feat/native-windows-support` branch makes the `noca` CLI build and run natively on Windows x64, without WSL2. It is groundwork for [NVIDIA/NOCA#64](https://github.com/NVIDIA/NOCA/issues/64) and is not part of an upstream release. Linux and macOS code paths are kept behind `_unix.go` files and behave as they do upstream.
+
+| Area | Status on Windows x64 |
+| --- | --- |
+| Credential store | Works. New `windows-dpapi` backend, the default on Windows: each secret is encrypted with DPAPI and bound to its reference. See [Credentials](hosted_docs/docs/docs/credentials.mdx). |
+| Private files | Works. Wherever Linux and macOS rely on `0600`/`0700`, Windows applies and verifies a protected, current-user-only ACL and rejects symlinks and reparse points. |
+| Model Router | Works. `noca router start`, `status` and `stop`, provider and route management, chat and streaming through an OpenAI-compatible endpoint. |
+| Packaging | `windows/amd64` zip in GoReleaser, plus [`scripts/install.ps1`](scripts/install.ps1) and [`scripts/install-agent-skill.ps1`](scripts/install-agent-skill.ps1) with SHA-256 verification. |
+| Agent (`agent/`) | The task store's runner lock and workspace path work on Windows. The sandbox write guard, command supervisor and MCP relay remain Linux-only. |
+| Sandboxes and managed gateway | Not available. They need OpenShell, which has no Windows build yet; `noca gateway start` says so. Docker Desktop `npipe://` endpoints are already validated for when it does. |
+| Guardrails | Not exercised end to end. On Windows the API key is stored with DPAPI and handed to `docker run` through the process environment instead of a memory-backed file. |
+
+Build it from a checkout with Go 1.26 or later:
+
+```powershell
+go build -o noca.exe .
+```
+
+```powershell
+.\noca.exe version
+```
+
+The fork publishes no releases, so `install.ps1` only works against a release that contains `noca_<version>_windows_amd64.zip` and `checksums.txt`.
+
 ## The agent
 
 The agent is a Python package in [`agent/`](agent/), built on [Pydantic AI](https://ai.pydantic.dev). It is published as the container image `ghcr.io/nvidia/noca`, which the CLI pulls and verifies when it creates a sandbox.
