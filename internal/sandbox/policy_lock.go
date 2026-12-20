@@ -101,7 +101,7 @@ func prepareSandboxPolicyLock(sandboxID string) (string, error) {
 	if err := os.MkdirAll(lockDir, 0o700); err != nil {
 		return "", fmt.Errorf("create lock directory: %w", err)
 	}
-	if err := os.Chmod(lockDir, 0o700); err != nil {
+	if err := restrictPolicyLockDirectory(lockDir); err != nil {
 		return "", fmt.Errorf("restrict lock directory permissions: %w", err)
 	}
 
@@ -109,7 +109,7 @@ func prepareSandboxPolicyLock(sandboxID string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("create lock file: %w", err)
 	}
-	if err := lockFile.Chmod(0o600); err != nil {
+	if err := restrictPolicyLockFile(lockFile); err != nil {
 		_ = lockFile.Close()
 		return "", fmt.Errorf("restrict lock file permissions: %w", err)
 	}

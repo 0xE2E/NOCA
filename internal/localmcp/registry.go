@@ -353,6 +353,9 @@ func WriteYAML0600(path string, v any) error {
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("close temporary YAML %q: %w", tmpPath, err)
 	}
+	if err := restrictPrivateFile(tmpPath); err != nil {
+		return fmt.Errorf("restrict temporary YAML %q: %w", tmpPath, err)
+	}
 	if err := os.Rename(tmpPath, path); err != nil {
 		return fmt.Errorf("rename temporary YAML %q to %q: %w", tmpPath, path, err)
 	}

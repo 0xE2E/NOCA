@@ -184,7 +184,7 @@ func (w *servicePackageEnsureWorkflow) downloadPackage(ctx context.Context) erro
 
 func (w *servicePackageEnsureWorkflow) publishVerifiedPair(archivePath, manifestPath string) error {
 	for _, path := range []string{archivePath, manifestPath} {
-		if err := os.Chmod(path, 0o600); err != nil {
+		if err := restrictPrivateFile(path); err != nil {
 			return fmt.Errorf("protect verified service package: %w", err)
 		}
 	}

@@ -41,12 +41,7 @@ func TestFirstLinkedTaskCreatesPrivateLaunchLock(t *testing.T) {
 	if err != nil || !handled || pid != 123 || !bound {
 		t.Fatalf("first linked launch: pid=%d handled=%v bound=%v err=%v", pid, handled, bound, err)
 	}
-	for name, mode := range map[string]os.FileMode{filepath.Dir(registry): 0o700, registry + ".launch.lock": 0o600} {
-		info, err := os.Stat(name)
-		if err != nil || info.Mode().Perm() != mode {
-			t.Fatalf("private launch state %s: info=%v err=%v", name, info, err)
-		}
-	}
+	assertPrivateState(t, map[string]os.FileMode{filepath.Dir(registry): 0o700, registry + ".launch.lock": 0o600})
 	if _, err := os.Stat(registry); !os.IsNotExist(err) {
 		t.Fatalf("launch unexpectedly created a registry: %v", err)
 	}

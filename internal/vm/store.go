@@ -178,6 +178,11 @@ func (s *Store) loadLocked() ([]Record, bool, error) {
 	if err != nil {
 		return nil, false, fmt.Errorf("read vm registry: %w", err)
 	}
+	// ReadPrivate tightens via mode bits; on Windows the platform seam also
+	// replaces the DACL so the tightening is observable.
+	if err := protectPrivateFile(s.path); err != nil {
+		return nil, false, fmt.Errorf("restrict vm registry: %w", err)
+	}
 
 	var file registryFile
 	if err := yaml.Unmarshal(data, &file); err != nil {
@@ -214,6 +219,9 @@ func (s *Store) readCredentialFileLocked() (credentialFile, error) {
 	}
 	if err != nil {
 		return credentialFile{}, fmt.Errorf("read vm credentials: %w", err)
+	}
+	if err := protectPrivateFile(s.credentialsPath); err != nil {
+		return credentialFile{}, fmt.Errorf("restrict vm credentials: %w", err)
 	}
 
 	var file credentialFile
@@ -272,7 +280,7 @@ func writeAtomicPrivateFile(path string, data []byte, label string) error {
 		_ = os.Remove(tmpName)
 	}()
 
-	if err := tmp.Chmod(0o600); err != nil {
+	if err := restrictPrivateFile(tmpName); err != nil {
 		_ = tmp.Close()
 		return fmt.Errorf("restrict temp %s permissions: %w", label, err)
 	}
@@ -294,7 +302,7 @@ func writeAtomicPrivateFile(path string, data []byte, label string) error {
 }
 
 func ensurePrivateDirectory(dir string) error {
-	return credentials.EnsureDirectory(dir)
+	return ensurePrivateRegistryDirectory(dir)
 }
 
 func (s *Store) List() ([]Record, error) {

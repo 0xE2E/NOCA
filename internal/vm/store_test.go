@@ -287,14 +287,7 @@ func TestStoreSaveUsesRestrictivePermissions(t *testing.T) {
 		t.Fatalf("Save() error = %v", err)
 	}
 
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatalf("Stat() error = %v", err)
-	}
-
-	if got := info.Mode().Perm(); got != 0o600 {
-		t.Fatalf("mode = %o, want 0600", got)
-	}
+	assertPrivateMode(t, path, 0o600)
 }
 
 func TestStoreSaveSeparatesAndHydratesCredentials(t *testing.T) {
@@ -396,15 +389,9 @@ func TestStoreLoadMigratesLegacyCredentials(t *testing.T) {
 		t.Fatalf("credentials.json does not contain migrated credentials:\n%s", credentialData)
 	}
 
-	for name, want := range map[string]os.FileMode{dir: 0o700, path: 0o600, filepath.Join(dir, "credentials.json"): 0o600} {
-		info, err := os.Stat(name)
-		if err != nil {
-			t.Fatalf("Stat(%s) error = %v", name, err)
-		}
-		if got := info.Mode().Perm(); got != want {
-			t.Fatalf("mode(%s) = %o, want %o", name, got, want)
-		}
-	}
+	assertPrivateMode(t, dir, 0o700)
+	assertPrivateMode(t, path, 0o600)
+	assertPrivateMode(t, filepath.Join(dir, "credentials.json"), 0o600)
 }
 
 func TestStoreLoadPrefersCredentialsFileDuringInterruptedMigration(t *testing.T) {
@@ -469,13 +456,7 @@ func TestStoreLoadTightensExistingFilePermissions(t *testing.T) {
 	}
 
 	for _, path := range []string{registryPath, credentialsPath} {
-		info, err := os.Stat(path)
-		if err != nil {
-			t.Fatalf("Stat(%s) error = %v", path, err)
-		}
-		if got := info.Mode().Perm(); got != 0o600 {
-			t.Fatalf("mode(%s) = %o, want 0600", path, got)
-		}
+		assertPrivateMode(t, path, 0o600)
 	}
 
 	gotRegistryData, err := os.ReadFile(registryPath)
@@ -534,27 +515,9 @@ func TestStoreSaveBootstrapsMissingDirectory(t *testing.T) {
 		t.Fatalf("Save() error = %v", err)
 	}
 
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatalf("Stat() error = %v", err)
-	}
-	if got := info.Mode().Perm(); got != 0o600 {
-		t.Fatalf("mode = %o, want 0600", got)
-	}
-	dirInfo, err := os.Stat(filepath.Dir(path))
-	if err != nil {
-		t.Fatalf("Stat(directory) error = %v", err)
-	}
-	if got := dirInfo.Mode().Perm(); got != 0o700 {
-		t.Fatalf("directory mode = %o, want 0700", got)
-	}
-	credentialsInfo, err := os.Stat(filepath.Join(filepath.Dir(path), "credentials.json"))
-	if err != nil {
-		t.Fatalf("Stat(credentials.json) error = %v", err)
-	}
-	if got := credentialsInfo.Mode().Perm(); got != 0o600 {
-		t.Fatalf("credentials mode = %o, want 0600", got)
-	}
+	assertPrivateMode(t, path, 0o600)
+	assertPrivateMode(t, filepath.Dir(path), 0o700)
+	assertPrivateMode(t, filepath.Join(filepath.Dir(path), "credentials.json"), 0o600)
 }
 
 func TestStoreUpsertRejectsDuplicateDisplayName(t *testing.T) {
@@ -695,14 +658,7 @@ func TestStoreSaveTightensExistingPermissions(t *testing.T) {
 		t.Fatalf("Save() error = %v", err)
 	}
 
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatalf("Stat() error = %v", err)
-	}
-
-	if got := info.Mode().Perm(); got != 0o600 {
-		t.Fatalf("mode = %o, want 0600", got)
-	}
+	assertPrivateMode(t, path, 0o600)
 }
 
 func TestStoreRejectsDuplicateDisplayName(t *testing.T) {

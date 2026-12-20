@@ -241,6 +241,9 @@ func (c *Client) launchWithBroker(ctx context.Context, target, taskID, runsDir s
 	if err := os.MkdirAll(filepath.Dir(c.MCPBroker.Registry), 0o700); err != nil {
 		return 0, true, fmt.Errorf("prepare MCP runtime launch lock: %w", err)
 	}
+	if err := secureLaunchState(filepath.Dir(c.MCPBroker.Registry), c.MCPBroker.Registry+".launch.lock"); err != nil {
+		return 0, true, fmt.Errorf("prepare MCP runtime launch lock: %w", err)
+	}
 	lock := flock.New(c.MCPBroker.Registry+".launch.lock", flock.SetPermissions(0o600))
 	locked, err := lock.TryLockContext(ctx, 100*time.Millisecond)
 	if err != nil || !locked {

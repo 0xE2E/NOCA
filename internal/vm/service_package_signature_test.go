@@ -18,7 +18,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/NVIDIA/NOCA/security"
@@ -170,6 +172,9 @@ func writeTestServiceManifest(t *testing.T, path string) {
 	if err := os.WriteFile(path+servicePackageManifestSuffix, manifest, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := restrictPrivateFile(path + servicePackageManifestSuffix); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // Launcher tests use an injected verifier so they do not depend on local files.
@@ -200,6 +205,9 @@ func signedTestServiceRef(t *testing.T, platform, version string) ServicePackage
 	}
 	path := filepath.Join(t.TempDir(), name)
 	if err := os.WriteFile(path, archive, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := restrictPrivateFile(path); err != nil {
 		t.Fatal(err)
 	}
 	writeTestServiceManifest(t, path)
@@ -262,6 +270,10 @@ func mutateSignedServiceFixture(t *testing.T, kind string, ref *ServicePackageRe
 			t.Fatal(err)
 		}
 		if err := os.Symlink(manifest+".target", manifest); err != nil {
+			var errno syscall.Errno
+			if runtime.GOOS == "windows" && errors.As(err, &errno) && errno == 1314 {
+				t.Skip("unprivileged Windows host cannot create symlinks (ERROR_PRIVILEGE_NOT_HELD)")
+			}
 			t.Fatal(err)
 		}
 	default:
@@ -502,13 +514,7 @@ func assertVerifiedServiceCache(t *testing.T, ref ServicePackageRef) {
 		t.Fatal(err)
 	}
 	for _, path := range []string{ref.LocalPath, ref.LocalPath + servicePackageManifestSuffix} {
-		info, err := os.Stat(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if info.Mode().Perm() != 0o600 {
-			t.Fatalf("cache permissions = %o", info.Mode().Perm())
-		}
+		assertPrivateMode(t, path, 0o600)
 	}
 }
 

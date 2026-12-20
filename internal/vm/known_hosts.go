@@ -111,6 +111,9 @@ func ensureKnownHostsStore(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
+	if err := protectPrivateDirectory(filepath.Dir(path)); err != nil {
+		return err
+	}
 
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE, 0o600)
 	if err != nil {
@@ -119,7 +122,7 @@ func ensureKnownHostsStore(path string) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Chmod(path, 0o600)
+	return restrictPrivateFile(path)
 }
 
 func appendKnownHost(path, address string, key ssh.PublicKey) error {
@@ -132,5 +135,5 @@ func appendKnownHost(path, address string, key ssh.PublicKey) error {
 	if _, err := fmt.Fprintln(f, knownhosts.Line([]string{address}, key)); err != nil {
 		return err
 	}
-	return f.Chmod(0o600)
+	return restrictPrivateFile(path)
 }

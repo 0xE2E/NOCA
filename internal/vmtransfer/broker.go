@@ -514,7 +514,7 @@ func (b *Broker) createTransferDirectory(id string) error {
 		return e
 	}
 	info, e := os.Lstat(b.Directory)
-	if e != nil || !info.IsDir() || info.Mode().Perm() != 0o700 {
+	if e != nil || !info.IsDir() || !storeDirectoryPrivate(b.Directory, info) {
 		return errors.New("transfer_store_unsafe")
 	}
 	if e = os.Mkdir(b.dir(id), 0o700); e != nil {

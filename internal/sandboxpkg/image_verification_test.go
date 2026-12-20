@@ -72,10 +72,7 @@ func assertVerificationKey(t *testing.T, key string) {
 	if err != nil || string(contents) != security.AgentPublicKey() {
 		t.Fatalf("verification key is not embedded public key: %v", err)
 	}
-	info, err := os.Stat(key)
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("verification key mode: %v", err)
-	}
+	assertVerificationKeyPrivate(t, key)
 }
 
 func TestVerifyBaseImageFailsClosedAndHidesChildOutput(t *testing.T) {

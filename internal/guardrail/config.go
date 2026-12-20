@@ -101,7 +101,7 @@ func writePrivateFile(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
+	if err := secureDirectory(filepath.Dir(path)); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".guardrail-*")
@@ -111,6 +111,9 @@ func writePrivateFile(path string, data []byte) error {
 	defer func() { _ = os.Remove(tmp.Name()) }()
 	defer func() { _ = tmp.Close() }()
 	if err := tmp.Chmod(0o600); err != nil {
+		return err
+	}
+	if err := secureCreatedFile(tmp.Name()); err != nil {
 		return err
 	}
 	if _, err := tmp.Write(data); err != nil {

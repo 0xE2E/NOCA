@@ -42,6 +42,9 @@ func (m *Manager) VerifyBaseImage(ctx context.Context, image string, env map[str
 	if err := os.WriteFile(key, []byte(security.AgentPublicKey()), 0o600); err != nil {
 		return "", fmt.Errorf("write agent verification key: %w", err)
 	}
+	if err := restrictPrivateFile(key); err != nil {
+		return "", fmt.Errorf("secure agent verification key: %w", err)
+	}
 	verificationEnv := signatureEnvironment(ref, env)
 	output, stderr, err := m.runCosign(ctx, verificationEnv, "verify", "--key", key, "--new-bundle-format=false", "--insecure-ignore-tlog", ref)
 	if err != nil {

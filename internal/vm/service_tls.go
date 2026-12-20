@@ -139,16 +139,16 @@ func saveServiceTLSCA(vmID, certificate string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("create service TLS CA directory: %w", err)
 	}
-	if err := os.Chmod(config.ServiceTLSDir(), 0o700); err != nil {
+	if err := restrictPrivateDirectory(config.ServiceTLSDir()); err != nil {
 		return fmt.Errorf("protect service TLS directory: %w", err)
 	}
-	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
+	if err := restrictPrivateDirectory(filepath.Dir(path)); err != nil {
 		return fmt.Errorf("protect VM service TLS directory: %w", err)
 	}
 	if err := writeAtomicPrivateFile(path, []byte(certificate), "service TLS CA certificate"); err != nil {
 		return fmt.Errorf("save service TLS CA certificate: %w", err)
 	}
-	return os.Chmod(path, 0o600)
+	return restrictPrivateFile(path)
 }
 
 func deleteServiceTLSCA(vmID string) error {

@@ -110,7 +110,15 @@ func TestSaveRegistryUses0600AndAtomicReplacement(t *testing.T) {
 	if err := os.WriteFile(path, []byte("servers: {}\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	before, err := os.Stat(path)
+	// On Windows os.SameFile resolves path-based FileInfos lazily, so capture
+	// the original identity through an open handle to observe replacement
+	// instead of the path's current contents.
+	beforeFile, err := os.Open(path)
+	if err != nil {
+		t.Fatalf("Open() before error = %v", err)
+	}
+	before, err := beforeFile.Stat()
+	beforeFile.Close()
 	if err != nil {
 		t.Fatalf("Stat() before error = %v", err)
 	}
@@ -126,9 +134,7 @@ func TestSaveRegistryUses0600AndAtomicReplacement(t *testing.T) {
 	if os.SameFile(before, after) {
 		t.Fatal("SaveRegistry() overwrote existing file in place, want atomic replacement")
 	}
-	if got := after.Mode().Perm(); got != 0o600 {
-		t.Fatalf("mode = %o, want 0600", got)
-	}
+	assertSavedRegistryIsPrivate(t, path)
 }
 
 func TestSaveRegistryCleansUpTemporaryFileWhenRenameFails(t *testing.T) {

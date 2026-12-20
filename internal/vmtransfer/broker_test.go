@@ -8,7 +8,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -182,6 +184,10 @@ func TestRemoteSymlinkRejected(t *testing.T) {
 	}
 	outside := t.TempDir()
 	if e := os.Symlink(outside, filepath.Join(root, strings.Repeat("a", 64))); e != nil {
+		var errno syscall.Errno
+		if runtime.GOOS == "windows" && errors.As(e, &errno) && errno == 1314 {
+			t.Skip("unprivileged Windows host cannot create symlinks (ERROR_PRIVILEGE_NOT_HELD)")
+		}
 		t.Fatal(e)
 	}
 	if _, e := upload(t, b, ID("scope", "link"), "escape", "x", false); e == nil {

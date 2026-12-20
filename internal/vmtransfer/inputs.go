@@ -27,6 +27,9 @@ func RecordInput(directory, instance, destination, source string, sourceDirector
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		return err
 	}
+	if err := restrictPrivateDirectory(directory); err != nil {
+		return err
+	}
 	filename := filepath.Join(directory, "inputs-"+ID(instance, "inputs")+".json")
 	lock := flock.New(filename + ".lock")
 	if err := lock.Lock(); err != nil {
@@ -59,7 +62,10 @@ func RecordInput(directory, instance, destination, source string, sourceDirector
 	if err = f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), filename)
+	if err := os.Rename(f.Name(), filename); err != nil {
+		return err
+	}
+	return restrictPrivateFile(filename)
 }
 func readInputs(filename string) ([]string, error) {
 	info, err := os.Lstat(filename)
@@ -69,7 +75,14 @@ func readInputs(filename string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 {
+	if !info.Mode().IsRegular() {
+		return nil, os.ErrPermission
+	}
+	broad, err := inputPermissionsTooBroad(filename, info)
+	if err != nil {
+		return nil, err
+	}
+	if broad {
 		return nil, os.ErrPermission
 	}
 	data, err := os.ReadFile(filename)

@@ -54,14 +54,9 @@ func TestGenerateServiceTLSMaterialCreatesVerifiedHostCertificate(t *testing.T) 
 
 func TestSaveServiceTLSCAUsesPrivateLocalPermissions(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	if err := saveServiceTLSCA("vm-alpha", "certificate"); err != nil {
 		t.Fatalf("saveServiceTLSCA() error = %v", err)
 	}
-	info, err := os.Stat(ServiceTLSCAPath("vm-alpha"))
-	if err != nil {
-		t.Fatalf("Stat(CA) error = %v", err)
-	}
-	if got := info.Mode().Perm(); got != 0o600 {
-		t.Fatalf("CA mode = %o, want 600", got)
-	}
+	assertPrivateMode(t, ServiceTLSCAPath("vm-alpha"), 0o600)
 }

@@ -71,10 +71,14 @@ func (s Store) Load(resourceKind, resourceID string) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
+	if linkedPath(info) || !info.Mode().IsRegular() {
 		return Record{}, errors.New("operation record must be a regular file")
 	}
-	if info.Mode().Perm()&0o077 != 0 {
+	broad, err := recordPermissionsTooBroad(path, info)
+	if err != nil {
+		return Record{}, err
+	}
+	if broad {
 		return Record{}, errors.New("operation record permissions are too broad")
 	}
 	data, err := os.ReadFile(path)
@@ -191,6 +195,11 @@ func writeTemporary(dir, pattern string, data []byte, mode os.FileMode) (string,
 		_ = os.Remove(temporary)
 		return "", err
 	}
+	if err := secureCreatedFile(temporary); err != nil {
+		_ = file.Close()
+		_ = os.Remove(temporary)
+		return "", err
+	}
 	if _, err := file.Write(data); err != nil {
 		_ = file.Close()
 		_ = os.Remove(temporary)
@@ -216,10 +225,10 @@ func ensureDirectory(path string) error {
 	if err != nil {
 		return err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+	if linkedPath(info) || !info.IsDir() {
 		return errors.New("operation journal path must be a directory")
 	}
-	return os.Chmod(path, 0o700)
+	return secureCreatedDirectory(path)
 }
 
 func validateDirectory(path string) error {
@@ -227,20 +236,15 @@ func validateDirectory(path string) error {
 	if err != nil {
 		return err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+	if linkedPath(info) || !info.IsDir() {
 		return errors.New("operation journal path must be a directory")
 	}
-	if info.Mode().Perm()&0o077 != 0 {
-		return errors.New("operation journal directory permissions are too broad")
-	}
-	return nil
-}
-
-func syncDirectory(path string) error {
-	directory, err := os.Open(path)
+	broad, err := directoryPermissionsTooBroad(path, info)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = directory.Close() }()
-	return directory.Sync()
+	if broad {
+		return errors.New("operation journal directory permissions are too broad")
+	}
+	return nil
 }
