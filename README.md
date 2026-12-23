@@ -91,19 +91,33 @@ For example, the photo colour-grading task applies the style of an original/edit
 
 ## Native Windows (this fork)
 
-This fork's `feat/native-windows-support` branch makes the `noca` CLI build and run natively on Windows x64, without WSL2. It is groundwork for [NVIDIA/NOCA#64](https://github.com/NVIDIA/NOCA/issues/64) and is not part of an upstream release. Linux and macOS code paths are kept behind `_unix.go` files and behave as they do upstream.
+> [!IMPORTANT]
+> **This branch is not a complete Windows port of NOCA.** It ports the `noca` CLI to Windows x64. The normal NOCA workflow, in which the CLI creates a sandbox and an agent runs inside it, **does not work on Windows**: `noca sandbox create` and `noca gateway start` fail. For that workflow, use Linux, macOS or WSL2 as described in the [quickstart](hosted_docs/docs/quickstart/index.mdx).
 
-| Area | Status on Windows x64 |
+The `feat/native-windows-support` branch of this fork is groundwork for [NVIDIA/NOCA#64](https://github.com/NVIDIA/NOCA/issues/64). It is not part of an upstream release. Linux and macOS code paths are kept behind `_unix.go` files and behave as they do upstream.
+
+### Why sandboxes are missing
+
+The sandbox and its gateway are not NOCA code. They come from [OpenShell](https://github.com/NVIDIA/OpenShell), which NOCA downloads as a pinned binary. The pinned release, v0.1.4, has builds for Linux and macOS only, so on Windows the CLI stops with "NOCA sandbox management is unavailable on this platform". OpenShell has a separate [`windows` development branch](https://github.com/NVIDIA/OpenShell/blob/windows/WINDOWS.md) that uses Microsoft MXC. It has to be built from source, and its documentation says it is not a production-qualified security boundary. This branch does not use it: closing the gap needs new NOCA code to drive it, which is the work proposed in NVIDIA/NOCA#64.
+
+### What works and what does not
+
+| Part of NOCA | Native Windows x64 |
 | --- | --- |
+| Sandboxes and managed gateway | **Not available.** No agent isolation, no `noca sandbox`, no `noca gateway`, no `noca task` against a sandbox. Docker Desktop `npipe://` endpoints are validated in preparation only. |
 | Credential store | Works. New `windows-dpapi` backend, the default on Windows: each secret is encrypted with DPAPI and bound to its reference. See [Credentials](hosted_docs/docs/docs/credentials.mdx). |
 | Private files | Works. Wherever Linux and macOS rely on `0600`/`0700`, Windows applies and verifies a protected, current-user-only ACL and rejects symlinks and reparse points. |
 | Model Router | Works. `noca router start`, `status` and `stop`, provider and route management, chat and streaming through an OpenAI-compatible endpoint. |
 | Packaging | `windows/amd64` zip in GoReleaser, plus [`scripts/install.ps1`](scripts/install.ps1) and [`scripts/install-agent-skill.ps1`](scripts/install-agent-skill.ps1) with SHA-256 verification. |
-| Agent (`agent/`) | The task store's runner lock and workspace path work on Windows. The sandbox write guard, command supervisor and MCP relay remain Linux-only. |
-| Sandboxes and managed gateway | Not available. They need OpenShell, which has no Windows build yet; `noca gateway start` says so. Docker Desktop `npipe://` endpoints are already validated for when it does. |
+| Agent (`agent/`) | Starts only when launched directly, outside a sandbox. See the warning below. |
 | Guardrails | Not exercised end to end. On Windows the API key is stored with DPAPI and handed to `docker run` through the process environment instead of a memory-backed file. |
 
-Build it from a checkout with Go 1.26 or later:
+> [!WARNING]
+> Launching `noca-agent` directly on Windows against Windows controllers can complete a task, but it is **unsandboxed**: the agent runs with your full user permissions, with no isolation, no write guard and no gateway between it and the network. The agent's write guard, command supervisor and MCP relay are Linux-only. Treat this as an experiment, not as the supported way to run NOCA.
+
+### Build
+
+Build the CLI from a checkout with Go 1.26 or later:
 
 ```powershell
 go build -o noca.exe .
