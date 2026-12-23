@@ -9,8 +9,8 @@
 
 <p align="center">
   <a href="https://github.com/NVIDIA"><img src="docs/readme/nvidia.svg" alt="NVIDIA"></a>
-  <picture><img src="docs/readme/arxiv.svg" alt="arXiv coming soon"></picture>
-  <a href="https://github.com/NVIDIA/NOCA/blob/main/whitepaper/noca-whitepaper-preview.pdf"><img src="docs/readme/paper.svg" alt="Paper on GitHub (preview PDF)"></a>
+  <a href="https://arxiv.org/abs/2612.29645"><img src="docs/readme/arxiv.svg" alt="arXiv 2612.29645"></a>
+  <a href="https://arxiv.org/pdf/2612.29645"><img src="docs/readme/paper.svg" alt="NOCA paper (PDF)"></a>
   <a href="https://research.nvidia.com/ai-security/five-controls-help-keep-computer-use-agents-within-scope"><img src="docs/readme/blog.svg" alt="Blog NVIDIA"></a>
   <a href="LICENSE"><img src="docs/readme/license.svg" alt="License: Apache 2.0"></a>
 </p>
@@ -21,7 +21,7 @@
   <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/quickstart">Quick Start</a> &nbsp;·&nbsp;
   <a href="docs/cli/README.md">CLI Reference</a> &nbsp;·&nbsp;
   <a href="examples/demos/README.md">Examples</a> &nbsp;·&nbsp;
-  <a href="https://github.com/NVIDIA/NOCA/blob/main/whitepaper/noca-whitepaper-preview.pdf">Paper</a> &nbsp;·&nbsp;
+  <a href="https://arxiv.org/abs/2612.29645">Paper</a> &nbsp;·&nbsp;
   <a href="https://research.nvidia.com/ai-security/five-controls-help-keep-computer-use-agents-within-scope">Blog</a> &nbsp;·&nbsp;
   <a href="SECURITY.md">Security</a>
   </strong>
@@ -47,6 +47,19 @@ Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOC
 - **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
 
 The code, setup guides and example runs support experimentation and evaluation.
+
+## Benchmark Results
+
+These results come from NOCA runs with the models listed below. For OSWorld, the first percentage shows the share of tasks completed in full. The percentage in parentheses includes partial credit.
+
+| Benchmark | Model | Tasks | Metric | Result |
+| --- | --- | ---: | --- | ---: |
+| OSWorld 1.0 | Claude Opus 5.5 | 360 | Full success (partial credit) | **88.1% (90.8%)** |
+| OSWorld 2.1 | Claude Opus 5.5 | 108 | Full success (partial credit) | **44.4% (83.0%)** |
+| WebArena-Verified | Claude Opus 5.5 | 678 of 812 | Pass rate | **76.4%** |
+| MyPCBench | Claude Opus 4.8 | 184 | Perfect tasks | **63.6%** |
+| MyPCBench | GPT-5.6-sol | 184 | Perfect tasks | **60.3%** |
+| WeaveBench | Claude Opus 4.7 | 114 | Pass rate (score ≥ 0.80) | **42.1%** |
 
 ## What is in this repository
 
@@ -157,6 +170,21 @@ https://github.com/user-attachments/assets/038f621f-9bc9-4807-9cf4-c246461f04a9
 | Signed agent images | [Signed agent](docs/signed-agent.md) |
 | Credential storage, SSH and file transfer | [Credential storage](docs/credential-storage.md), [SSH transport](docs/ssh-transport.md), [VM transfer](docs/vm-transfer.md) |
 | Dev container and local CI | [Dev container](docs/dev-container.md), [Local GitHub Actions](docs/local-github-actions.md) |
+
+## Citation
+
+If you use NOCA in your research, please cite [our paper](https://arxiv.org/abs/2612.29645).
+
+```bibtex
+@article{li2026noca,
+  title = {{NVIDIA-Labs Open Computer Agent (NOCA)}: Secure, Scalable Computer Use},
+  author = {Li, Xuelin and Pillai, Abhishek and Nayak, Samir Kumar and Chen, Yuan and
+            Shrimali, Samyak and Somayajula, Sanjana and Fu, Michael and Murphy, Kris and Sessions, Nicola},
+  journal = {arXiv preprint arXiv:2612.29645},
+  year = {2026},
+  url = {https://arxiv.org/abs/2612.29645}
+}
+```
 
 ## Community
 
